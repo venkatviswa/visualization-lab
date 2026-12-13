@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.0 — the bake-off skill as one folder
+
+- **`npm run build:skill`** packs the bake-off skill into `dist/skill/lesson-visual-bakeoff/` and into `lesson-visual-bakeoff.zip` and `.skill` beside it: the skill text, the whole toolkit, the worked examples, the authoring guide and a `VERSION` line. The folder works on its own, so the skill can be added to a Claude account that cannot read this repository or the published lab; the skill no longer has a second copy of the kit to keep in step. The archive has fixed timestamps, so the same sources give the same bytes.
+- **Quick mode** in the skill (section 8): one visual, built and verified, with no rivals and no judge, for when one visual is all that is wanted, time or tokens are short, or the session has no sub-agents. `lesson.json` says `"mode": "quick"` and the scorecard says nothing was compared.
+- **A worked example for every library.** The toolkit's `examples/` gains `flows` (where 1,000 customer conversations go with an AI agent: a D3 Sankey against Chart.js stacked bars, step by step; it existed only in the published lab's files), and four gallery lessons copied at build time: `oauth` (Mermaid, story), `routes` (Cytoscape.js, React Flow), `records` (Plotly, D3 Sankey, story) and `hires` (Chart.js, D3). The skill's library notes point at these files instead of gallery folders the skill does not carry.
+- The skill text takes back its section on being called by the masterclass skill, and says what to do when a copy of the skill arrives without its folders.
+- `scripts/skill_files.mjs` is the one list of the kit's files and the examples; `scripts/build.mjs` and `scripts/build_skill.mjs` both read it.
+- Tests: `test/unit/skill.test.mjs` checks the list against `kit/` and `examples/`, the folder against the sources, every file the skill text names, the archive entry by entry and its reproducibility; then unpacks the archive and, from that folder alone, runs `check_spec` on every example, builds every example with every library, and verifies the two `flows` pages in Chromium.
+- Not in this release: the puzzle-story format (`puzzle`), which so far exists only in the masterclass plugin's copy of the skill (BACKLOG).
+
 ## 0.14.0 — the lab shows a lesson the way its download does
 
 - **Spec `ui` options in the lab's preview.** `choiceButtons`, `stepChips`, `startPaused` and `hideScrub` were honoured by downloaded and toolkit pages only, so a lesson like *Fewest hops* looked different in the lab than in its download. Now a control with named values is a row of choice buttons under **Explore**; the shared play bar and each version's bar carry one named button per step (from the renderer's `markerLabels`), with the current step marked and announced as such; a lesson that opens paused waits on its first step, also after a control changes; and the scrub bar, time and speed are hidden when the spec says so. The spec summary lists the options that are on, and editing them under **Edit spec and model** rebuilds the previews.

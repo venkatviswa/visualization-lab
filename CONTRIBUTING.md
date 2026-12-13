@@ -28,6 +28,8 @@ dist/                  build output (ignored by git); publish from here
 | A library (version, load order, notes, purpose), a default comparison or the bake-off skill's default trios | `kit/libraries.json` | `npm run build` (also regenerates the doc tables, including the trio table in `docs/SKILL.lesson-visual-bakeoff.md`) |
 | The page itself (UI, behaviour, styles) | `src/vislab.html` | `npm run build` |
 | A built-in lesson | `examples/<name>/` | `npm run build` |
+| What the toolkit and the bake-off skill carry (the kit's files, the worked examples) | `scripts/skill_files.mjs`; a toolkit-only example is an `examples/<name>/` folder without a `constant`, a gallery lesson is named there by its slug | `npm run build` |
+| The bake-off skill's text | `docs/SKILL.lesson-visual-bakeoff.md` | `npm run build:skill` writes the folder and the archive to `dist/skill/` |
 | A gallery lesson | `gallery/items/<slug>/` (+ `gallery/gallery.json` for a new one) | `npm run build:gallery` |
 
 Never edit `dist/`, the generated tables, or the prompt text inside the page: the next build overwrites them.

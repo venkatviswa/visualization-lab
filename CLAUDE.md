@@ -16,12 +16,12 @@ The one idea everything rests on: **one spec, many renderers**. The model owns e
 | `kit/libraries.json` | **single source** for libraries (versions, load order, generator notes), default comparisons and the bake-off skill's default trios | yes |
 | `AUTHORING.md` | lesson rules; the `<!-- lab:… -->` blocks become the generator prompts; also the human guide | yes |
 | `kit/` | `template.html`, `build.mjs`, `verify.mjs`, `check_spec.mjs`, `story3d_kit.js`, `look2d.js` (2D story looks), `reactflow.css`, `offline.js` (libraries inlined into a page), `textview.js` (a lesson's text version, from the model), `transport.js` (play-bar rules: start state, step targets, step chips; shared by the template, the preview frames and the lab's play bars) | yes |
-| `examples/<name>/` | the 4 built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…) | yes |
+| `examples/<name>/` | the 4 built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…), and toolkit-only examples (`flows`: no `constant`, so not in the page) | yes |
 | `gallery/items/<slug>/` + `gallery/gallery.json` | gallery lessons, their order, and the `opener` a first visit shows (inlined by the build) | yes |
-| `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery) | yes |
+| `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery), `skill_files.mjs` (the one list of kit files and worked examples the toolkit and the skill carry), `build_skill.mjs` (packs the skill) | yes |
 | `test/` | `unit/`, `e2e/`, `gallery/` | yes |
 | `docs/ARCHITECTURE.md` | how the pieces fit, with diagrams; names every preview-frame message (a unit test keeps it in step with the harness) | yes |
-| `docs/SKILL.lesson-visual-bakeoff.md` | the bake-off skill (agent version of the lab); its kit is a copy of `kit/` | yes |
+| `docs/SKILL.lesson-visual-bakeoff.md` | the bake-off skill's text (agent version of the lab); `npm run build:skill` packs it with `kit/`, the examples and the guide into one folder and archive | yes |
 | `dist/` | build output, published as the artifact | **never**: regenerate with `npm run build` |
 | `.cdn/`, `.work/` | package mirror and scratch | ignored |
 
@@ -32,6 +32,7 @@ Generated and never hand-edited: the prompt text inside the page, the `LIBS`/`RU
 ```
 npm run build           # dist/ from the sources (fast)
 npm run build:gallery   # dist/gallery; only lessons whose inputs changed are rebuilt and verified (all of them: 15-30 min, run it in the background)
+npm run build:skill     # dist/skill/lesson-visual-bakeoff/ plus .zip and .skill: the bake-off skill as one self-contained folder
 npm test                # build + unit + toolkit + e2e (~10 min)
 npm run test:gallery    # every gallery lesson at defaults, min, max; skips lessons that passed with the same inputs (GALLERY_FORCE=1: all)
 npm run serve           # http://localhost:8766/dist/vislab.html
@@ -55,7 +56,8 @@ Do not add a feature without a test, and do not change a prompt rule without upd
 
 - Plain modern JavaScript, no framework, no bundler for the page; ES modules for scripts and tests; `node --test` for tests; Playwright for the browser.
 - Lesson contract: see `AUTHORING.md` sections 2–6. Renderers never compute, never create inputs, never run their own clock; `seek(t)` is exact and cheap; `destroy()` leaves `root` empty.
-- Libraries load from jsDelivr at pinned versions; adding one means `kit/libraries.json` (+ a head), `scripts/mirror.mjs` picks it up, a toolkit test case in `test/unit/toolkit.test.mjs`, a contender row and a notes row in `docs/SKILL.lesson-visual-bakeoff.md` (a unit test checks this), and a row appears in the guide automatically.
+- Libraries load from jsDelivr at pinned versions; adding one means `kit/libraries.json` (+ a head), `scripts/mirror.mjs` picks it up, a toolkit test case in `test/unit/toolkit.test.mjs`, a contender row and a notes row in `docs/SKILL.lesson-visual-bakeoff.md` (a unit test checks this), a worked example for it in the skill (`TOOLKIT_EXAMPLES` in `scripts/skill_files.mjs`; a unit test checks this too), and a row appears in the guide automatically.
+- The skill's folder is built, never hand-assembled: its text may only name `kit/` and `examples/` files that `scripts/skill_files.mjs` puts in the folder, and never `gallery/items/…` or a published artifact (`test/unit/skill.test.mjs`). A new file in `kit/` goes in `KIT_FILES` there.
 - Every version names its chart form (`form` in `meta.json` and `examples/*/lesson.json`); the names come from the *Chart forms* table in `AUTHORING.md` (`<!-- lab:forms -->`), which also feeds both generator prompts. Add a row before using a new name; a unit test checks.
 - The compare step's rubric (`RUBRIC` in the page) must match the judge table in `docs/SKILL.lesson-visual-bakeoff.md`; a unit test checks it, so change both together.
 - Colours and layout conventions are in the guide's `look` block; white preview background; phone width 420 px must not overflow.

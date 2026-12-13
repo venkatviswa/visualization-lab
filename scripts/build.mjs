@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { libraryFiles } from './libfiles.mjs';
+import { BUILT_IN, TOOLKIT_EXAMPLES, KIT_FILES } from './skill_files.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
@@ -55,7 +56,7 @@ const KIT = 'const STORY3D_KIT = ' + js(read('kit/story3d_kit.js')) + ';';
 const STARTERS = 'const STARTERS = ' + JSON.stringify(JSON.parse(read('src/starters.json')), null, 2) + ';\n';
 const PAIRS = 'const PAIRS = ' + JSON.stringify(comps.map(({ when, ...c }) => c), null, 2) + ';\n// Generated from kit/libraries.json ("comparisons").\n';
 
-const EXAMPLES = ['projectile', 'rocket', 'pipeline', 'terms'].map(dir => {
+const EXAMPLES = BUILT_IN.map(dir => {
   const d = 'examples/' + dir + '/';
   const ex = JSON.parse(read(d + 'lesson.json'));
   const name = ex.constant; delete ex.constant;
@@ -118,7 +119,7 @@ fs.mkdirSync(path.join(dist, 'vendor'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'kit'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'vislab.html'), page);
 fs.copyFileSync(path.join(root, 'vendor/codemirror.min.js'), path.join(dist, 'vendor/codemirror.min.js'));
-for (const f of ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'look2d.js', 'offline.js', 'textview.js', 'transport.js']) fs.copyFileSync(path.join(root, 'kit', f), path.join(dist, 'kit', f));
+for (const f of KIT_FILES) fs.copyFileSync(path.join(root, 'kit', f), path.join(dist, 'kit', f));
 // The library files themselves, beside the page in dist/lib/ (from the mirror in .cdn/): a hosted copy loads its previews from
 // here first, and "Works offline" downloads inline them from here, so neither depends on a CDN. Skipped with a warning without a mirror.
 const libFiles = libraryFiles(libs), haveMirror = libFiles.every(f => fs.existsSync(path.join(root, '.cdn', f)));
@@ -130,12 +131,19 @@ if (haveMirror) for (const f of libFiles) {
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
 for (const f of ['README.md', 'AUTHORING.md']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
-// examples for the published toolkit
-const exd = path.join(dist, 'examples'); fs.mkdirSync(exd, { recursive: true });
-for (const dir of ['projectile', 'rocket', 'pipeline', 'terms']) {
+// examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
+// lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
+// the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.
+const exd = path.join(dist, 'examples'); fs.rmSync(exd, { recursive: true, force: true }); fs.mkdirSync(exd, { recursive: true });
+for (const dir of [...BUILT_IN, ...TOOLKIT_EXAMPLES.fromExamples]) {
   const d = 'examples/' + dir + '/', ex = JSON.parse(read(d + 'lesson.json'));
   const spec = { ...ex.spec, modelCode: read(d + 'model.js').replace(/\n$/, ''), checkCode: read(d + 'check.js').replace(/\n$/, '') };
   fs.writeFileSync(path.join(exd, dir + '.spec.json'), JSON.stringify(spec, null, 2));
   for (const v of ex.versions) fs.copyFileSync(path.join(root, d + v.id.toLowerCase() + '.js'), path.join(exd, `${dir}_${v.lib}.js`));
+}
+for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.fromGallery)) {
+  const d = 'gallery/items/' + slug + '/', meta = JSON.parse(read(d + 'meta.json'));
+  fs.copyFileSync(path.join(root, d + 'spec.json'), path.join(exd, name + '.spec.json'));
+  for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) fs.copyFileSync(path.join(root, d + k + '.js'), path.join(exd, `${name}_${meta[k].lib}.js`));
 }
 console.log(`built dist/vislab.html (${Math.round(page.length / 1024)} KB), kit, examples and docs`);

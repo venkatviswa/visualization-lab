@@ -278,7 +278,7 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 
 ## 7. Build, check and verify
 
-The toolkit (published as `kit/` beside the lab, and bundled in the bake-off skill) turns a spec and a renderer into a standalone page and tests it. It needs Node 18+ and, for verify, Playwright with Chromium.
+The toolkit (published as `kit/` beside the lab, and packed into the bake-off skill's folder by `npm run build:skill`) turns a spec and a renderer into a standalone page and tests it. It needs Node 18+ and, for verify, Playwright with Chromium.
 
 ```
 node kit/check_spec.mjs spec.json
