@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0 — the lab shows a lesson the way its download does
+
+- **Spec `ui` options in the lab's preview.** `choiceButtons`, `stepChips`, `startPaused` and `hideScrub` were honoured by downloaded and toolkit pages only, so a lesson like *Fewest hops* looked different in the lab than in its download. Now a control with named values is a row of choice buttons under **Explore**; the shared play bar and each version's bar carry one named button per step (from the renderer's `markerLabels`), with the current step marked and announced as such; a lesson that opens paused waits on its first step, also after a control changes; and the scrub bar, time and speed are hidden when the spec says so. The spec summary lists the options that are on, and editing them under **Edit spec and model** rebuilds the previews.
+- **One copy of the play-bar rules**: `kit/transport.js` (where playback starts, what ← and → land on, how step buttons are named and grouped, where a button seeks). The page template, the lab's preview frames and the lab's play bars all use it; the template's and the page's private copies are gone. The template's behaviour is unchanged. The bake-off skill's kit needs this file on its next sync.
+- `validateSpec` keeps only the four known `ui` options, as `true`; anything else under `ui` is dropped when a spec is drafted, edited or imported.
+- `kit/verify.mjs`: screenshots allow 90 s and are tried once more before a page fails, so a heavy 3D page on a busy runner no longer times out (the backlog's *Sturdier screenshots*, shipped with this kit change as planned).
+- Tests: `test/unit/transport.test.mjs` (the rules, and that all three places use them); six e2e tests in `test/e2e/lab.test.mjs` (the defaults, one per option, and *Fewest hops* opened from the gallery), with axe-core over the new controls and a check that the downloaded page shows the same step buttons and seek target as the lab.
+- The published artifact is rebuilt from this version: it had stayed at 0.12 (36 lessons, no Mermaid or Cytoscape, the older library pins) while the repository moved to 0.13.
+
 ## 0.13.0 — the bake-off skill's kit, back in step
 
 The kit and the bake-off skill had drifted apart; this brings over what the skill (the `lesson-visual-bakeoff` skill in the masterclass plugin) added, and the skill takes the lab's text version, offline builds and accessibility in return.

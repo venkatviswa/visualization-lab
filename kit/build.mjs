@@ -38,6 +38,7 @@ const html = tpl
   .replace('{{THEME}}', theme)
   .replace('{{ROOT_BG}}', (lib === 'story3d' || (lib === 'story' && theme !== 'studio')) ? 'var(--bg)' : '#ffffff')
   .replace('{{TEXTVIEW}}', () => esc(fs.readFileSync(path.join(here, 'textview.js'), 'utf8')))
+  .replace('{{TRANSPORT}}', () => esc(fs.readFileSync(path.join(here, 'transport.js'), 'utf8')))
   .replace('{{HEAD}}', () => head + look2d)
   .replace('{{SPEC_JSON}}', () => esc(JSON.stringify(specLite)))
   .replace('{{COURSE_JSON}}', () => flag('--course') ? esc(JSON.stringify({ title: spec.title, objective: spec.objective || '', predict: spec.learnerPrompts && spec.learnerPrompts.predict || '', explain: spec.learnerPrompts && spec.learnerPrompts.explain || '', assumptions: spec.assumptions || [], units: spec.units || [], library: (LIBJ.find(l => l.id === lib) || {}).name || lib })) : 'null')

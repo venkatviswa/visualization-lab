@@ -6,7 +6,8 @@
 src/vislab.html        the page, with build placeholders (/*@LIBS@*/, @@SPEC_RULES@@ …)
 src/starters.json      the starter chips in step 1
 kit/                   the toolkit: template.html, build.mjs, verify.mjs, check_spec.mjs, story3d_kit.js, look2d.js, reactflow.css, libraries.json,
-                       offline.js (inlines libraries into a page), textview.js (the text version of a lesson)
+                       offline.js (inlines libraries into a page), textview.js (the text version of a lesson),
+                       transport.js (play-bar rules shared by the template and the lab's previews)
 examples/<name>/       the four built-in lessons: lesson.json + model.js + check.js + a.js, b.js, c.js
 gallery/items/<slug>/  the Get inspired lessons: spec.json + meta.json + a.js … f.js (two to six versions)
 gallery/gallery.json   gallery order, the cards that point at built-in lessons, and the opener (the lesson a first visit shows, inlined into the page)

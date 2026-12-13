@@ -15,7 +15,7 @@ The one idea everything rests on: **one spec, many renderers**. The model owns e
 | `src/vislab.html` | the page, with `/*@…@*/` and `@@…@@` build placeholders | yes |
 | `kit/libraries.json` | **single source** for libraries (versions, load order, generator notes), default comparisons and the bake-off skill's default trios | yes |
 | `AUTHORING.md` | lesson rules; the `<!-- lab:… -->` blocks become the generator prompts; also the human guide | yes |
-| `kit/` | `template.html`, `build.mjs`, `verify.mjs`, `check_spec.mjs`, `story3d_kit.js`, `look2d.js` (2D story looks), `reactflow.css`, `offline.js` (libraries inlined into a page), `textview.js` (a lesson's text version, from the model) | yes |
+| `kit/` | `template.html`, `build.mjs`, `verify.mjs`, `check_spec.mjs`, `story3d_kit.js`, `look2d.js` (2D story looks), `reactflow.css`, `offline.js` (libraries inlined into a page), `textview.js` (a lesson's text version, from the model), `transport.js` (play-bar rules: start state, step targets, step chips; shared by the template, the preview frames and the lab's play bars) | yes |
 | `examples/<name>/` | the 4 built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…) | yes |
 | `gallery/items/<slug>/` + `gallery/gallery.json` | gallery lessons, their order, and the `opener` a first visit shows (inlined by the build) | yes |
 | `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery) | yes |
@@ -60,6 +60,7 @@ Do not add a feature without a test, and do not change a prompt rule without upd
 - The compare step's rubric (`RUBRIC` in the page) must match the judge table in `docs/SKILL.lesson-visual-bakeoff.md`; a unit test checks it, so change both together.
 - Colours and layout conventions are in the guide's `look` block; white preview background; phone width 420 px must not overflow.
 - Everything in the gallery is illustrative data; say so in each lesson's assumptions. No real customer names.
+- A spec's `ui` options (`choiceButtons`, `stepChips`, `startPaused`, `hideScrub`) must look the same in the lab's preview and in a downloaded page: the rules live once in `kit/transport.js`, the lab reads the options through `specUi()`, and `test/e2e/lab.test.mjs` has one test per option. A new option goes in all of: `AUTHORING.md` (the `ui` row), `kit/template.html`, `UI_KEYS` in the page, and a test.
 - Accessibility is tested: axe-core runs in the e2e tests over every state of the lab and over downloaded pages (`audit()` in `test/helpers.mjs`); a new control must pass it. Scrolling panels get `tabindex="0"`; a lesson's text version comes from its model (`summary`, timed `steps`).
 - Commit messages: imperative one-liner, then the why. Small, focused commits. Branch for anything larger than a fix.
 

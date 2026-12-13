@@ -15,6 +15,12 @@ const browser = await chromium.launch(Object.assign({ args: ['--use-angle=swifts
 // The embed rule a course must use (kept identical in AUTHORING.md, the bake-off SKILL.md section 7 and the masterclass skill)
 const EMBED_CSS = '.lab-embed{display:block;width:100%;aspect-ratio:16/10;min-height:680px;max-height:85vh;border:0}';
 const EMBEDS = [{ tag: 'embedPhone', viewport: { width: 390, height: 844 }, column: null }, { tag: 'embedColumn', viewport: { width: 1440, height: 900 }, column: 560 }];
+// A heavy 3D page on a busy machine (software rendering, several browsers on one runner) can take longer than Playwright's
+// default to paint the frame a screenshot waits for: allow 90 s, and try once more before the page counts as failed.
+const shot = async (target, opts = {}) => {
+  try { return await target.screenshot({ timeout: 90000, ...opts }); }
+  catch (e) { await new Promise(r => setTimeout(r, 1500)); return target.screenshot({ timeout: 90000, ...opts }); }
+};
 let failed = 0;
 for (const page of pages) {
   const name = path.basename(page, '.html'), dir = path.join(outDir, name);
@@ -29,10 +35,10 @@ for (const page of pages) {
     params: (typeof SPEC !== 'undefined' && SPEC.params || []).map(q => ({ id: q.id, min: q.min, max: q.max, value: q.value })) }));
   const shots = [];
   for (const [f, tag] of [[0, 't00'], [0.35, 't35'], [0.7, 't70'], [1, 't100']]) {
-    if (st.timeline || f === 0) { await p.evaluate(f => window.__seekFrac && window.__seekFrac(f), f); await p.waitForTimeout(700); const file = path.join(dir, tag + '.png'); await p.screenshot({ path: file }); shots.push(file); }
+    if (st.timeline || f === 0) { await p.evaluate(f => window.__seekFrac && window.__seekFrac(f), f); await p.waitForTimeout(700); const file = path.join(dir, tag + '.png'); await shot(p, { path: file }); shots.push(file); }
   }
   // Blank test: a screenshot of the visual area must show more than a couple of flat colors (works for WebGL too)
-  const png = await p.locator('#root').screenshot();
+  const png = await shot(p.locator('#root'));
   const blank = await p.evaluate(async b64 => {
     const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
     const g = document.createElement('canvas'); g.width = g.height = 48; const x = g.getContext('2d'); x.drawImage(img, 0, 0, 48, 48);
@@ -45,14 +51,14 @@ for (const page of pages) {
   if (st.ready && typeof st.params === 'object') for (const q of st.params.slice(0, 4)) {
     for (const [v, tag] of [[q.min, 'min'], [q.max, 'max']]) {
       await p.evaluate(([id, v]) => { window.__setParams && window.__setParams({ [id]: v }); window.__seekFrac && window.__seekFrac(1); }, [q.id, v]); await p.waitForTimeout(600);
-      const file = path.join(dir, 'x-' + q.id + '-' + tag + '.png'); await p.screenshot({ path: file }); shots.push(file);
+      const file = path.join(dir, 'x-' + q.id + '-' + tag + '.png'); await shot(p, { path: file }); shots.push(file);
       extremes.push({ param: q.id, value: v, check: await p.evaluate(() => window.__check && window.__check.pass), status: await p.evaluate(() => window.__status || '') });
     }
     await p.evaluate(([id, v]) => window.__setParams && window.__setParams({ [id]: v }), [q.id, q.value]);
   }
   const errorsAfter = await p.evaluate(() => window.__errors || []);
   await p.setViewportSize({ width: 420, height: 800 }); await p.waitForTimeout(600);
-  const phone = path.join(dir, 'phone.png'); await p.screenshot({ path: phone }); shots.push(phone);
+  const phone = path.join(dir, 'phone.png'); await shot(p, { path: phone }); shots.push(phone);
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   await p.close();
   // Embed test: the page inside the standard embed, on a phone and in a 560 px column, must not scroll inside the frame.
@@ -67,7 +73,7 @@ for (const page of pages) {
       await host.waitForTimeout(3000);
       const fr = host.frames().find(f => f !== host.mainFrame());
       clipped[e.tag] = fr ? await fr.evaluate(() => { const d = document.documentElement; return d.scrollHeight > d.clientHeight + 4 || d.scrollWidth > d.clientWidth + 1; }).catch(() => true) : true;
-      const file = path.join(dir, e.tag + '.png'); await host.screenshot({ path: file }); shots.push(file);
+      const file = path.join(dir, e.tag + '.png'); await shot(host, { path: file }); shots.push(file);
       await host.close();
     }
   }
