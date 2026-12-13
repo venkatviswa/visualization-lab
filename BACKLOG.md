@@ -2,6 +2,48 @@
 
 Open items, roughly in the order we plan to take them. Tick items here in the same commit that finishes them. Each item should land with its test and its doc update (see CLAUDE.md).
 
+## Priority order (as of 0.14.0)
+
+The open items in the order to take them, new and old together. Items without a description here are described in their own section below. The first group gets a lesson out of the lab and in front of people, which is where the lab is weakest; the second makes generation trustworthy; the third is authoring depth.
+
+**Getting a visual out of the lab**
+
+1. [ ] **Bake-off skill kit sync** (small): `kit/transport.js` is new and `kit/template.html`, `kit/build.mjs` and `kit/verify.mjs` changed in 0.14.0; copy them into the skill's kit so the two do not drift again.
+2. [ ] **Deep links** (small): a URL that opens one gallery lesson, and optionally one version of it full screen; a **Copy link** button per gallery card and per version. Inside Claude only a plain `#name` reaches the page (no query string, no `#key=value`), so the link is a hash of letters, digits and hyphens: `#ea-identity-resolution`, `#ea-identity-resolution-b`. The hosted copy takes the same hash, plus a query string for the look and control values (`?look=studio&matchRule=2`). Today no URL opens anything but the last lesson, so a slide, an article or a README cannot point at the view it is talking about. Test: a lesson, a lesson and version, an unknown name, `hashchange`, and the replace guard when the browser holds the designer's own work.
+3. [ ] **Image and video export from a version** (medium): **Save image** (PNG of the current frame, and the key frames `t35`, `t70`, `t100` that `kit/verify.mjs` already takes from the command line) and **Save clip** (GIF or WebM of one play-through, made by stepping the host's clock frame by frame so it is exact, not a screen recording). Inside Claude a page cannot start a download itself, so both save through the `downloads` capability the lesson export already uses. For decks, and for articles on platforms that take an image but not an embedded page. Decide first how frames are captured from a sandboxed preview (SVG serialisation and canvas `toDataURL` posted to the host cover most libraries; HTML overlays need another route) and say which libraries are covered.
+4. [ ] **A "My lessons" shelf** (medium): more than one lesson kept in the browser (IndexedDB), listed with title, date and thumbnail, with rename, duplicate and delete. Today the browser holds one lesson and drafting a new one replaces it. The step before *Save to gallery from the page*.
+5. [ ] **Hover previews** on gallery cards (below).
+
+**Trusting what the lab generates**
+
+6. [ ] **User test of the generation flow** (below).
+7. [ ] **Automated generation check** (medium): a script that runs a fixed set of goals (the starters, the gallery prompts, the user test's failures) through the page's own Draft spec and Generate prompts, then through `check_spec` and `verify`, and reports the pass rate per library and the failures by kind. Run it before and after every change to an `AUTHORING.md` prompt block. Needs an API key outside claude.ai, so it shares its adapter with *Generation on your own host*.
+8. [ ] **Verify lab-built lessons** in headless Chromium (below).
+9. [ ] **Let Claude see the picture** (medium): send a screenshot of each preview with *Ask which teaches better*, the rubric's first pass and "what might learners misread?"; today Claude judges from the code, errors and check results only, and the README says so. First check that the viewer's `sample` capability accepts an image; if it does not, this waits.
+
+**Authoring depth**
+
+10. [ ] **Narration and speaker notes per step** (medium): an optional `notes` line per step in the model, shown under the visual in a presenter view and in the Text tab, and read aloud on request (`speechSynthesis`, off by default). Steps are already timed and named, so nothing else has to change in a renderer.
+11. [ ] **A learner question, and completion tracking** (medium): one answerable question in Export for course (predict, choose, reveal, with the model's check as the answer key), and an optional SCORM or xAPI wrapper that reports it. The README says tracking is not built in; an L&D team will ask for it first.
+12. [ ] **Bring your own data** (medium): paste a table or drop a CSV into a data story; the model reads it in place of its illustrative numbers, and the check runs against it. Stays in the browser; the *Don't paste confidential material* note applies as soon as Claude is asked about it.
+13. [ ] **Save to gallery from the page**, **Writeup split into four parts**, **Accessibility, next**, **Generation on your own host** (below), in that order.
+
+Libraries and gallery work run beside this list, one item at a time: see *Libraries* and *Gallery balance*.
+
+## Libraries
+
+- [ ] **One declarative grammar**: Vega-Lite or Observable Plot, as the third point between Chart.js (configuration) and D3 (custom code). Pick one: Vega-Lite's spec is JSON, which suits generation and checking; Observable Plot is closer to D3 and smaller. Comes with a default comparison ("configuration versus grammar versus custom control") and a gallery lesson that uses it.
+- [ ] **ECharts**, for the forms it draws out of the box: treemap, sunburst or icicle, calendar heatmap, and maps. One addition would cover several rows still marked *planned* in the chart-forms table (see *Smaller forms for existing lessons* and *Geospatial* below); settle the geospatial library decision with it.
+- [ ] **Major-version upgrades**, one library at a time, each with its generator notes in `kit/libraries.json` re-read against the new API and a full gallery run. The pins are current within their major versions; newer majors on npm on 2026-12-12: p5 2.4 (pinned 1.9.4), Plotly 4.3 (2.35.2), React Flow 13.1 with React 19.3 (12.12 with 18.3), d3-cloud 2.0 (1.2.9). Not urgent; do p5 and Plotly first, since generated code for them is the most version-sensitive.
+
+## Gallery balance
+
+38 lessons: Enterprise architecture 9, ML and LLM 8, Enterprise process 6, Physics 5, Data stories 4, Vocabulary 3, Math 2, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
+
+- [ ] **Vocabulary first** (3 lessons, the thinnest of the four stated subjects, and the kind built most often): three more, each in a different form. Candidates: terms that get confused, side by side (PII and PHI, authentication and authorization, a model and an agent); the words of one method in the order a newcomer meets them (a term timeline); an acronym decoder for one domain.
+- [ ] **Topics with no lesson yet**, one lesson each of two or three versions: medallion layers (bronze, silver, gold: what each layer adds to one record); MCP tool calling (who asks, who answers, what the model sees); multi-agent hand-offs; embeddings (why near means similar); evals (a suite catching a regression); token cost (where the money goes in one request); intent → spec → plan → tasks (the spec-driven delivery flow). Medallion layers and the delivery flow also serve as course visuals.
+- [ ] **Physics is paused** at 5 lessons: the four open items under *Physics* below wait until the two items above are done.
+
 ## Next up (small, high value)
 
 - [x] **Guide button** in the header that opens README.md / AUTHORING.md in the app; a "?" next to Draft spec with the spec rules.
@@ -13,7 +55,7 @@ Open items, roughly in the order we plan to take them. Tick items here in the sa
 
 ## Then
 
-- [ ] **Spec `ui` options in the lab's preview** (`choiceButtons`, `stepChips`, `startPaused`, `hideScrub`): downloaded and toolkit pages honour them (`kit/template.html`), but the preview harness in `src/vislab.html` still shows sliders and a plain play bar, so a lesson like *Fewest hops* looks different in the lab than in its download. Share the template's transport code with the harness, with an e2e test per option.
+- [x] **Spec `ui` options in the lab's preview** (`choiceButtons`, `stepChips`, `startPaused`, `hideScrub`): the lab's controls, both play bars and the preview frames honour them, so a lesson like *Fewest hops* looks the same in the lab as in its download. The play-bar rules live once in `kit/transport.js`, shared by the template and the harness, with an e2e test per option.
 - [ ] **User test of the generation flow** (facilitator script, task list, findings log and targets: the doc *Visualization Lab: user test of the generation flow*): three people run Draft spec and Generate on new goals; collect where the spec or code came back wrong; tighten the prompts (edit the `AUTHORING.md` blocks). Everything in the gallery was built through the toolkit, so the in-lab prompts have only been exercised on the examples.
 - [x] **Publish a lab lesson to the gallery**: Export lesson, then `npm run add-lesson` and a push; CI and the pages workflow do the rest. The lesson chip says when a lesson is only imported.
 - [ ] **Save to gallery from the page** (a shared team store, no git), so a team gallery grows without a repository step.
@@ -32,7 +74,7 @@ Open items, roughly in the order we plan to take them. Tick items here in the sa
 - [x] **GitHub Pages**: `.github/workflows/pages.yml` builds `dist/` after a green test run on main (reusing the cached gallery) and deploys it with `actions/deploy-pages`. The page runs in explore mode there: the chat and Claude-only buttons are hidden.
 - [x] **CI that fits**: cached verified gallery, gallery sweep only when its inputs change, timeouts that fit, screenshots kept on failure, workflow files guarded by a unit test.
 - [x] **Faster CI**: lessons remembered one by one by a fingerprint of their inputs, so only changed lessons are built and checked, in parallel; the remembered set is saved before the tests run.
-- [ ] **Sturdier screenshots in `kit/verify.mjs`**: a longer screenshot timeout and one retry per shot, so a heavy 3D page under load does not time out (CI retries such lessons one at a time for now). Ship it with the next kit change: any edit to `kit/` re-checks every lesson (~1 hour on CI).
+- [x] **Sturdier screenshots in `kit/verify.mjs`**: 90 s per screenshot and one retry per shot, so a heavy 3D page under load does not time out. Shipped with the `kit/transport.js` change (any edit to `kit/` re-checks every lesson, ~1 hour on CI).
 - [x] **Offline download**: **Works offline** on Download HTML and Export for course inlines the libraries (`kit/offline.js`, also `kit/build.mjs --offline`); a hosted copy ships the library files in `lib/` and its previews load them first.
 - [x] **Accessibility pass**: a Text tab per version and a text version in every downloaded page, built from the model (`kit/textview.js`); the current step announced while playing or stepping; labelled previews and figures; arrow-key tabs; a skip link; axe-core in the e2e tests over every state of the lab and over downloaded pages.
 - [ ] **Accessibility, next**: a screen-reader walkthrough with a real user (NVDA or VoiceOver), and per-lesson text that reads better than generic field names where a model's names are terse (projectile's "Vx", "T Flight").
@@ -42,7 +84,7 @@ Open items, roughly in the order we plan to take them. Tick items here in the sa
 
 ## Physics
 
-Lessons for the physics audience the four built-in examples started. Each has a textbook check, a control that changes the outcome qualitatively, and a picture-versus-plot comparison.
+Paused: see *Gallery balance*. Lessons for the physics audience the four built-in examples started. Each has a textbook check, a control that changes the outcome qualitatively, and a picture-versus-plot comparison.
 
 - [x] **Pendulum and resonance**: a pivot shaken at a chosen frequency; p5 swing, Chart.js response curve; check against the closed-form amplitude and the peak at √(1 − 2ζ²).
 - [x] **Orbits and escape (Newton's cannon)**: launch speed, angle and planet mass; p5 top view with the closed-form ellipse as a guide, Plotly 3D globe; check energy conservation, periapsis and apoapsis against the closed form, Kepler's period.
