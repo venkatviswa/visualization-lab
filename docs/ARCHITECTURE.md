@@ -44,7 +44,7 @@ flowchart LR
   dist --> pages["GitHub Pages<br/>(pages.yml after a green test run)<br/>explore mode"]
 ```
 
-`scripts/build.mjs` fills the page's `/*@…@*/` and `@@…@@` placeholders: the library heads and notes (`LIBS`, `RUNTIME`), the default comparisons (`PAIRS`), the four examples, the gallery's opener lesson, the kit code the page needs at run time (`template.html`, `look2d.js`, `offline.js`, `textview.js`, the 3D story kit) and the two generator prompts (spec rules and renderer contract, from `AUTHORING.md`'s marked blocks, plus the chart-forms vocabulary). An unfilled placeholder fails the build. It also copies the library files from the mirror into `dist/lib/`.
+`scripts/build.mjs` fills the page's `/*@…@*/` and `@@…@@` placeholders: the library heads and notes (`LIBS`, `RUNTIME`), the default comparisons (`PAIRS`), the four examples, the gallery's opener lesson, the kit code the page needs at run time (`template.html`, `look2d.js`, `offline.js`, `textview.js`, `transport.js`, the 3D story kit) and the two generator prompts (spec rules and renderer contract, from `AUTHORING.md`'s marked blocks, plus the chart-forms vocabulary). An unfilled placeholder fails the build. It also copies the library files from the mirror into `dist/lib/`.
 
 `scripts/build_gallery.mjs` builds every gallery version with `kit/build.mjs`, checks it in headless Chromium with `kit/verify.mjs` (errors, the check, a blank preview, phone overflow, embed fit, every control at its minimum and maximum), and writes `dist/gallery/data.js` and a thumbnail per lesson. Any failing version fails the build.
 
@@ -83,7 +83,7 @@ flowchart TB
 
 **Generation.** Draft spec sends the spec prompt and the goal to Claude through the `sample` capability that claude.ai gives the page (`window.claude`). The page validates the JSON (`validateSpec`) and runs the model and check in a hidden sandboxed frame: the frame's probe walks the model's output for empty arrays and NaN, and the check runs at the defaults. A spec that fails can be sent back with the problems (`fixModel`). Generate sends the renderer prompt (the contract, the look, the phone rules, that library's notes, the spec) once per version; Refine and Fix errors send the current code with the change or the errors. Without `window.claude` (a file, GitHub Pages) the page runs in explore mode: everything except generation and chat works, and those controls are hidden.
 
-**Previews.** Each version runs in an `<iframe sandbox="allow-scripts">` built from a `srcdoc` string, so it has an opaque origin: it cannot read the page, its storage or the user's session. The document is the harness, `kit/textview.js`, the library's `<head>` tags, the model and check, the renderer, and a boot call. Library URLs point at the first library server that works this session: `lib/` beside the page on a hosted copy, otherwise jsDelivr, then unpkg. A library that cannot load is reported as `libload`, and after the last server the pane says *Couldn't load* with a Retry button instead of an error from the renderer.
+**Previews.** Each version runs in an `<iframe sandbox="allow-scripts">` built from a `srcdoc` string, so it has an opaque origin: it cannot read the page, its storage or the user's session. The document is the harness, `kit/textview.js`, `kit/transport.js` (with the spec's `ui` options as `window.LAB_UI`), the library's `<head>` tags, the model and check, the renderer, and a boot call. Library URLs point at the first library server that works this session: `lib/` beside the page on a hosted copy, otherwise jsDelivr, then unpkg. A library that cannot load is reported as `libload`, and after the last server the pane says *Couldn't load* with a Retry button instead of an error from the renderer.
 
 **State.** The lesson (spec, versions, chat, scores, look) lives in the browser's `localStorage` under `vislab:v1`. Export lesson writes it to a `.lesson.json` file; Import lesson reads one back into this browser only.
 
@@ -104,7 +104,7 @@ sequenceDiagram
   F->>R: mount(root, params)
   F->>H: check {pass, detail}
   F->>H: text (the text version, from the model)
-  F->>H: timeline {duration, markers}
+  F->>H: timeline {duration, markers, labels}
   loop every animation frame while playing
     F->>R: seek(t)
     F-->>H: time {frac, playing} (about 8 a second)
@@ -123,7 +123,7 @@ sequenceDiagram
 | frame → host | `probe` | issues found in the model's output at these params |
 | frame → host | `check` | the result of `check(params)` |
 | frame → host | `text` | the text version of the model's output (`kit/textview.js`) |
-| frame → host | `timeline` | the renderer has a timeline: duration and step markers |
+| frame → host | `timeline` | the renderer has a timeline: duration, step markers and their names (`markerLabels`, for the step buttons of spec `ui.stepChips`); where it starts follows `kit/transport.js` (`ui.startPaused`, reduced motion) |
 | frame → host | `time` | the playback position, while playing or after a seek |
 | frame → host | `ready` | whether anything visible was drawn |
 | frame → host | `error`, `log` | exceptions and console output, with line numbers into the version's code |

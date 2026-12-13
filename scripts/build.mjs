@@ -101,6 +101,8 @@ const inlineJs = f => read(f).replace(/<\/script/gi, '<\\/script');
 fill('/*@OFFLINE@*/\n', '// kit/offline.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/offline.js') + '\n');
 // kit/textview.js runs here (the Text tab, step announcements) and inside every preview frame and downloaded page, so it goes in twice: as code and as a string
 fill('/*@TEXTVIEW@*/\n', '// kit/textview.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/textview.js') + '\nconst TEXTVIEW_SRC = ' + js(read('kit/textview.js').replace(/<\/script/gi, '<\\/script')) + ';\n');
+// kit/transport.js likewise: the page's own play bars use it, and so does every preview frame and downloaded page
+fill('/*@TRANSPORT@*/\n', '// kit/transport.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/transport.js') + '\nconst TRANSPORT_SRC = ' + js(read('kit/transport.js').replace(/<\/script/gi, '<\\/script')) + ';\n');
 fill('/*@LIBS_STORY3D_AND_RUNTIME@*/\n', STORY3D);
 fill('/*@STARTERS@*/\n', STARTERS);
 fill('/*@EXAMPLES@*/\n', EXAMPLES);
@@ -116,7 +118,7 @@ fs.mkdirSync(path.join(dist, 'vendor'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'kit'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'vislab.html'), page);
 fs.copyFileSync(path.join(root, 'vendor/codemirror.min.js'), path.join(dist, 'vendor/codemirror.min.js'));
-for (const f of ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'look2d.js', 'offline.js', 'textview.js']) fs.copyFileSync(path.join(root, 'kit', f), path.join(dist, 'kit', f));
+for (const f of ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'look2d.js', 'offline.js', 'textview.js', 'transport.js']) fs.copyFileSync(path.join(root, 'kit', f), path.join(dist, 'kit', f));
 // The library files themselves, beside the page in dist/lib/ (from the mirror in .cdn/): a hosted copy loads its previews from
 // here first, and "Works offline" downloads inline them from here, so neither depends on a CDN. Skipped with a warning without a mirror.
 const libFiles = libraryFiles(libs), haveMirror = libFiles.every(f => fs.existsSync(path.join(root, '.cdn', f)));

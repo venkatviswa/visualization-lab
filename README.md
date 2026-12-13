@@ -167,6 +167,7 @@ When the suggested library starts one of these pairs, the comparison is set auto
 - **Keep versions in sync** makes play, pause and scrub drive all versions together. Turn it off to control each one separately.
 - **Keyboard:** Space plays or pauses, ← and → step.
 - **Predict / Explain** cards show the learner prompts from the spec.
+- **Lessons that set play-bar options** look here the way their downloaded page does. A spec can turn on four options under `ui` (the authoring guide lists them, and the spec summary in step 3 shows which are on under **Options**): a control with named values becomes a row of **choice buttons** instead of a slider; the shared play bar and each version's own bar get **one button per step**, named by the lesson, with the current step marked; the lesson **opens paused** on its first step and waits for Play (also after a control changes); and the **scrub bar, time and speed are hidden** when time means nothing between steps. *Fewest hops* and *OAuth sign-in* in the gallery use them. Change them under **Edit spec and model**; the previews rebuild.
 
 **Comparison banner:** appears when you have two or more versions. It lists their libraries and what each comparison teaches. **Ask which teaches better** sends the question to the chat.
 
@@ -341,6 +342,7 @@ The build copies the library files into `dist/lib/` (from the mirror, `npm run m
   - `check_spec.mjs` validates a spec.
   - `verify.mjs` tests pages in headless Chromium (errors, check, blank, phone overflow, embed fit, slider extremes) and takes screenshots; it exits 1 when a page fails.
   - `story3d_kit.js` is the 3D story kit.
+  - `transport.js` holds the play-bar rules (where playback starts, what a step lands on, the step buttons) that the template and the lab's previews share.
 
   Worked examples are under `examples/`.
 - **Lesson visual bake-off skill:** an agent version of this lab. It writes a spec, builds three competing visuals in parallel, verifies them, has a fresh judge pick the best, and returns `visual.html`, `fallback.html`, `lesson.json` and a scorecard. Use it when a course-building agent needs one tested visual per concept without a person in the loop.

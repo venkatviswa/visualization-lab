@@ -1,6 +1,7 @@
 <meta charset="utf-8">
 <script>document.documentElement.lang = document.documentElement.lang || "en";</script>
 <title>Visualization Lab</title>
+<meta name="claude:search" content="Visualization Lab is a browser workbench for building interactive teaching visuals. You describe a concept, review a spec with a small model and a check, generate the same lesson with several JavaScript libraries (p5.js, three.js, D3, Chart.js, Plotly, React Flow and others) and compare the versions side by side with shared controls and play bars. A Get inspired gallery holds finished lessons on enterprise architecture, processes, data stories, vocabulary, ML and LLMs. Also a visualization playground or lesson visual bake-off.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -135,6 +136,16 @@ body.has-max{overflow:hidden}
 .pane:fullscreen .tabs,.pane:fullscreen [data-r=check],.pane:fullscreen [data-r=problems],.pane:fullscreen [data-r=console],.pane:fullscreen .pane-foot{display:none}
 .timeline output{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .timeline select{width:auto;padding:3px 6px}
+/* Spec ui options (AUTHORING.md section 2), as the downloaded page shows them: step chips in the play bars, choice buttons among the controls */
+.tchips{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.tchips[hidden]{display:none}
+.tchips .grp{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:100%}
+.tchips .grp b{font-size:12.5px;font-weight:600;margin-right:2px}
+.tchips .chip{min-width:30px;padding:2px 8px;color:var(--ink)}
+.tchips .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.choice .seg{margin-top:5px}
+.choice .seg button{padding:5px 8px;font-size:12.5px;line-height:1.3}
+.choice .seg button + button{border-left:1px solid var(--line)}
 .prompts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
 .prompt{font-size:13px;background:var(--sunk);border-radius:7px;padding:8px 10px}
 .prompt b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
@@ -338,6 +349,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
       </div>
       <div class="sliders" id="sliders"></div>
       <div class="timeline" id="timeline" hidden>
+        <div class="tchips" id="tlChips" role="group" aria-label="Steps" hidden></div>
         <button class="btn small" id="tlPrev" type="button" title="Previous step" aria-label="Previous step">‹ Step</button>
         <button class="btn small" id="tlPlay" type="button">Pause</button>
         <button class="btn small" id="tlNext" type="button" title="Next step" aria-label="Next step">Step ›</button>
@@ -411,6 +423,7 @@ const JSD = "https://cdn.jsdelivr.net/npm/";
 /*@LOOK2D@*/
 /*@OFFLINE@*/
 /*@TEXTVIEW@*/
+/*@TRANSPORT@*/
 /*@TEMPLATE@*/
 /*@LIBS_STORY3D_AND_RUNTIME@*/
 const LIB_IDS = Object.keys(LIBS);
@@ -499,7 +512,7 @@ const HARNESS = `(function(){
   var ce=console.error.bind(console);console.error=function(){post({type:'error',message:fmt(arguments)});ce.apply(null,arguments)};
   var lineOf=function(e){var m=String(e&&e.stack||'').match(/about:srcdoc:(\\d+)/);return m?Number(m[1]):0};
   var nLog=0;['log','info','warn','debug'].forEach(function(k){var o=(console[k]||console.log).bind(console);console[k]=function(){if(nLog<200)post({type:'log',level:k,message:fmt(arguments).slice(0,2000)});else if(nLog===200)post({type:'log',level:'warn',message:'Console output stopped after 200 messages.'});nLog++;o.apply(null,arguments)}});
-  var P=null,mounted=false,reduce=false;try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+  var P=null,mounted=false,reduce=false,UI=window.LAB_UI||{};try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
   var root=function(){return document.getElementById('root')};
   var postText=function(p){try{if(typeof window.model==='function'&&window.labText)post({type:'text',view:window.labText.view(window.model(p))})}catch(e){}};
   var runCheck=function(p){if(typeof window.check!=='function')return;try{var r=window.check(p);post({type:'check',pass:!!(r&&r.pass),detail:String((r&&r.detail)||'')})}catch(e){post({type:'check',pass:false,detail:'check() threw: '+e.message})}};
@@ -512,7 +525,9 @@ const HARNESS = `(function(){
   var dur=function(){var d=Number(window.lab&&window.lab.duration);return d>0?d:10};
   var apply=function(){try{window.lab.seek(TL.frac*dur())}catch(e){TL.playing=false;post({type:'error',message:'seek() failed: '+e.message,line:lineOf(e)})}};
   var mk=function(){try{var m=window.lab&&window.lab.markers;return Array.isArray(m)?m.map(Number).filter(isFinite):[]}catch(e){return[]}};
-  var tlStart=function(){TL.on=!!(window.lab&&typeof window.lab.seek==='function');if(TL.on){TL.frac=reduce?1:0;TL.playing=!reduce;apply()}post({type:'timeline',on:TL.on,duration:dur(),frac:TL.frac,playing:TL.playing,markers:mk()})};
+  var ml=function(){try{var l=window.lab&&window.lab.markerLabels;return Array.isArray(l)?l.map(String):[]}catch(e){return[]}};
+  // Where playback starts follows kit/transport.js (spec ui.startPaused, reduced motion), as in a downloaded page
+  var tlStart=function(){TL.on=!!(window.lab&&typeof window.lab.seek==='function');if(TL.on){var s0=window.labTransport.start(UI,reduce);TL.frac=s0.frac;TL.playing=s0.playing;apply()}post({type:'timeline',on:TL.on,duration:dur(),frac:TL.frac,playing:TL.playing,markers:mk(),labels:ml()})};
   var tick=function(now){if(TL.on&&TL.playing){var dt=TL.last?Math.min(0.1,(now-TL.last)/1000):0;TL.frac=Math.min(1,TL.frac+dt*TL.speed/dur());apply();if(TL.frac>=1)TL.playing=false}TL.last=now;if(TL.on&&now-TL.lastPost>120){TL.lastPost=now;post({type:'time',frac:TL.frac,playing:TL.playing,duration:dur()})}requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
   window.__labUpdate=function(p){P=p;if(!mounted)return;try{if(typeof window.lab.update==='function')window.lab.update(p);else{if(window.lab.destroy)window.lab.destroy();root().innerHTML='';window.lab.mount(root(),p)}runCheck(p);postText(p);tlStart()}catch(e){post({type:'error',message:'update() failed: '+e.message,line:lineOf(e)})}};
@@ -542,13 +557,20 @@ function buildDoc(lib, code, spec, p) {
   const type = L.module ? "module" : "text/javascript";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(spec.title)} — ${L.name}</title>
 <style>html,body{margin:0;height:100%;background:#fff;color:#1d2433;font:13px/1.4 system-ui,sans-serif}#root{position:relative;width:100%;height:100%;overflow:hidden}</style>
-<script>window.LAB_THEME=${JSON.stringify(state.theme || "night")};<\/script><script>${TEXTVIEW_SRC}<\/script><script>${HARNESS}<\/script>${L.head}${lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : ""}${lib === "story" ? "<style id=\"look2d\">" + look2dCss(code, state.theme || "night") + "</style>" : ""}
+<script>window.LAB_THEME=${JSON.stringify(state.theme || "night")};window.LAB_UI=${JSON.stringify(specUi(spec))};<\/script><script>${TEXTVIEW_SRC}<\/script><script>${TRANSPORT_SRC}<\/script><script>${HARNESS}<\/script>${L.head}${lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : ""}${lib === "story" ? "<style id=\"look2d\">" + look2dCss(code, state.theme || "night") + "</style>" : ""}
 </head><body><div id="root" role="figure" aria-label="${escHtml(spec.title)}, drawn with ${escHtml(L.name)}"></div>
 <script>${esc(spec.modelCode)}\n${esc(spec.checkCode || "")}<\/script>
 <script type="${type}">${esc(code)}<\/script>
 <script type="${type}">window.__boot(${JSON.stringify(p)});<\/script>
 </body></html>`.split(JSD).join(CDNS[cdnAt].base);
 }
+// The spec's host options (AUTHORING.md section 2), all off by default: choiceButtons, stepChips, startPaused, hideScrub.
+// The lab's controls, play bars and preview frames honour the same four the page template does.
+const UI_KEYS = ["choiceButtons", "stepChips", "startPaused", "hideScrub"];
+const UI_NAMES = { choiceButtons: "choice buttons for named values", stepChips: "a button per step", startPaused: "opens paused", hideScrub: "no scrub bar, time or speed" };
+function specUi(spec) { const ui = (spec && spec.ui) || {}; return Object.fromEntries(UI_KEYS.filter(k => ui[k] === true).map(k => [k, true])); }
+// What a preview was built from: when any of it changes, the preview is rebuilt
+function previewKey(v) { return v.code + "|" + v.lib + "|" + state.spec.modelCode + "|" + JSON.stringify(specUi(state.spec)); }
 function escHtml(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
 /* ---------- Messages from previews ---------- */
@@ -562,7 +584,7 @@ window.addEventListener("message", e => {
   if (d.type === "time") { pn.time = { frac: d.frac, playing: d.playing, duration: d.duration }; renderTimeline(); renderPaneTransport(id); announceStep(id); return; }
   if (d.type === "text") { pn.text = d.view; if (pn.tab === "text") renderTextTab(id); return; }
   if (d.type === "timeline") {
-    pn.timeline = d.on; pn.time = { frac: d.frac, playing: d.playing, duration: d.duration }; pn.markers = d.markers || [];
+    pn.timeline = d.on; pn.time = { frac: d.frac, playing: d.playing, duration: d.duration }; pn.markers = d.markers || []; pn.labels = Array.isArray(d.labels) ? d.labels : [];
     const sp = pn.speed || tlSpeed;
     if (d.on && sp !== 1) e.source.postMessage({ __host: 1, type: "speed", speed: sp }, "*");
     renderTimeline(); renderPaneTransport(id); return;
@@ -694,7 +716,8 @@ function renderSpec() {
       el("dt", { text: "Suggested" }), el("dd", {}, el("b", { text: libName(s.recommended?.library) }), " — " + (s.recommended?.why || "")),
       el("dt", { text: "Compare with" }), el("dd", {}, el("b", { text: libName(s.alternative?.library) }), " — " + (s.alternative?.why || "")),
       el("dt", { text: "Controls" }), el("dd", { text: s.params.map(q => q.labels ? `${q.label} (${q.labels.join(" / ")})` : `${q.label} (${q.min}–${q.max} ${q.unit || ""})`).join(", ") }),
-      el("dt", { text: "Check" }), el("dd", { text: s.checkDescription || "Runs check() against a known result" })
+      el("dt", { text: "Check" }), el("dd", { text: s.checkDescription || "Runs check() against a known result" }),
+      Object.keys(specUi(s)).length ? [el("dt", { text: "Options" }), el("dd", { id: "specUi", text: Object.keys(specUi(s)).map(k => UI_NAMES[k]).join(", ") })] : null
     ),
     el("details", {}, el("summary", { text: "Assumptions and units" }),
       el("ul", {}, (s.assumptions || []).map(a => el("li", { text: a })), (s.units || []).map(u => el("li", { text: u })))),
@@ -760,6 +783,7 @@ function validateSpec(s) {
   s.assumptions = Array.isArray(s.assumptions) ? s.assumptions.map(String) : [];
   s.units = Array.isArray(s.units) ? s.units.map(String) : [];
   s.learnerPrompts = s.learnerPrompts || {};
+  const ui = specUi(s); if (Object.keys(ui).length) s.ui = ui; else delete s.ui;
   return s;
 }
 
@@ -806,8 +830,19 @@ function renderControls() {
   $("controlsPanel").hidden = !s || !state.versions.length;
   if (!s) return;
   const box = $("sliders"); box.innerHTML = "";
+  const ui = specUi(s);
   for (const q of s.params) {
     const id = "p-" + q.id;
+    if (ui.choiceButtons && q.labels) {
+      // spec ui.choiceButtons: a control with named values is a row of buttons, as in the downloaded page
+      const seg = el("div", { class: "seg", role: "group", "aria-labelledby": id + "-label", id }, q.labels.map((t, i) => {
+        const val = q.min + i * q.step;
+        return el("button", { type: "button", text: t, "aria-pressed": String(val === params[q.id]),
+          onclick: e => { params[q.id] = val; for (const b of seg.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); queueParams(); } });
+      }));
+      box.append(el("div", { class: "slider choice" }, el("span", { id: id + "-label", text: q.label }), seg));
+      continue;
+    }
     const out = el("output", { for: id, text: paramText(q, params[q.id]) });
     const inp = el("input", { type: "range", id, min: q.min, max: q.max, step: q.step, value: params[q.id],
       oninput: e => { params[q.id] = Number(e.target.value); out.textContent = paramText(q, params[q.id]); queueParams(); } });
@@ -832,6 +867,9 @@ function renderTimeline() {
   $("timeline").hidden = !lead;
   if (!lead) return;
   const t = lead.time || { frac: 0, playing: false, duration: 0 };
+  renderChips($("tlChips"), leadId());
+  const bare = !!specUi(state.spec).hideScrub;                                // spec ui.hideScrub: no scrub bar, time or speed
+  for (const k of ["tlScrub", "tlTime", "tlSpeed"]) $(k).hidden = bare;
   if (!scrubbing) $("tlScrub").value = String(Math.round(t.frac * 1000));
   $("tlPlay").textContent = t.playing ? "Pause" : (t.frac >= 1 ? "Play again" : "Play");
   $("tlTime").textContent = (t.frac * t.duration).toFixed(1) + " / " + Number(t.duration || 0).toFixed(1) + " s";
@@ -851,17 +889,30 @@ function sendTo(id, msg) {
 function togglePane(id) { const t = panes[id] && panes[id].time; sendTo(id, { type: t && t.playing ? "pause" : "play" }); }
 function stepPane(id, dir) {
   const pn = panes[id]; if (!pn || !pn.time) return;
-  const d = pn.time.duration || 0, cur = pn.time.frac * d;
-  const ms = (pn.markers || []).slice().sort((a, b) => a - b);
-  let target;
-  if (ms.length) {
-    target = dir > 0 ? ms.find(m => m > cur + 0.05) : ms.slice().reverse().find(m => m < cur - 0.3);
-    if (target == null) target = dir > 0 ? d : 0;
-  } else target = Math.max(0, Math.min(d, cur + dir * d / 10));
-  const frac = d ? target / d : 0;
+  const d = pn.time.duration || 0;
+  seekPane(id, d ? labTransport.stepTarget(pn.markers, pn.time.frac * d, d, dir) / d : 0);
+}
+// Move version `id` (every version, when they are kept in sync) to a playback fraction and show it at once
+function seekPane(id, frac) {
   sendTo(id, { type: "seek", frac });
   for (const k in panes) if ((state.sync !== false || k === id) && panes[k].time) { panes[k].time.frac = frac; panes[k].time.playing = false; renderPaneTransport(k); }
   renderTimeline();
+}
+// spec ui.stepChips: one button per marker, named from the renderer's markerLabels and grouped as kit/transport.js groups
+// them, in a version's own play bar and in the shared one. Rebuilt only when the steps change; the current step is marked.
+function renderChips(box, id) {
+  const pn = panes[id], on = !!(pn && pn.timeline && specUi(state.spec).stepChips && (pn.markers || []).length);
+  box.hidden = !on;
+  if (!on) { box.innerHTML = ""; box.dataset.key = ""; return; }
+  const t = pn.time || { frac: 0, duration: 0 }, d = t.duration || 0;
+  const key = id + "|" + d + "|" + JSON.stringify([pn.markers, pn.labels]);
+  if (box.dataset.key !== key) {
+    box.dataset.key = key; box.innerHTML = "";
+    for (const g of labTransport.chipGroups(pn.markers, pn.labels)) box.append(el("span", { class: "grp" }, g.label ? el("b", { text: g.label }) : null,
+      g.items.map(c => el("button", { class: "chip", type: "button", text: c.text, title: c.name, "aria-label": c.name, onclick: () => seekPane(id, labTransport.chipFrac(c.t, d)) }))));
+  }
+  const at = labTransport.chipAt(pn.markers, t.frac * d);
+  box.querySelectorAll("button").forEach((b, i) => { b.classList.toggle("on", i === at); if (i === at) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
 }
 function setSpeed(id, v) {
   if (state.sync !== false) { tlSpeed = v; for (const k in panes) panes[k].speed = v; broadcast({ type: "speed", speed: v }); }
@@ -896,6 +947,9 @@ function renderPaneTransport(id) {
   tr.hidden = !pn.timeline || pn.tab !== "preview";
   if (tr.hidden) return;
   const t = pn.time || { frac: 0, playing: false, duration: 0 };
+  renderChips(n.querySelector("[data-r=tchips]"), id);
+  const bare = !!specUi(state.spec).hideScrub;
+  for (const k of ["tscrub", "ttime", "tspeed"]) n.querySelector("[data-r=" + k + "]").hidden = bare;
   if (!pn.scrubbing) n.querySelector("[data-r=tscrub]").value = String(Math.round(t.frac * 1000));
   const pb = n.querySelector("[data-r=tplay]"), k = t.playing ? "pause" : "play";
   if (pb.dataset.k !== k) { pb.dataset.k = k; pb.innerHTML = ""; pb.append(svgIcon(k)); pb.setAttribute("aria-label", t.playing ? "Pause" : "Play"); }
@@ -940,7 +994,7 @@ function renderVersions() {
     const pn = panes[id];
     if (!v && !(pn && pn.busy)) continue;
     if (!pn || !pn.node) buildPane(id);
-    else if (v && pn.renderedCode !== v.code + "|" + v.lib + "|" + state.spec.modelCode) loadPreview(id);
+    else if (v && pn.renderedCode !== previewKey(v)) loadPreview(id);
     renderPaneBody(id);
   }
   renderCompare();
@@ -964,6 +1018,7 @@ function buildPane(id) {
         onclick: () => { pn.tab = t; renderPaneBody(id); } }))),
     el("div", { class: "view", "data-r": "view", id: "view-" + id, role: "tabpanel" }),
     el("div", { class: "transport", "data-r": "transport", hidden: true },
+      el("div", { class: "tchips", "data-r": "tchips", role: "group", "aria-label": "Steps of version " + id, hidden: true }),
       el("button", { class: "tbtn", type: "button", "data-r": "tprev", title: "Previous step", "aria-label": "Previous step", onclick: () => stepPane(id, -1) }, svgIcon("prev")),
       el("button", { class: "tbtn primary", type: "button", "data-r": "tplay", "aria-label": "Play", onclick: () => togglePane(id) }, svgIcon("play")),
       el("button", { class: "tbtn", type: "button", "data-r": "tnext", title: "Next step", "aria-label": "Next step", onclick: () => stepPane(id, 1) }, svgIcon("next")),
@@ -1005,9 +1060,9 @@ function buildPane(id) {
 function loadPreview(id) {
   const v = state.versions.find(x => x.id === id), pn = panes[id];
   if (!v || !pn) return;
-  pn.errors = []; pn.check = null; pn.booted = false; pn.hasContent = null; pn.timeline = false; pn.time = null; pn.markers = []; pn.libFail = null; pn.cdnAt = cdnAt;
+  pn.errors = []; pn.check = null; pn.booted = false; pn.hasContent = null; pn.timeline = false; pn.time = null; pn.markers = []; pn.labels = []; pn.libFail = null; pn.cdnAt = cdnAt;
   const trn = pn.node && pn.node.querySelector("[data-r=transport]"); if (trn) trn.hidden = true;
-  pn.renderedCode = v.code + "|" + v.lib + "|" + state.spec.modelCode;
+  pn.renderedCode = previewKey(v);
   const doc = buildDoc(v.lib, v.code, state.spec, Object.assign({}, params), false);
   const at = doc.indexOf(esc(v.code));
   pn.codeStart = at >= 0 ? doc.slice(0, at).split("\n").length : 0; pn.codeLines = v.code.split("\n").length;
@@ -1490,6 +1545,7 @@ function buildStandalone(v, course) {
     .replace("{{THEME}}", theme)
     .replace("{{ROOT_BG}}", (v.lib === "story3d" || (v.lib === "story" && theme !== "studio")) ? "var(--bg)" : "#ffffff")
     .replace("{{TEXTVIEW}}", () => TEXTVIEW_SRC)
+    .replace("{{TRANSPORT}}", () => TRANSPORT_SRC)
     .replace("{{HEAD}}", () => head)
     .replace("{{SPEC_JSON}}", () => esc(JSON.stringify(specLite)))
     .replace("{{COURSE_JSON}}", () => esc(JSON.stringify(courseJson)))

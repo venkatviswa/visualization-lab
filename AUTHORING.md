@@ -67,7 +67,7 @@ Three rules follow from this:
 | `checkDescription` | One sentence saying what the check proves. |
 | `expectAtDefaults` | A JS expression over `m` (the model output at the defaults) and `p`, true when the defaults show the main behaviour. Used by `check_spec.mjs` and the bake-off skill. |
 | `learnerPrompts` | A **predict** question to ask before exploring and an **explain** question to ask after. |
-| `ui` | Optional host options, all off by default. `choiceButtons`: show controls that have `labels` as segmented buttons instead of a slider. `stepChips`: one button per marker in the transport bar, named from the renderer's `markerLabels`. `startPaused`: open at time 0, paused, instead of auto-playing (use it for step-by-step walkthroughs the presenter drives). `hideScrub`: hide the scrub bar, time and speed and keep play and step (use it when time has no meaning between steps). |
+| `ui` | Optional host options, all off by default. `choiceButtons`: show controls that have `labels` as segmented buttons instead of a slider. `stepChips`: one button per marker in the transport bar, named from the renderer's `markerLabels`. `startPaused`: open at time 0, paused, instead of auto-playing (use it for step-by-step walkthroughs the presenter drives). `hideScrub`: hide the scrub bar, time and speed and keep play and step (use it when time has no meaning between steps). The lab's preview, the downloaded page and a toolkit page all honour them the same way (`kit/transport.js`). |
 
 ### Spec rules
 

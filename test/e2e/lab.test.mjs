@@ -710,3 +710,150 @@ test('a lesson exported from the lab imports as "in this browser only", and add-
   assert.deepEqual([meta.a.lib, meta.b.lib], ['p5', 'chartjs']);
   fs.rmSync(repo, { recursive: true, force: true });
 });
+
+/* ---------- Spec ui options in the preview: the lab shows a lesson the way its downloaded page does ---------- */
+// A three-step lesson drawn with plain SVG. Its renderer names the steps (markerLabels); the spec's `ui` is what each test sets.
+const UI_RENDERER = `window.lab = (() => {
+  let root, M, t = 0, label;
+  const draw = () => { label.textContent = 'step ' + (Math.min(M.steps - 1, Math.floor(t / M.STEP)) + 1) + ' of ' + M.steps + ', mode ' + M.mode; };
+  return {
+    mount(r, p) { root = r; M = model(p); const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
+      label = document.createElementNS(NS, 'text'); label.setAttribute('x', 40); label.setAttribute('y', 80); label.setAttribute('font-size', 28); svg.append(label); root.append(svg); draw(); },
+    update(p) { M = model(p); draw(); },
+    destroy() { root.innerHTML = ''; },
+    get duration() { return M.duration; }, get markers() { return M.markers; }, get markerLabels() { return M.markerLabels; },
+    seek(x) { t = x; draw(); }
+  };
+})();`;
+const uiLesson = ui => ({ visualizationLab: 1, lesson: { goal: 'A lesson told in three steps.', view: '2D', spec: Object.assign({
+  title: 'Three steps', objective: 'Each step shows the next state.', view: '2D',
+  modelCode: "function model(p) { const steps = 3, STEP = 2; return { steps, STEP, mode: p.mode ? 'On' : 'Off', size: p.size, duration: steps * STEP, markers: [0, 2, 4], markerLabels: ['Step 1', 'Step 2', 'Step 3'], summary: 'Three steps, mode ' + (p.mode ? 'On' : 'Off') + '.' }; }",
+  checkCode: "function check(p) { const m = model(p); return { pass: m.duration === 6, detail: 'mode ' + m.mode + ', size ' + m.size }; }",
+  params: [{ id: 'mode', label: 'Mode', min: 0, max: 1, step: 1, value: 0, labels: ['Off', 'On'] }, { id: 'size', label: 'Size', min: 10, max: 50, step: 10, value: 20, unit: 'px' }],
+  recommended: { library: 'svg', why: 'a small drawing' }, alternative: { library: 'd3', why: 'the same with scales' }, assumptions: ['Illustrative.'] }, ui ? { ui } : {}),
+  versions: [{ id: 'A', lib: 'svg', form: 'step-by-step story', code: UI_RENDERER }] } });
+async function importUiLesson(page, ui) {
+  const file = path.join(fs.mkdtempSync(path.join((await import('os')).tmpdir(), 'vl-ui-')), 'three-steps.lesson.json');
+  fs.writeFileSync(file, JSON.stringify(uiLesson(ui)));
+  await page.setInputFiles('#importFile', file); await sleep(2500);
+  assert.deepEqual(await statuses(page), [['A', 'Check passed']]);
+}
+const A = '.pane[data-vid="A"] ';
+const shown = (page, sel) => page.$eval(sel, n => !n.hidden && n.offsetParent !== null);
+const playState = page => page.evaluate(() => ({ time: document.getElementById('tlTime').textContent, play: document.getElementById('tlPlay').textContent }));
+
+test('ui options are off by default: sliders for every control, a plain play bar that starts playing', async () => {
+  const { ctx, page, errors } = await fresh();
+  await importUiLesson(page, null);
+  assert.equal(await page.$$eval('#sliders input[type=range]', n => n.length), 2, 'both controls are sliders');
+  assert.equal(await page.$$eval('#sliders .seg', n => n.length), 0);
+  assert.equal(await shown(page, '#tlChips'), false); assert.equal(await shown(page, A + '[data-r=tchips]'), false);
+  for (const s of ['#tlScrub', '#tlTime', '#tlSpeed', A + '[data-r=tscrub]', A + '[data-r=ttime]', A + '[data-r=tspeed]']) assert.equal(await shown(page, s), true, s);
+  assert.notEqual((await playState(page)).time, '0.0 / 6.0 s', 'the lesson plays on its own');
+  assert.equal(await page.$('#specUi'), null, 'no Options row in the spec summary');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('ui.choiceButtons: a control with named values is a row of buttons that drives every version; Reset restores it', async () => {
+  const { ctx, page, errors } = await fresh();
+  await importUiLesson(page, { choiceButtons: true });
+  assert.deepEqual(await page.$$eval('#sliders .seg button', ns => ns.map(b => b.textContent + ':' + b.getAttribute('aria-pressed'))), ['Off:false', 'On:false'].map((x, i) => i === 0 ? 'Off:true' : x));
+  assert.equal(await page.$$eval('#sliders input[type=range]', n => n.length), 1, 'the numeric control stays a slider');
+  assert.equal(await page.$eval('#sliders .seg', n => document.getElementById(n.getAttribute('aria-labelledby')).textContent), 'Mode', 'the group is named by its label');
+  assert.match(await page.$eval('#specUi', n => n.textContent), /choice buttons/);
+  await page.click('#sliders .seg button:nth-child(2)'); await sleep(800);
+  assert.equal(await page.$eval(A + '[data-r=check]', n => n.textContent), 'mode On, size 20');
+  assert.deepEqual(await page.$$eval('#sliders .seg button', ns => ns.map(b => b.getAttribute('aria-pressed'))), ['false', 'true']);
+  assert.deepEqual(await audit(page), [], 'axe, with the choice buttons');
+  await page.click('#btnReset'); await sleep(800);
+  assert.equal(await page.$eval(A + '[data-r=check]', n => n.textContent), 'mode Off, size 20');
+  assert.deepEqual(await page.$$eval('#sliders .seg button', ns => ns.map(b => b.getAttribute('aria-pressed'))), ['true', 'false']);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('ui.stepChips: one named button per step in both play bars, the same steps the downloaded page shows; a chip seeks and the current step is marked', async () => {
+  const { ctx, page, errors } = await fresh({ acceptDownloads: true });
+  await importUiLesson(page, { stepChips: true });
+  const chips = sel => page.$$eval(sel + ' button', ns => ns.map(b => b.textContent + '|' + b.getAttribute('aria-label') + '|' + (b.classList.contains('on') ? 'on' : '')));
+  for (const sel of ['#tlChips', A + '[data-r=tchips]']) {
+    assert.equal(await shown(page, sel), true, sel);
+    assert.equal(await page.$eval(sel + ' .grp b', n => n.textContent), 'Step', sel + ' group label');
+    assert.deepEqual((await chips(sel)).map(c => c.split('|').slice(0, 2).join('|')), ['1|Step 1', '2|Step 2', '3|Step 3'], sel);
+  }
+  await page.click(A + '[data-r=tchips] button:nth-of-type(3)'); await sleep(500);
+  assert.deepEqual(await playState(page), { time: '4.0 / 6.0 s', play: 'Play' }, 'the third chip seeks to the third step and pauses');
+  for (const sel of ['#tlChips', A + '[data-r=tchips]']) assert.deepEqual((await chips(sel)).map(c => c.split('|')[2]), ['', '', 'on'], sel + ' marks step 3');
+  assert.equal(await page.$eval('#tlChips button.on', b => b.getAttribute('aria-current')), 'step');
+  await page.keyboard.press('ArrowLeft'); await sleep(500);
+  assert.deepEqual((await chips('#tlChips')).map(c => c.split('|')[2]), ['', 'on', ''], 'the arrow key moves the mark');
+  await page.click('#tlChips button:nth-of-type(1)'); await sleep(500);
+  assert.equal((await playState(page)).time, '0.0 / 6.0 s', 'the shared bar\'s chips seek too');
+  assert.deepEqual(await audit(page), [], 'axe, with the step chips');
+  // the downloaded page of the same version shows the same chips
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click(A + '[data-r=dl]')]);
+  const dir = path.join(root, '.work/lab'), name = 'ui-chips.html';
+  const tmp = path.join(dir, 'ui-chips.raw.html'); await dl.saveAs(tmp);
+  fs.writeFileSync(path.join(dir, name), fs.readFileSync(tmp, 'utf8').replaceAll('https://cdn.jsdelivr.net/npm/', server.cdn));
+  const p2 = await ctx.newPage(); await p2.goto(url.replace('vislab.test.html', name)); await sleep(2000);
+  assert.deepEqual(await p2.evaluate(() => window.__errors), []);
+  assert.deepEqual(await p2.$$eval('#chips button', ns => ns.map(b => b.textContent + '|' + b.title)), ['1|Step 1', '2|Step 2', '3|Step 3'], 'download: same chips');
+  assert.equal(await p2.$eval('#chips .grp b', n => n.textContent), 'Step');
+  await p2.click('#chips button:nth-of-type(3)'); await sleep(300);
+  assert.equal(await p2.$eval('#time', n => n.textContent), '4.0 / 6.0 s', 'download: same seek target');
+  await p2.close();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('ui.startPaused: the preview opens at the first step and waits for Play, also after a control changes', async () => {
+  const { ctx, page, errors } = await fresh();
+  await importUiLesson(page, { startPaused: true });
+  assert.deepEqual(await playState(page), { time: '0.0 / 6.0 s', play: 'Play' });
+  await sleep(900);
+  assert.equal((await playState(page)).time, '0.0 / 6.0 s', 'it stays at the start');
+  await page.click('#tlPlay'); await sleep(900);
+  const st = await playState(page);
+  assert.equal(st.play, 'Pause'); assert.notEqual(st.time, '0.0 / 6.0 s', 'Play starts it');
+  const sl = await page.$('#sliders input[type=range]');
+  await sl.evaluate(i => { i.value = i.max; i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(900);
+  assert.deepEqual(await playState(page), { time: '0.0 / 6.0 s', play: 'Play' }, 'a control change goes back to the paused start, as in the downloaded page');
+  assert.match(await page.$eval('#specUi', n => n.textContent), /opens paused/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('ui.hideScrub: no scrub bar, time or speed in either play bar; Play and the step buttons stay; editing the spec brings them back', async () => {
+  const { ctx, page, errors } = await fresh();
+  await importUiLesson(page, { hideScrub: true, startPaused: true });
+  for (const s of ['#tlScrub', '#tlTime', '#tlSpeed', A + '[data-r=tscrub]', A + '[data-r=ttime]', A + '[data-r=tspeed]']) assert.equal(await shown(page, s), false, s + ' is hidden');
+  for (const s of ['#tlPlay', '#tlPrev', '#tlNext', A + '[data-r=tplay]', A + '[data-r=tprev]', A + '[data-r=tnext]']) assert.equal(await shown(page, s), true, s + ' stays');
+  await page.click('#tlNext'); await sleep(500);
+  assert.match(await page.$eval('#announce', n => n.textContent) + (await page.$eval(A + '[data-r=tplay]', b => b.getAttribute('aria-label'))), /Play/, 'stepping still works and leaves it paused');
+  assert.deepEqual(await audit(page), [], 'axe, without the scrub bar');
+  // the options live in the spec: take hideScrub out in the spec editor and the plain bar is back
+  await page.click('#specBox >> text=Edit spec and model'); await sleep(200);
+  await page.$eval('#specJson', t => { const s = JSON.parse(t.value); delete s.ui; t.value = JSON.stringify(s); });
+  await page.click('#specBox >> text=Apply spec'); await sleep(2500);
+  for (const s of ['#tlScrub', '#tlTime', '#tlSpeed', A + '[data-r=tscrub]']) assert.equal(await shown(page, s), true, s + ' is back');
+  assert.notEqual((await playState(page)).time, '0.0 / 6.0 s', 'and without startPaused it plays again');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('a gallery lesson that sets ui options (Fewest hops) opens in the lab with its choice buttons, step chips and paused start', async () => {
+  const { ctx, page, errors } = await fresh();
+  await page.click('#pageSeg [data-page="inspire"]'); await sleep(2500);
+  await page.fill('#galSearch', 'Fewest hops'); await sleep(400);
+  await page.click('.gcard >> text=Open in lab'); await sleep(6000);
+  assert.ok(allPass(await statuses(page)), JSON.stringify(await statuses(page)));
+  assert.equal(await page.$$eval('#sliders .seg', n => n.length), 2, 'both of its controls are choices');
+  assert.equal(await page.$$eval('#sliders input[type=range]', n => n.length), 0);
+  assert.ok(await page.$$eval('#tlChips button', n => n.length) >= 3, 'step chips in the shared bar');
+  for (const id of ['A', 'B']) assert.ok(await page.$$eval(`.pane[data-vid="${id}"] [data-r=tchips] button`, n => n.length) >= 3, 'step chips in version ' + id);
+  assert.match((await playState(page)).time, /^0\.0 \//, 'opens paused at the first step');
+  assert.equal((await playState(page)).play, 'Play');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
