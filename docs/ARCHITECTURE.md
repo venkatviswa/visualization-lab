@@ -160,6 +160,8 @@ An import is instant and private to that browser. A published lesson takes a tes
 
 `kit/` is shared by everything that builds a lesson page: the lab's downloads (its code is inlined into the page), the gallery build, the tests and the lesson-visual-bakeoff skill (`docs/SKILL.lesson-visual-bakeoff.md`), which copies `kit/` and runs the same spec check, build and verify from an agent. `kit/check_spec.mjs` checks a spec before any visual is built; `kit/verify.mjs` checks built pages in Chromium and takes screenshots.
 
+The skill is packed from the same sources, so it cannot drift from the lab: `npm run build:skill` (`scripts/build_skill.mjs`) writes `dist/skill/lesson-visual-bakeoff/` with the skill text as `SKILL.md`, `AUTHORING.md`, a `VERSION` line, the whole of `kit/` and the worked examples from `dist/examples/`, and the same folder as a `.zip` and a `.skill` archive. `scripts/skill_files.mjs` is the one list of what that is: the kit's files, the four built-in lessons, and the examples added so every library has one (a toolkit-only folder in `examples/`, and gallery lessons copied by slug). `test/unit/skill.test.mjs` unpacks the archive and runs the spec check, the build and verify from the unpacked folder alone.
+
 ## 7. Tests, CI and hosting
 
 | Layer | Where | What it guards |

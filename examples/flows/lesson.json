@@ -1,0 +1,82 @@
+{
+  "goal": "Show where 1,000 customer conversations go when an AI agent answers first: from channel, through the agent, to the outcome. Let me change how many the agent contains and how many people escalate to tier 2, and compare a flow picture with stage totals.",
+  "view": "Auto",
+  "libChoice": "recommend",
+  "spec": {
+    "title": "Where 1,000 customer conversations go with an AI agent",
+    "objective": "Learners follow 1,000 conversations from channel to outcome and see how containment and escalation rates decide how much work still reaches people.",
+    "view": "2D",
+    "recommended": {
+      "library": "d3sankey",
+      "why": "A Sankey keeps every conversation on screen: band widths show where each one goes, and nothing appears or disappears between stages."
+    },
+    "alternative": {
+      "library": "chartjs",
+      "why": "Flow versus totals: stacked bars give exact stage totals, but can learners tell which conversations moved where?"
+    },
+    "assumptions": [
+      "All numbers are illustrative, not benchmarks from any product or customer",
+      "Channel mix: web chat 45 %, messaging 35 %, email 20 %",
+      "Every conversation reaches the AI agent first; containment is the share it resolves without a person",
+      "Escalation is the share of human-handled conversations passed on to tier 2",
+      "Counts are rounded to whole conversations"
+    ],
+    "units": [
+      "conversations: count out of 1,000",
+      "rates: percent",
+      "time: playback seconds, 2.5 per step"
+    ],
+    "params": [
+      {
+        "id": "containment",
+        "label": "Agent containment",
+        "min": 20,
+        "max": 80,
+        "step": 5,
+        "value": 60,
+        "unit": "%"
+      },
+      {
+        "id": "escalation",
+        "label": "Escalated by humans",
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "value": 15,
+        "unit": "%"
+      }
+    ],
+    "checkDescription": "Every middle stage passes on exactly what flows in, the channels and the outcomes each add up to 1,000, and the agent resolves round(1,000 × containment).",
+    "expectAtDefaults": "m.agentResolved === 600 && m.handed === 400 && m.escalated === 60",
+    "learnerPrompts": {
+      "predict": "If containment drops from 60 % to 40 %, how many more conversations reach a person, and how many more reach tier 2?",
+      "explain": "Compare the two versions. In which one can you trace an email conversation to its outcome, and in which can you read exact totals?"
+    },
+    "ui": {
+      "stepChips": true,
+      "startPaused": true
+    }
+  },
+  "versions": [
+    {
+      "id": "A",
+      "lib": "d3sankey",
+      "form": "Sankey",
+      "explanation": "D3 with d3-sankey draws every conversation as part of a band, so the width is the count and nothing appears or disappears between stages. Each step draws in one stage of bands, with the step title and note above them; the last step ends on the summary. Nodes keep the model's order, so bands do not swap places when a control moves.",
+      "caveats": [
+        "A stage with no conversations (no escalations) is left out of the layout rather than drawn as an empty band",
+        "On a phone a thin band gets a one-line label"
+      ]
+    },
+    {
+      "id": "B",
+      "lib": "chartjs",
+      "form": "stacked bar chart",
+      "explanation": "Chart.js shows the same 1,000 conversations as one stacked bar per stage. Every bar is 1,000 tall, so the totals are exact and easy to read, but the bars do not show which conversations moved where. A stage appears at the start of its step with its full counts.",
+      "caveats": [
+        "The count inside a segment is hidden when the segment is too short to hold it; the tooltip has it"
+      ]
+    }
+  ],
+  "chat": []
+}
