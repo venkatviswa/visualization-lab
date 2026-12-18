@@ -1,5 +1,7 @@
 # Visualization Lab
 
+**Choose a visual locally.** Run `npm run --silent recommend -- "Trace OAuth API calls"` for ranked JSON, or run `npm run build:recommend` and open `dist/recommend.html`. The [v0.16 specification](docs/v0.16.md) covers the shared engine, filters and tests.
+
 A browser workbench for building interactive visuals with JavaScript, and comparing how different libraries explain the same idea.
 
 Two kinds of people use it. Educators and L&D designers who know **what** they want to explain but not necessarily **which library** to use. And architects and technology leaders who have to show how something works, not only that it exists: how one customer's data moves through a platform, where a safeguard sits in a data flow, what an agent does between the question and the answer. The flow is the same for both. Describe the idea, let Claude write a teaching spec (the objective, a small model of the system, the controls and a correctness check), generate it with two to six libraries, explore the versions side by side, and take the one that works into a course, a deck or a workshop.

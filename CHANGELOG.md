@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0 — offline visual recommendations
+
+- Added a shared recommendation function, JSON CLI and standalone browser page. Both use the existing library catalog and concept trios.
+- Added explicit focus and dimension filters, clarification for unmatched goals, and unit and browser tests. See [the specification](docs/v0.16.md).
+
 ## 0.15.0 — the bake-off skill as one folder
 
 - **`npm run build:skill`** packs the bake-off skill into `dist/skill/lesson-visual-bakeoff/` and into `lesson-visual-bakeoff.zip` and `.skill` beside it: the skill text, the whole toolkit, the worked examples, the authoring guide and a `VERSION` line. The folder works on its own, so the skill can be added to a Claude account that cannot read this repository or the published lab; the skill no longer has a second copy of the kit to keep in step. The archive has fixed timestamps, so the same sources give the same bytes.

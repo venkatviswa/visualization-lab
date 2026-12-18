@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual recommendations · Visualization Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:980px;padding:4vw 5vw;color:#152e3c;background:#f7f6f0;font:17px/1.5 system-ui}
+header,footer,.row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header,footer{justify-content:space-between;border-bottom:1px solid #becac7;padding:14px 0}
+b,a,small{color:#11645c}h1{font:normal clamp(36px,6vw,65px)/1.05 Georgia;margin:42px 0 22px;letter-spacing:-.035em}
+button,select,textarea{font:inherit;color:inherit;border-radius:8px;padding:10px 14px;border:1px solid #93a7a6;background:white;max-width:100%}
+textarea{display:block;width:100%;margin:8px 0 16px;resize:vertical}button{cursor:pointer;background:#145e55;color:white;font-weight:600}
+button:hover{background:#103e39}label,small,footer{font-size:15px}select{margin-left:6px}
+section{margin:32px 0}article{display:grid;grid-template-columns:48px 1fr;gap:10px;padding:18px 0;border-top:1px solid #becac7}
+article b{font:italic 28px Georgia}h2,p{margin:0 0 6px}h2{font-size:20px}footer{border-top:1px solid #becac7;border-bottom:0}
+</style>
+<header><b>Visualization Lab</b><a href="vislab.html">Explore the lab ↗</a></header>
+<main>
+<h1>What do you want to explain?</h1>
+<form>
+<label for="goal">Describe what the learner should understand.</label>
+<textarea id="goal" rows="3" required maxlength="2000">Show where 2 million records go during migration, including duplicates and rejected records.</textarea>
+<div class="row">
+<label>Focus<select id="intent">
+<option value="auto">Detect from text</option><option value="volume">Flows and volumes</option>
+<option value="process">Process</option><option value="protocol">Messages</option>
+<option value="math">Math</option><option value="physics">Physics</option>
+<option value="algorithm">Algorithms</option><option value="trend">Data comparison</option>
+<option value="terms">Vocabulary</option></select></label>
+<label>View<select id="dimension"><option value="any">Any</option><option>2D</option><option>3D</option></select></label>
+<button>Recommend</button>
+</div></form>
+<section aria-live="polite" aria-label="Ranked recommendations"></section>
+</main>
+<footer>Runs locally in your browser. English keyword matching. No prompts sent.</footer>
+<script type="module">
+/*ENGINE*/
+const form = document.querySelector('form');
+const output = document.querySelector('section');
+function add(parent, tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+function render() {
+  output.replaceChildren();
+  const { goal, intent, dimension } = form.elements;
+  if (!goal.value.trim()) return add(output, 'p', 'Enter a learning goal.');
+  const result = recommend({ goal: goal.value, intent: intent.value, dimension: dimension.value });
+  if (result.question) return add(output, 'p', result.question);
+  const terms = result.matches.flatMap(m => m.terms);
+  add(output, 'p', intent.value === 'auto' ? 'Matched “' + terms.join('”, “') + '”' : 'Using your selected focus');
+  const seen = new Set();
+  result.recommendations.forEach((r, i) => {
+    const card = add(output, 'article', '');
+    add(card, 'b', '0' + (i + 1));
+    const body = add(card, 'div', '');
+    add(body, 'h2', r.name + ' · ' + r.dimension);
+    add(body, 'p', r.form);
+    if (!seen.has(r.intent)) add(body, 'small', r.why);
+    seen.add(r.intent);
+  });
+}
+form.addEventListener('submit', event => { event.preventDefault(); render(); });
+form.addEventListener('input', () => output.replaceChildren());
+render();
+</script>
+</html>

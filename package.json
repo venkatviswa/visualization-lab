@@ -1,10 +1,12 @@
 {
   "name": "visualization-lab",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "A browser workbench for building interactive teaching visuals with JavaScript and comparing how different libraries explain the same idea.",
   "type": "module",
   "private": true,
   "scripts": {
+    "recommend": "node scripts/recommend.mjs",
+    "build:recommend": "node scripts/build_recommend.mjs",
     "build": "node scripts/build.mjs",
     "build:gallery": "node scripts/build_gallery.mjs",
     "build:skill": "npm run build && node scripts/build_skill.mjs",
