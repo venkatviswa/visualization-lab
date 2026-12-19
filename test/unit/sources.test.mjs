@@ -171,3 +171,11 @@ test('scripts/ci_summary.mjs reports each failing test with its error and locati
   const ann = annotations(tap);
   assert.equal(ann.length, 1); assert.match(ann[0], /^::error title=inner fails::.*lab\.test\.mjs:40:3.*%0A/);
 });
+
+test('the library guide covers the catalog and ships beside the Lab', () => {
+  const guide = read('LIBRARIES.md');
+  for (const {id} of libj.libraries) assert.ok(guide.includes('`'+id+'`'), id);
+  assert.equal(read('dist/LIBRARIES.md'),guide);
+  assert.ok(read('README.md').includes('](LIBRARIES.md)'));
+  assert.ok(read('dist/vislab.html').includes('data-doc="LIBRARIES.md"'));
+});

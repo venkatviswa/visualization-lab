@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.30
 
-**Updated December 19, 2026 · Working version 0.23 · Next planned milestone 0.24**
+**Updated December 19, 2026 · Working version 0.24 · Next planned milestone 0.25**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -17,8 +17,8 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.20 | Implemented | Composite bake-off and shared scoring | [Guide](docs/v0.20.md) · [#9](https://github.com/venkatviswa/visualization-lab/pull/9) |
 | 0.21 | Implemented | Read-only MCP planning and intent expansion | [Guide](docs/v0.21.md) · [#10](https://github.com/venkatviswa/visualization-lab/pull/10) |
 | 0.22 | Implemented | Vega-Lite and declarative specifications | [Guide](docs/v0.22.md) · [#11](https://github.com/venkatviswa/visualization-lab/pull/11) |
-| 0.23 | Implemented | ELK.js layouts and diagram coverage | [Guide](docs/v0.23.md) · [Tests](test/e2e/delivery.test.mjs) |
-| 0.24 | Planned | Apache ECharts and analytical exploration | Open |
+| 0.23 | Implemented | ELK.js layouts and diagram coverage | [Guide](docs/v0.23.md) · [#12](https://github.com/venkatviswa/visualization-lab/pull/12) |
+| 0.24 | Implemented | Apache ECharts and analytical exploration | [Guide](docs/v0.24.md) · [Tests](test/e2e/migration.test.mjs) |
 | 0.25 | Planned | Offline geography | Open |
 | 0.26 | Planned | Equations and illustrated teaching | Open |
 | 0.27 | Planned | Gallery coverage and skill examples | Open |
@@ -26,7 +26,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.29 | Planned | Installable local MCP package | Open |
 | 0.30 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
 
-**Current coverage** includes 14 primary renderers, 16 recommendation intents, nine MCP tools and 39 gallery lessons with 93 implementations. ELK.js is an optional layout engine for React Flow. Mermaid and Cytoscape now each have a second gallery example.
+**Current coverage** includes 15 primary renderers, 16 recommendation intents, nine MCP tools and 40 gallery lessons with 96 implementations. ELK.js is an optional layout engine for React Flow. Mermaid and Cytoscape now each have a second gallery example.
 
 **Open verification** includes independent judging with real reviewers, live embedding comparisons, full gallery CI and release checks. The [Studio proposal](BACKLOG.md#visualization-studio) is tracked separately until it has a milestone.
 
@@ -52,7 +52,7 @@ Packaging is scheduled for 0.29 after the schema and tool contracts settle. Loca
 
 ## How compositions work
 
-One contender represents a teaching approach. Give it a stable ID, a named form, an interaction strategy, one primary renderer and optional compatible parts. This plan is valid in 0.23.
+One contender represents a teaching approach. Give it a stable ID, a named form, an interaction strategy, one primary renderer and optional compatible parts. This plan is valid in 0.24.
 
 ```json
 {
@@ -119,14 +119,14 @@ Keep the eight existing intents (process, protocol, physics, math, algorithm, tr
 
 | New intent | Existing starting point | Later candidate |
 | --- | --- | --- |
-| Hierarchy | D3 or Plotly | ECharts |
+| Hierarchy | D3, Plotly or ECharts | Nested organization examples |
 | Geospatial | D3 with bundled boundaries | Leaflet |
 | Statistical analysis | Plotly, D3 or Vega-Lite | More distribution comparisons |
 | Architecture | React Flow with ELK.js or Story | More port-routing examples |
 | Temporal planning | Chart.js Gantt | vis-timeline if interactive scheduling warrants it |
 | Decision logic | React Flow or SVG | DMN if formal rules are needed |
 | State transitions | Mermaid or SVG | Animated step highlighting |
-| Multivariate exploration | Plotly, D3 or Vega-Lite | ECharts |
+| Multivariate exploration | Plotly, D3, Vega-Lite or ECharts | More linked comparisons |
 
 Preserve the original 200-prompt benchmark and add a separately reported extension for the new intents, competing interpretations, incompatible requests and abstention. Compare keyword, semantic and hybrid runs on identical inputs. Record model identity, thresholds, top-1, recall@3, MRR, abstention, latency and memory. Never score fallback as semantic success. Evaluate teaching quality separately from retrieval accuracy.
 

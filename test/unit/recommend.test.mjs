@@ -71,3 +71,8 @@ test('extension is separate and reports incompatible dimensions and abstentions'
   assert.equal(r.incompatibleRefused, 2);
   assert.equal(r.abstentionAccuracy, 1);
 });
+
+test('drill-down and linked views offer ECharts alongside their comparison libraries', () => {
+  assert.deepEqual(ids({goal:'Drill down into a hierarchy'}).slice(0,2),['d3','echarts']);
+  assert.deepEqual(ids({goal:'Compare linked charts'}).slice(0,2),['echarts','vegalite']);
+});

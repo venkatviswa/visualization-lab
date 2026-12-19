@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0 — linked charts and migration drill-down
+
+- Added Apache ECharts to the Lab, MCP catalog, offline mirror and packaged examples.
+- Compared [migration errors](docs/v0.24.md) across ECharts, D3 and Vega-Lite using shared counts and playback.
+- Published a [library guide](LIBRARIES.md) in the README and the Lab.
+
 ## 0.23.0 — architecture layouts and delivery states
 
 - Added ELK.js as an optional React Flow layout. Direct and replay edges use different named ports and follow the computed route.

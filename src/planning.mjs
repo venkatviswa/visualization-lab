@@ -74,7 +74,12 @@ export async function propose(advise, { goal, audience, constraints = {}, intent
   }
   // A mixed retrieval result can include unrelated fallback intents. Keep the comparison on one objective.
   const picks = focus ? keyword({ goal: objective, intent: focus, dimension: constraints.dimension }).recommendations : [];
-  for (const pick of picks) add(pick.id, pick.form, pick.why);
+  for (const pick of picks) {
+    const detail = pick.id === 'echarts' ? (focus === 'hierarchy'
+      ? ' Drill into a tile and reconcile its children against the parent total.'
+      : ' Select an item to update the linked breakdown and reset to the full population.') : '';
+    add(pick.id, pick.form, pick.why + detail);
+  }
   if (picks.length && constraints.dimension !== '3D') {
     if (focus === 'architecture') add('reactflow', 'architecture diagram',
       'Use ELK to route each integration through a named input or output port. Trace the normal path and the retry path.', undefined, 'elkjs');

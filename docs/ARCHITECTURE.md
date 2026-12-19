@@ -189,3 +189,9 @@ The browser and `kit/chart.mjs` share `kit/declarative.mjs`. The build inlines t
 ## Optional layouts
 
 A layout may declare a pinned asset in the catalog without registering another primary renderer. The mirror and site build include these files. The resolver adds them to the selected composition only. The [provider delivery lesson](v0.23.md) uses ELK.js as the layout for React Flow. The gallery builder, gallery regression tests and skill lesson wrapper preserve the layout field. Mermaid and Cytoscape render the same scenario and timeline using their existing presets.
+
+## Linked analytical charts
+
+The migration lesson uses one model for the batch, per-object counts and playback focus. The Lab passes batch changes and playback time to all three contenders. Each renderer also holds a local selection so a reader can explore one view independently. Reset returns to the active batch. Changing the batch recalculates the totals. Each renderer rebuilds its linked detail from the same selected row that supplies the text summary.
+
+The catalog declares ECharts as a primary renderer. The mirror, offline export and packaged example use the same pinned script. The [library guide](../LIBRARIES.md) explains when to use each renderer.

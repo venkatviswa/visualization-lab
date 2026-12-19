@@ -1,0 +1,21 @@
+{
+  "slug": "migration-errors",
+  "category": "Data stories",
+  "title": "Which migration errors should we fix first?",
+  "goal": "Drill down into rejected records. Does the most common failure across the batch also lead for each object? Compare linked charts before and after cleanup.",
+  "a": {
+    "lib": "echarts",
+    "form": "treemap",
+    "explanation": "Select a tile to split its area by failure reason. Compare exact counts in the linked bars."
+  },
+  "b": {
+    "lib": "d3",
+    "form": "treemap",
+    "explanation": "Follow the same split with D3 slice-and-dice rectangles and a common baseline for the counts."
+  },
+  "c": {
+    "lib": "vegalite",
+    "form": "linked bar charts",
+    "explanation": "Compare lengths on two aligned charts. Select an object in the first chart to filter the second."
+  }
+}

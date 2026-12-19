@@ -14,7 +14,8 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] 0.21 · Four planning tools and eight additional intents
 - [x] 0.22 · Vega-Lite, bounded chart input and three-way comparison
 - [x] 0.23 · ELK.js ports, Mermaid states and Cytoscape dependencies
-- [ ] 0.24 · ECharts drill-down and linked analytical views
+- [x] 0.24 · ECharts drill-down and linked analytical views
+- [x] Publish a [library selection guide](LIBRARIES.md) in the README and Lab Guide.
 - [ ] 0.25 · Offline geography and ranked regional comparisons
 - [ ] 0.26 · KaTeX and optional illustrated styling
 - [ ] 0.27 · Remaining gallery forms, library coverage and packaged examples
@@ -69,13 +70,13 @@ Track library and gallery work against the milestones below. The roadmap also co
 
 - [x] **Vega-Lite (0.22)**. Validate JSON specs and compare the same lesson across Chart.js, Vega-Lite and D3. Revisit Observable Plot only for a distinct statistical authoring need.
 - [x] **ELK.js (0.23)**. Add automatic layout to React Flow and extend Mermaid and Cytoscape examples.
-- [ ] **ECharts (0.24)**. Test a drill-down hierarchy and linked analytical views against D3 and Vega-Lite.
+- [x] **ECharts (0.24)**. Test a drill-down hierarchy and linked analytical views against D3 and Vega-Lite.
 - [ ] **KaTeX and optional Rough.js (0.26)**. Keep equation values synchronized with controls and compare hand-drawn styling with plain SVG.
 - [ ] **Major-version upgrades**, one library at a time, each with its generator notes in `kit/libraries.json` re-read against the new API and a full gallery run. The pins are current within their major versions; newer majors on npm on 2026-12-12: p5 2.4 (pinned 1.9.4), Plotly 4.3 (2.35.2), React Flow 13.1 with React 19.3 (12.12 with 18.3), d3-cloud 2.0 (1.2.9). Not urgent; do p5 and Plotly first, since generated code for them is the most version-sensitive.
 
 ## Gallery balance
 
-39 lessons. Enterprise architecture 10, ML and LLM 8, Enterprise process 6, Physics 5, Data stories 4, Vocabulary 3, Math 2, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
+40 lessons. Enterprise architecture 10, ML and LLM 8, Enterprise process 6, Physics 5, Data stories 5, Vocabulary 3, Math 2, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
 
 - [ ] **Vocabulary first** (3 lessons, the thinnest of the four stated subjects, and the kind built most often): three more, each in a different form. Candidates: terms that get confused, side by side (PII and PHI, authentication and authorization, a model and an agent); the words of one method in the order a newcomer meets them (a term timeline); an acronym decoder for one domain.
 - [ ] **Topics with no lesson yet**, one lesson each of two or three versions: medallion layers (bronze, silver, gold: what each layer adds to one record); MCP tool calling (who asks, who answers, what the model sees); multi-agent hand-offs; embeddings (why near means similar); evals (a suite catching a regression); token cost (where the money goes in one request); intent → spec → plan → tasks (the spec-driven delivery flow). Medallion layers and the delivery flow also serve as course visuals.

@@ -154,7 +154,7 @@ if (haveMirror) for (const f of libFiles) {
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
 fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
-for (const f of ["README.md", "AUTHORING.md", "ROADMAP.md", "BACKLOG.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => /^v[0-9.]+\.md$/.test(f)).map(f => "docs/" + f)]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+for (const f of ["README.md", "AUTHORING.md", "LIBRARIES.md", "ROADMAP.md", "BACKLOG.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => /^v[0-9.]+\.md$/.test(f)).map(f => "docs/" + f)]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 // examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
 // lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
 // the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.
@@ -170,8 +170,10 @@ for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.fromGallery)) {
   fs.copyFileSync(path.join(root, d + 'spec.json'), path.join(exd, name + '.spec.json'));
   for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) fs.copyFileSync(path.join(root, d + k + '.js'), path.join(exd, `${name}_${meta[k].lib}.js`));
 }
-const delivery = galleryLesson('provider-delivery');
-fs.writeFileSync(path.join(exd, 'delivery.lesson.json'), JSON.stringify({ visualizationLab: 1, lesson: delivery }, null, 2));
+for (const name of ['delivery', 'migration']) {
+  const lesson = galleryLesson(TOOLKIT_EXAMPLES.fromGallery[name]);
+  fs.writeFileSync(path.join(exd, name + '.lesson.json'), JSON.stringify({ visualizationLab: 1, lesson }, null, 2));
+}
 // One importable, runnable example for both the browser and the packaged skill.
 for (const [name, source] of Object.entries(TOOLKIT_EXAMPLES.fromCharts)) {
   const { spec, versions } = chartLesson(JSON.parse(read(source))).lesson;

@@ -10,7 +10,7 @@ export const BUILT_IN = ['projectile', 'rocket', 'pipeline', 'terms'];
 export const TOOLKIT_EXAMPLES = {
   fromExamples: ['flows'],
   fromCharts: { weekly: 'examples/flows/weekly.chart.json' },
-  fromGallery: { delivery: 'provider-delivery', oauth: 'oauth-sign-in', routes: 'fewest-hops', records: 'ea-record-flow', hires: 'regional-hires' }
+  fromGallery: { migration: 'migration-errors', delivery: 'provider-delivery', oauth: 'oauth-sign-in', routes: 'fewest-hops', records: 'ea-record-flow', hires: 'regional-hires' }
 };
 
 // Every file in kit/. A unit test fails when kit/ gains a file that is not listed here.

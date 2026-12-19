@@ -34,8 +34,8 @@ export function labUrlForTests(server, { primary = server.cdn, fallback = server
   const src = read('dist/vislab.html').replaceAll('https://cdn.jsdelivr.net/npm/', primary).replaceAll('https://unpkg.com/', fallback);
   const sub = name ? 'lab-' + name : 'lab', dir = path.join(root, '.work', sub); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'vislab.test.html'), src);
-  // vendor/, gallery/, lib/ and the two guides are resolved relative to the page, so link them next to it
-  for (const d of ['vendor', 'gallery', 'lib', 'README.md', 'AUTHORING.md']) {
+  // vendor/, gallery/, lib/ and the guides are resolved relative to the page, so link them next to it
+  for (const d of ['vendor', 'gallery', 'lib', 'README.md', 'AUTHORING.md', 'LIBRARIES.md']) {
     const l = path.join(dir, d); try { fs.unlinkSync(l); } catch (e) {}
     if (d !== 'lib' || local) fs.symlinkSync(path.join(root, 'dist', d), l);
   }

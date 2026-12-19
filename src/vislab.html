@@ -404,6 +404,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
     <div class="seg" role="tablist" aria-label="Guide section" id="guideTabs">
       <button type="button" role="tab" data-doc="README.md" aria-selected="true">Using the lab</button>
       <button type="button" role="tab" data-doc="AUTHORING.md" aria-selected="false">Writing lessons</button>
+      <button type="button" role="tab" data-doc="LIBRARIES.md" aria-selected="false">Libraries</button>
     </div>
     <button class="btn small" type="button" id="btnGuideClose" aria-label="Close the guide">Close</button>
   </div>
@@ -474,7 +475,7 @@ function el(tag, attrs, ...kids) {
 function slug(s) { return String(s || "lab").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "lab"; }
 function libName(id) { return LIBS[id] ? LIBS[id].name : id; }
 /*@PAIRS@*/
-const TRAITS = { vegalite: "a chart described by field encodings", p5: "a hand-drawn 2D sketch", three: "a free-camera 3D scene", chartjs: "a standard chart set up by configuration", plotly: "declarative scientific plots",
+const TRAITS = { echarts: "linked charts with interactive drill-down", vegalite: "a chart described by field encodings", p5: "a hand-drawn 2D sketch", three: "a free-camera 3D scene", chartjs: "a standard chart set up by configuration", plotly: "declarative scientific plots",
   reactflow: "ready-made interactive diagram components", wordcloud: "a word cloud with size for importance", d3sankey: "a flow diagram with width for volume", svg: "hand-built SVG with full flexibility", d3: "custom data graphics with full control",
   story: "an authored animated 2D story", story3d: "a guided 3D story" };
 function lessonFor(a, b) {
