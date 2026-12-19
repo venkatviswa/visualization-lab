@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 — read-only composition planning
+
+- Added four MCP tools for recommendation, validation, bake-off briefs and gallery references.
+- Expanded the CLI, MCP, offline chooser and standalone skill to 16 intents using existing libraries.
+- Preserved the original 200 evaluation prompts and added a separately reported [40-prompt extension](docs/v0.21.md).
+
 ## 0.20.0 — compare presets and composites
 
 - Added four bake-off modes, eligibility checks, independent judge packets and contender-based scorecards.

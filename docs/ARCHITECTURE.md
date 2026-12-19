@@ -177,3 +177,7 @@ The skill is packed from the same sources, so it cannot drift from the lab: `npm
 ## Comparing designs
 
 The [0.20 workflow](v0.20.md) shares the pure rubric, totals and tie rules in `kit/scoring.mjs` between the editor and the Node CLI. The site build inlines that module. The editor retains its historical six-criterion reader and labels live scores as provisional. The standalone `kit/bakeoff.mjs` validates the mode and normalized plans, joins verifier receipts and reviewer checks on stable contender IDs, then emits a judge packet or a scorecard. An independent reviewer supplies ratings. No model, MCP session or network service is required for scoring.
+
+## Planning over MCP
+
+The [0.21 tools](v0.21.md) share the configured advisor and its cached examples. The server validates bounded input, then delegates to `src/planning.mjs`. Planning selects a single intent, resolves primary and supporting roles with the kit and returns briefs with the shared rubric. Gallery lookup reads repository sources and checks local verification cache keys using the gallery builder's input hash. An assistant or the standalone skill owns generation, verification and judging.

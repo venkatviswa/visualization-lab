@@ -46,3 +46,28 @@ test('CLI returns the same structured result and rejects malformed input', () =>
   assert.deepEqual(JSON.parse(run(JSON.stringify(request)).stdout), recommend(request));
   assert.equal(run('{').status, 1);
 });
+
+test('all sixteen explicit intents agree across the CLI, browser choices and semantic catalog', () => {
+  const read = file => readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+  const intents = Object.keys(JSON.parse(read('src/concepts.json')));
+  assert.equal(intents.length, 16);
+  const html = read('src/recommend.html');
+  for (const intent of intents) {
+    assert.ok(html.includes('value="' + intent + '"'));
+    const req = { intent, goal: 'unknown' };
+    const run = spawnSync(process.execPath, ['scripts/recommend.mjs','--json',JSON.stringify(req)], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(run.stdout), recommend(req));
+    assert.equal(recommend(req).recommendations.length, 3);
+  }
+});
+
+test('extension is separate and reports incompatible dimensions and abstentions', () => {
+  const run = spawnSync(process.execPath, ['bench/evaluate.mjs','--extension'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const [r] = JSON.parse(run.stdout);
+  assert.equal(r.count, 40);
+  assert.equal(r.groups.explicit.top1, 1);
+  assert.equal(r.incompatibleRefused, 2);
+  assert.equal(r.abstentionAccuracy, 1);
+});

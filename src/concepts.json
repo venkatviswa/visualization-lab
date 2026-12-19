@@ -38,5 +38,45 @@
     "Follow a customer from initial discovery through purchase and onboarding",
     "Show how teams pass a case from intake through decisions to resolution",
     "Map the components of a system and how they work together"
+  ],
+  "hierarchy": [
+    "Follow a parent to its children and check how each branch contributes to the whole.",
+    "Expand departments into teams and individual roles",
+    "Compare nested categories by their relative size"
+  ],
+  "geospatial": [
+    "Use bundled boundaries and a common denominator. Offer a ranked comparison for small regions.",
+    "Locate areas with high coverage on a map",
+    "Compare county rates using local boundaries"
+  ],
+  "statistics": [
+    "Compare spread and center. Label the sample size and uncertainty.",
+    "Examine the spread of measurements and unusual values",
+    "Estimate the range around a sample average"
+  ],
+  "planning": [
+    "Align start and end dates and highlight the task that delays delivery.",
+    "Show which work can overlap before a launch date",
+    "Track deadlines and tasks that block a project"
+  ],
+  "decision": [
+    "Trace one input through the rules and test a boundary case.",
+    "Explain which conditions determine approval",
+    "Trace an applicant through eligibility rules"
+  ],
+  "state": [
+    "Show the current state, permitted events and an invalid transition.",
+    "Show which events move a ticket from open to closed",
+    "Identify illegal moves between lifecycle statuses"
+  ],
+  "multivariate": [
+    "Link the same observation across axes. Explain scales before comparing patterns.",
+    "Brush across several attributes to find matching observations",
+    "Explore relationships between many measurements at once"
+  ],
+  "architecture": [
+    "Follow one request across system boundaries and identify who owns each handoff.",
+    "Trace dependencies among services and integration layers",
+    "Show how applications connect across trust boundaries"
   ]
 }

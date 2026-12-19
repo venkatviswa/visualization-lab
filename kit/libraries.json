@@ -232,7 +232,7 @@
   ],
   "trios": [
     {
-      "concept": "Process, pipeline, workflow, architecture",
+      "concept": "Process, pipeline, workflow",
       "picks": [
         {
           "alt": [
@@ -475,6 +475,238 @@
             {
               "id": "d3",
               "as": "custom term map"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Hierarchy",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "collapsible tree"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "plotly",
+              "as": "treemap"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "org chart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Geospatial",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "boundary map"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "chartjs",
+              "as": "regional ranking"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "regional tile grid"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Statistical analysis",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "plotly",
+              "as": "box plot"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "density plot"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "chartjs",
+              "as": "histogram"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Temporal planning",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "chartjs",
+              "as": "Gantt timeline"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "dependency timeline"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "milestone lanes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Decision logic",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "reactflow",
+              "as": "decision tree"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "decision table"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "mermaid",
+              "as": "branching flowchart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "State transitions",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "state diagram"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "cytoscape",
+              "as": "transition graph"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "reactflow",
+              "as": "event flow"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Multivariate exploration",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "plotly",
+              "as": "parallel coordinates"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "scatterplot matrix"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "small multiples"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Architecture",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "reactflow",
+              "as": "component diagram"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "story",
+              "as": "system walkthrough"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "mermaid",
+              "as": "deployment flowchart"
             }
           ]
         }

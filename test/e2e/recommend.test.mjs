@@ -16,6 +16,11 @@ test('standalone recommendations work offline on mobile and desktop', async () =
       await page.goto(pathToFileURL(resolve('dist/recommend.html')).href);
       assert.equal(await page.locator('article').count(), 3);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await page.locator('#intent option').count(), 17);
+      await page.selectOption('#intent', 'architecture');
+      await page.click('button');
+      assert.match(await page.locator('h2').first().innerText(), /React Flow/i);
+      await page.selectOption('#intent', 'auto');
       await page.fill('#goal', 'OAuth API calls');
       await page.click('button');
       assert.match(await page.locator('h2').first().innerText(), /Mermaid/i);

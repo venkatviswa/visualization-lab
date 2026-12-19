@@ -4,6 +4,20 @@ const rules = [
     'Trace how much reaches each destination. Check that totals balance at each split.'],
   ['protocol', 'Protocol', /\b(api calls?|apis?|oauth\w*|handshakes?|protocols?|messages?|webhooks?|request response|sequence diagram|retries)\b/g,
     'Follow one request through the participants and identify who responds next.'],
+  ['hierarchy', 'Hierarchy', /\b(hierarch\w*|org charts?|reports? to|reporting lines?|subordinates?|organizational charts?|treemaps?|sunbursts?|parent child|taxonom\w*)\b/g,
+    'Follow a parent to its children and check how each branch contributes to the whole.'],
+  ['geospatial', 'Geospatial', /\b(geospatial|geograph\w*|choropleths?|maps? by|counties|(?:by|each|per) (?:region|district|county|zip code|province)|latitudes?|longitudes?|regional rates|boundary maps?|map of)\b/g,
+    'Use bundled boundaries and a common denominator. Offer a ranked comparison for small regions.'],
+  ['statistics', 'Statistical analysis', /\b(statistic\w*|spread of|(?:measurements|observations|values) vary|margin of error|histograms?|box plots?|confidence intervals?|outliers?|percentiles?|variance|standard deviation|quartiles?|density plots?)\b/g,
+    'Compare spread and center. Label the sample size and uncertainty.'],
+  ['planning', 'Temporal planning', /\b(gantt|launch dates?|task dependencies|delivery dates?|roadmaps?|milestones?|critical path|project plans?|scheduling|schedules?|project timeline|deadlines?)\b/g,
+    'Align start and end dates and highlight the task that delays delivery.'],
+  ['decision', 'Decision logic', /\b(decision (trees?|tables?|logic|rules?)|eligibility|if then|branching rules?|business rules?|rule engines?)\b/g,
+    'Trace one input through the rules and test a boundary case.'],
+  ['state', 'State transitions', /\b(state (machines?|diagrams?|transitions?|charts?)|finite states?|transitions? between|statecharts?|allowed transitions?|reopen(?:ed|ing)? (?:a |the )?(?:ticket|case)|status changes?)\b/g,
+    'Show the current state, permitted events and an invalid transition.'],
+  ['multivariate', 'Multivariate exploration', /\b(multivariate|parallel coordinates|scatterplot matrix|scatter plot matrix|multiple variables|many dimensions|correlation matrix|multiple dimensions)\b/g,
+    'Link the same observation across axes. Explain scales before comparing patterns.'],
   ['algorithm', 'Algorithms', /\b(algorithms?|sort\w*|trees?|graphs?|shortest path|traversal|bfs|dfs|dijkstra|nodes?|edges?)\b/g,
     'Show the changing state after each operation and mark the next choice.'],
   ['physics', 'Physics', /\b(physics|motion|forces?|gravity|projectiles?|pendulum|orbits?|velocity|acceleration|simulation)\b/g,
@@ -14,8 +28,10 @@ const rules = [
     'Show which terms dominate. Use bars when exact comparisons matter.'],
   ['trend', 'Data story', /\b(trends?|over time|growth|sales|revenue|monthly|quarterly|time series|yearly|compar\w*|distribution|percentages?)\b/g,
     'Use consistent scales to compare values and call out the largest change.'],
-  ['process', 'Process', /\b(process\w*|pipelines?|workflows?|architectur\w*|stages?|steps?|journeys?|migration|migrate|integration|systems?|dependencies|lifecycle|data flow)\b/g,
-    'Follow one example through the stages and mark the handoffs.']
+  ['process', 'Process', /\b(process\w*|pipelines?|workflows?|stages?|steps?|journeys?|migration|migrate|integration|systems?|dependencies|lifecycle|data flow)\b/g,
+    'Follow one example through the stages and mark the handoffs.'],
+  ['architecture', 'Architecture', /\b(architectur\w*|microservices?|system context|integration layers?|service boundaries|trust boundar(?:y|ies)|deployment diagrams?|component diagrams?)\b/g,
+    'Follow one request across system boundaries and identify who owns each handoff.']
 ];
 
 export function createRecommender(catalog) {

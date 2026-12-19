@@ -2,18 +2,21 @@ import { readFileSync } from 'node:fs';
 import { configuredAdvisor } from '../src/semantic.mjs';
 import { read } from '../src/lab.mjs';
 
+const extension = process.argv.includes('--extension');
 const cases = [];
 const intents = Object.keys(read('src/concepts.json'));
 let category;
-for (const line of readFileSync(new URL('goals.txt', import.meta.url), 'utf8').split(/\r?\n/)) {
+for (const line of readFileSync(new URL(extension ? 'extension.txt' : 'goals.txt', import.meta.url), 'utf8').split(/\r?\n/)) {
   if (!line || line.startsWith('#')) continue;
   if (line.startsWith('[')) { category = line.slice(1, -1); continue; }
-  const [labels, ...goals] = line.split('|');
+  const [tag, ...goals] = line.split('|');
+  const [labels, dimension] = tag.split('@');
   const expected = labels === 'none' ? [] : labels.split('+');
   if (expected.some(id => !intents.includes(id))) throw new Error('Unknown label: ' + labels);
-  for (const goal of goals) cases.push({ category, goal, expected });
+  for (const goal of goals) cases.push({ category, goal, expected, dimension });
 }
-if (cases.length !== 200 || new Set(cases.map(c => c.goal)).size !== 200) throw new Error('Expected 200 distinct prompts');
+const count = extension ? 40 : 200;
+if (cases.length !== count || new Set(cases.map(c => c.goal)).size !== count) throw new Error('Expected ' + count + ' distinct prompts');
 
 function metrics(rows) {
   const positive = rows.filter(r => r.expected.length);
@@ -40,10 +43,10 @@ for (const mode of process.argv.includes('--ollama') ? ['keyword', 'semantic', '
   const rows = [];
   for (const item of cases) {
     const start = performance.now();
-    const r = await advise({ goal: item.goal });
+    const r = await advise({ goal: item.goal, dimension: item.dimension });
     const ms = performance.now() - start;
     if (r.retrieval?.warning) break;
-    rows.push({ ...item, ms, ranks: r.matches.map(m => m.intent) });
+    rows.push({ ...item, ms, ...(item.dimension ? { refused: !r.recommendations.length && !!r.question } : {}), ranks: r.matches.map(m => m.intent) });
   }
   if (rows.length !== cases.length) {
     reports.push({ mode, status: 'unavailable', completed: rows.length });
@@ -51,6 +54,7 @@ for (const mode of process.argv.includes('--ollama') ? ['keyword', 'semantic', '
     continue;
   }
   reports.push({ mode, status: 'complete', ...metrics(rows),
+    ...(extension ? { dataset: 'extension', incompatibleRefused: rows.filter(r => r.refused).length } : {}),
     ...(mode === 'keyword' ? {} : { model: process.env.VISLAB_MODEL ?? 'granite-embedding:30m',
       threshold: Number(process.env.VISLAB_THRESHOLD ?? 0.5) }),
     firstRequestMs: +rows[0].ms.toFixed(3), nodePeakRssKiB: process.resourceUsage().maxRSS,

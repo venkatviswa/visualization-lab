@@ -2,11 +2,13 @@
 
 A browser workbench for building interactive visuals with JavaScript, and comparing how different libraries explain the same idea.
 
+**Plan a visualization in 0.21.** Describe a goal such as “Show service boundaries between Salesforce and a claims platform.” Ask for a Hybrid bake-off to compare a baseline and a composite. The [planning guide](docs/v0.21.md) includes all 16 intents, example tool calls and benchmark results.
+
 **Compare designs in 0.20.** Import `dist/examples/flows-hybrid.lesson.json` after `npm run build:skill`. Compare a Sankey diagram, stacked bars and synchronized SVG + Chart.js on one dataset. The [bake-off walkthrough](docs/v0.20.md) covers Quick, Solo, Composite and Hybrid, evidence checks and independent judging.
 
 **Build a composite visualization.** Run `npm run build:skill` and import `dist/examples/flows-paired.lesson.json` into the lab. Follow 1,000 conversations through an SVG summary and interactive Chart.js bars. Both views share playback and controls. Download the result as HTML or a course page, with an offline option. The [0.19 guide](docs/v0.19.md) includes the CLI commands and a worked example.
 
-**Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. The five read-only tools recommend visualizations, list and compare libraries, retrieve notes and search the gallery. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md).
+**Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. The nine read-only tools recommend designs, validate compositions, plan bake-offs, compare libraries and find gallery examples. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md).
 
 **Choose a visual locally.** Run `npm run --silent recommend -- "Trace OAuth API calls"` for ranked JSON, or run `npm run build:recommend` and open `dist/recommend.html`. The [v0.16 specification](docs/v0.16.md) covers the shared engine, filters and tests.
 

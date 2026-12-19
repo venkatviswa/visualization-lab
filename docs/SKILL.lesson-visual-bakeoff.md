@@ -58,6 +58,8 @@ Validate: `node bakeoff/kit/check_spec.mjs bakeoff/<slug>/spec.json`. It must pr
 
 ## 2. Choose three contenders or select another mode
 
+When connected to Visualization Lab 0.21, use `plan_bakeoff` for briefs and `validate_composition` for each proposed design. Look up a reference with `get_composition_examples`. The server produces plans only. Without it, use the tables and local commands below.
+
 Use **Solo** by default (three presets). **Composite** compares three designs with extra compatible parts. **Hybrid** compares two or three, including a preset baseline and a composite. **Quick** verifies one visual without a judge. Choose distinct forms or strategies and include a 2D option in every competition. Explain what each added component teaches. Keep objective, assumptions, model, data, check, controls and learner prompts identical.
 
 Create `comparison.lesson.json` following `examples/flows-hybrid.lesson.json`. Use one shared spec, version slots A/B/C, a form, an explanation and a unique composition ID per design. Specify `constraints.dimension` for Plotly and `constraints.offline` when required. Validate before building with `node bakeoff/kit/bakeoff.mjs comparison.lesson.json hybrid` (substitute the selected mode throughout). Save the resolved plan. After building, include the actual renderer code in each version.
@@ -82,7 +84,7 @@ Pick three that differ in kind, not just library. Always include at least one 2D
 <!-- lab:trios -->
 | Concept | Default trio |
 | --- | --- |
-| Process, pipeline, workflow, architecture | `story` (2D animated story), `story3d` (3D kit), `reactflow` (clickable diagram) |
+| Process, pipeline, workflow | `story` (2D animated story), `story3d` (3D kit), `reactflow` (clickable diagram) |
 | Protocol, handshake, API calls, messages between systems | `mermaid` (sequence diagram, one message lit per step), `story` (the same messages as an animated story), `reactflow` or `svg` (who talks to whom, without the order) |
 | Physics, motion, simulation | `p5` (2D animation with forces), `chartjs` or `plotly` (plotted run), `three` (3D scene) |
 | Math, functions, geometry | `svg` (hand-drawn explorer), `plotly` (surfaces/plots), `p5` |
@@ -90,6 +92,14 @@ Pick three that differ in kind, not just library. Always include at least one 2D
 | Data story, comparison over time | `chartjs` (standard chart, fast to read), `d3` (custom data graphic: own scales, axes and marks, annotations where they matter), `plotly` or `svg` |
 | Flows and volumes: funnels, budgets, data moving between systems (where records, tokens or money go) | `plotly` (Sankey trace: fastest to a readable flow), `d3sankey` (full control of labels, reveal order and particles), `story` (the same stages told as a journey) |
 | Vocabulary, key terms, buzzwords | `wordcloud` (terms sized by weight), `chartjs` (ranked bars: the honest version of the same data), `three` (3D helix of terms) or `d3` (custom term map) |
+| Hierarchy | `d3` (collapsible tree), `plotly` (treemap), `svg` (org chart) |
+| Geospatial | `d3` (boundary map), `chartjs` (regional ranking), `svg` (regional tile grid) |
+| Statistical analysis | `plotly` (box plot), `d3` (density plot), `chartjs` (histogram) |
+| Temporal planning | `chartjs` (Gantt timeline), `d3` (dependency timeline), `svg` (milestone lanes) |
+| Decision logic | `reactflow` (decision tree), `svg` (decision table), `mermaid` (branching flowchart) |
+| State transitions | `svg` (state diagram), `cytoscape` (transition graph), `reactflow` (event flow) |
+| Multivariate exploration | `plotly` (parallel coordinates), `d3` (scatterplot matrix), `svg` (small multiples) |
+| Architecture | `reactflow` (component diagram), `story` (system walkthrough), `mermaid` (deployment flowchart) |
 <!-- /lab -->
 
 Pick `d3` over `chartjs` when the lesson needs a chart Chart.js does not offer (slope chart, dot plot, annotated outliers, small multiples) or when the marks must be drawn one by one as the learner steps. Pick `chartjs` when a standard chart type says it all. Comparing the two teaches the trade-off: configuration versus control.
