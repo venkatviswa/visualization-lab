@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.17.2 — hybrid ranking and evaluation
+
+- Combine keyword and local semantic evidence with dimension filtering and deduplication. Added a 200-prompt benchmark, including abstention cases. See [setup and results](docs/v0.17.md).
+
+## 0.17.1 — optional Ollama provider
+
+- Classify goals using 24 local examples across eight concepts. Cache only example vectors in memory. Report keyword fallback when the model is unavailable.
+
+## 0.17.0 — local MCP server
+
+- Expose five read-only tools over stdio, backed by the existing catalog and gallery. Includes SDK integration tests and an embedding provider interface.
+
 ## 0.16.0 — offline visual recommendations
 
 - Added a shared recommendation function, JSON CLI and standalone browser page. Both use the existing library catalog and concept trios.
