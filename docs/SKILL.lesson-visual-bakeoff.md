@@ -21,7 +21,7 @@ The page under each visual carries a status line read out to screen readers, fil
 
 ## 0. Set up the toolkit (once per session)
 
-The toolkit ships inside this skill's folder, next to this SKILL.md: `kit/` (template.html, build.mjs, verify.mjs, check_spec.mjs, libraries.json, compose.mjs, composition.mjs, story3d_kit.js, look2d.js, reactflow.css, offline.js, textview.js, transport.js) and `examples/` (pipeline.spec.json with pipeline_story.js, pipeline_story3d.js, pipeline_reactflow.js; rocket.spec.json with rocket_p5.js, rocket_chartjs.js; projectile.spec.json with projectile_p5.js, projectile_three.js; terms.spec.json with terms_wordcloud.js, terms_chartjs.js, terms_three.js; oauth.spec.json with oauth_mermaid.js, oauth_story.js; routes.spec.json with routes_cytoscape.js, routes_reactflow.js; flows.spec.json with flows_d3sankey.js, flows_chartjs.js; records.spec.json with records_plotly.js, records_d3sankey.js, records_story.js; hires.spec.json with hires_chartjs.js, hires_d3.js). Every library except plain `svg` has at least one example. `AUTHORING.md` beside them is the full lesson guide; `kit/libraries.json` is the library registry `build.mjs` reads, so keep the `kit/` folder together. `VERSION` names the Visualization Lab release the folder was built from.
+The toolkit ships inside this skill's folder, next to this SKILL.md: `kit/` (template.html, build.mjs, verify.mjs, check_spec.mjs, libraries.json, compose.mjs, composition.mjs, story3d_kit.js, look2d.js, reactflow.css, offline.js, textview.js, transport.js) and `examples/` (pipeline.spec.json with pipeline_story.js, pipeline_story3d.js, pipeline_reactflow.js; rocket.spec.json with rocket_p5.js, rocket_chartjs.js; projectile.spec.json with projectile_p5.js, projectile_three.js; terms.spec.json with terms_wordcloud.js, terms_chartjs.js, terms_three.js; oauth.spec.json with oauth_mermaid.js, oauth_story.js; routes.spec.json with routes_cytoscape.js, routes_reactflow.js; flows-paired.lesson.json (SVG and Chart.js), flows.spec.json with flows_d3sankey.js, flows_chartjs.js; records.spec.json with records_plotly.js, records_d3sankey.js, records_story.js; hires.spec.json with hires_chartjs.js, hires_d3.js). Every library except plain `svg` has at least one example. `AUTHORING.md` beside them is the full lesson guide; `kit/libraries.json` is the library registry `build.mjs` reads, so keep the `kit/` folder together. `VERSION` names the Visualization Lab release the folder was built from.
 Copy both folders into the working project as `bakeoff/kit/` and `bakeoff/examples/` (keep `template.html` next to `build.mjs`). Needs Node 18+. If the folders are missing, this copy of the skill is incomplete: stop and tell the user to install the whole skill folder (`npm run build:skill` in the Visualization Lab repository builds it); do not improvise a harness.
 
 Check the browser once: `node -e "import('playwright').then(()=>console.log('ok'))"`. If missing, `npm i playwright`; use the preinstalled Chromium at `/opt/pw-browsers/chromium` if present (verify.mjs finds it), otherwise `npx playwright install chromium`, or set `CHROMIUM_PATH`.
@@ -58,7 +58,7 @@ Validate: `node bakeoff/kit/check_spec.mjs bakeoff/<slug>/spec.json`. It must pr
 
 ## 2. Choose three contenders
 
-For planning, run `node bakeoff/kit/compose.mjs story` or use `--file plan.json`. The CLI calls `kit/composition.mjs`. Only results marked `preset` are eligible for this skill's single-ID build. Pass their `lib` to the builder. For `plan-only` results, explain the extra parts and choose a supported preset before building. Never claim that a supporting view was rendered just because its plan validated.
+For planning, run `node bakeoff/kit/compose.mjs story` or use `--file plan.json`. The CLI calls `kit/composition.mjs`. For a composite, give each contender a distinct lowercase ID and a JSON plan. Pass its primary ID as <lib> and add `--composition bakeoff/<slug>/<id>.json` to the builder. The renderer must use the selected components. Use <id> for source, output, screenshot and score keys throughout. For old single-library comparisons the ID defaults to the library. Keep the same model and one playback clock. A complete worked example runs with `node bakeoff/kit/build.mjs --lesson bakeoff/examples/flows-paired.lesson.json A bakeoff/paired.html`.
 
 <!-- lab:composition -->
 | Role | Component | Compatible primary IDs |
@@ -100,7 +100,7 @@ Use `story3d` only for journeys and processes where a spatial path helps, or whe
 
 ## 3. Build in parallel (three sub-agents, one message)
 
-Spawn three `Agent` calls in a single message so they run concurrently. Give each the builder brief below, filled in. Each builder writes `bakeoff/<slug>/src/<lib>.js`, builds and verifies its own page, and returns the verify JSON line, a short paragraph on what the visual shows, and known weaknesses.
+Spawn three `Agent` calls in a single message so they run concurrently. Give each the builder brief below, filled in. Each builder writes `bakeoff/<slug>/src/<id>.js`, builds and verifies its own page, and returns the verify JSON line, a short paragraph on what the visual shows, and known weaknesses.
 
 Builder brief (fill the angle brackets):
 
@@ -109,7 +109,7 @@ You are building ONE candidate visual for a lesson bake-off. Another two agents 
 Spec: bakeoff/<slug>/spec.json (read it; do not change it). Library: <lib>. Theme: <theme>.
 Toolkit: bakeoff/kit/ (template.html, build.mjs, verify.mjs). Worked examples to imitate: bakeoff/examples/ (<the most relevant example files>).
 
-Write bakeoff/<slug>/src/<lib>.js. Contract (mandatory):
+Write bakeoff/<slug>/src/<id>.js. Contract (mandatory):
 - Define window.lab = { mount(root, params), update(params), destroy() }.
 - model(p) and check(p) already exist as globals. Call model(params) for everything you draw. Never re-implement or redefine them.
 - The page owns the controls: do not build sliders or inputs for the params. update(params) redraws without reloading.
@@ -123,9 +123,9 @@ Write bakeoff/<slug>/src/<lib>.js. Contract (mandatory):
 Library notes: <paste the matching notes from the library table>.
 
 Build and test:
-  node bakeoff/kit/build.mjs bakeoff/<slug>/spec.json bakeoff/<slug>/src/<lib>.js <lib> <theme> bakeoff/<slug>/candidates/<lib>.html <extra flags>
-  node bakeoff/kit/verify.mjs bakeoff/<slug>/shots bakeoff/<slug>/candidates/<lib>.html
-Read the screenshots in bakeoff/<slug>/shots/<lib>/ (t00, t35, t70, t100, phone, x-<param>-min/max for each control, embedPhone, embedColumn) and fix what looks wrong: clipped or overlapping text, empty areas, unreadable labels, nothing moving, a control that changes nothing visible. Repeat until verify prints "pass": true and the screenshots look right, at most 4 rounds.
+  node bakeoff/kit/build.mjs bakeoff/<slug>/spec.json bakeoff/<slug>/src/<id>.js <lib> <theme> bakeoff/<slug>/candidates/<id>.html <extra flags>
+  node bakeoff/kit/verify.mjs bakeoff/<slug>/shots bakeoff/<slug>/candidates/<id>.html
+Read the screenshots in bakeoff/<slug>/shots/<id>/ (t00, t35, t70, t100, phone, x-<param>-min/max for each control, embedPhone, embedColumn) and fix what looks wrong: clipped or overlapping text, empty areas, unreadable labels, nothing moving, a control that changes nothing visible. Repeat until verify prints "pass": true and the screenshots look right, at most 4 rounds.
 Return: the final verify JSON line, one paragraph on what the visual shows and how it teaches the objective, and known weaknesses.
 ```
 
@@ -165,7 +165,7 @@ Spawn one more `Agent` that built nothing. Give it the spec (objective, assumpti
 | Visual quality | 10% | Polished and consistent with the theme, not cluttered |
 | Robustness | 10% | Works at phone width, small file, no GPU needed (3D loses points here) |
 
-Return `{"scores": {"<lib>": {"teach": n, ..., "weighted": n}}, "winner": "<lib>", "why": "two sentences", "fixes": ["top 3 concrete fixes for the winner"], "runnerUp": "<lib>"}`. Tie-breaker: prefer the simpler or 2D candidate.
+Return `{"scores": {"<id>": {"teach": n, ..., "weighted": n}}, "winner": "<id>", "why": "two sentences", "fixes": ["top 3 concrete fixes for the winner"], "runnerUp": "<id>"}`. Tie-breaker: prefer the simpler or 2D candidate.
 
 ## 6. Polish the winner (one round)
 

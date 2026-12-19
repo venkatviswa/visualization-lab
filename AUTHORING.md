@@ -280,7 +280,7 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 
 Run `node kit/compose.mjs --catalog` to check the allowed roles. Use `node kit/compose.mjs --file handoffs.json` to validate a separate design plan. The primary is a registered library ID. The optional layout, animation, supporting and style fields describe additional parts. Give contenders distinct IDs even when they use the same primary. For example, `{"id":"provider","primary":"story"}` selects the existing story preset.
 
-Only pass a preset result's `lib` to the single-library builder. A plan-only result requires extra components the builder cannot load yet. Keep the plan separate from the teaching spec and renderer code. Test offline and accessibility requirements on the built page.
+Keep the composition on the lesson version alongside `lib` and `code`. Its primary must match the library. Use `--composition handoffs.json` when building with the toolkit. An existing output directory gives each contender its own file named by composition ID. In a composite, `window.lab = labViews(model, views)` provides an optional shared lifecycle. Each view mounts into a separate slot, draws from the shared snapshot, time and selection, and releases its resources on destroy. Run `node kit/build.mjs --lesson examples/flows-paired.lesson.json A paired.html` from the packaged skill folder to try it.
 
 ## 7. Build, check and verify
 

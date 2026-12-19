@@ -158,7 +158,7 @@ An import is instant and private to that browser. A published lesson takes a tes
 
 ## 6. The toolkit and the bake-off skill
 
-The [composition planner](v0.18.md) reads the roles and presets in `kit/libraries.json`. The pure module `kit/composition.mjs` produces normalized plans and a machine-readable catalog. `kit/compose.mjs` handles terminal input. The site build derives JSON metadata and the skill's compatibility table from the same catalog. A plan-only result stops before the rendering path. Existing builds continue to accept one library ID.
+The [composition resolver](v0.19.md) normalizes a preset or a version's composition and derives extra classic scripts from pinned catalog heads. The toolkit imports `kit/composition.mjs` directly. The site build inlines the same module into the lab. Primary CSS and module maps stay with the existing renderer. The preview and standalone builders append the ordered extra scripts and the optional shared-view helper before renderer execution. The offline pass runs last. Missing dependencies block composite downloads. The skill carries the same toolkit and a generated paired lesson.
 
 `kit/` is shared by everything that builds a lesson page: the lab's downloads (its code is inlined into the page), the gallery build, the tests and the lesson-visual-bakeoff skill (`docs/SKILL.lesson-visual-bakeoff.md`), which copies `kit/` and runs the same spec check, build and verify from an agent. `kit/check_spec.mjs` checks a spec before any visual is built; `kit/verify.mjs` checks built pages in Chromium and takes screenshots.
 

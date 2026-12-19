@@ -52,7 +52,7 @@ Chromium: `/opt/pw-browsers/chromium` or `$CHROMIUM_PATH`, else `npx playwright 
 
 Do not add a feature without a test, and do not change a prompt rule without updating the guide block it comes from.
 
-The composition planner lives in `kit/composition.mjs` with its CLI in `kit/compose.mjs`. Change the composition catalog in `kit/libraries.json` and regenerate the skill role table with `npm run build:skill`. Test with `npm run test:lab`. Preserve the distinction between preset and plan-only output.
+The planner and resolver live in `kit/composition.mjs`. Keep CLI, preview and export on this shared resolver. Edit `kit/libraries.json` and regenerate the skill table with `npm run build:skill`. Run `npm run test:lab` and the composite browser test. List every new kit and example filename in the skill setup section.
 
 ## Conventions
 

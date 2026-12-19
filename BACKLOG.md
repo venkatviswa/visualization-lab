@@ -119,7 +119,8 @@ A pass over the common chart families against the lab's audiences (enterprise pr
 
 ## Done
 
-- [x] 0.18 composition schema, capability catalog, preset normalization and planning CLI. Dependency resolution and multi-component rendering follow in 0.19.
+- [x] 0.19 dependency resolution, shared view lifecycle, preview, HTML, course and offline builds, and contender-specific output names.
+- [x] 0.18 composition schema, capability catalog, preset normalization and planning CLI.
 
 - [x] Identity-resolution lesson as a second architecture story (shipped with the four enterprise architecture stories).
 - [x] Gallery split out of the page; loads on demand.

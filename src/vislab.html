@@ -426,6 +426,7 @@ const JSD = "https://cdn.jsdelivr.net/npm/";
 /*@TRANSPORT@*/
 /*@TEMPLATE@*/
 /*@LIBS_STORY3D_AND_RUNTIME@*/
+/*@COMPOSITION@*/
 const LIB_IDS = Object.keys(LIBS);
 // Library servers for the previews, tried in order: when a library fails to load from one, the previews move to the next for the rest of the session
 // A hosted copy (GitHub Pages, any web server) carries the library files in lib/ beside the page (scripts/build.mjs); outside Claude
@@ -552,12 +553,16 @@ const HARNESS = `(function(){
 
 function esc(code) { return String(code || "").replace(/<\/script/gi, "<\\/script"); }
 
-function buildDoc(lib, code, spec, p) {
+function renderHead(lib, composition) {
+  const head = (LIBS[lib] || LIBS.svg).head;
+  return composition ? compositionKit.composedHead(head, compositionKit.resolve(composition, lib), JSD) : head;
+}
+function buildDoc(lib, code, spec, p, composition) {
   const L = LIBS[lib] || LIBS.svg;
   const type = L.module ? "module" : "text/javascript";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(spec.title)} — ${L.name}</title>
 <style>html,body{margin:0;height:100%;background:#fff;color:#1d2433;font:13px/1.4 system-ui,sans-serif}#root{position:relative;width:100%;height:100%;overflow:hidden}</style>
-<script>window.LAB_THEME=${JSON.stringify(state.theme || "night")};window.LAB_UI=${JSON.stringify(specUi(spec))};<\/script><script>${TEXTVIEW_SRC}<\/script><script>${TRANSPORT_SRC}<\/script><script>${HARNESS}<\/script>${L.head}${lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : ""}${lib === "story" ? "<style id=\"look2d\">" + look2dCss(code, state.theme || "night") + "</style>" : ""}
+<script>window.LAB_THEME=${JSON.stringify(state.theme || "night")};window.LAB_UI=${JSON.stringify(specUi(spec))};<\/script><script>${TEXTVIEW_SRC}<\/script><script>${TRANSPORT_SRC}<\/script><script>${HARNESS}<\/script>${renderHead(lib, composition)}${lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : ""}${lib === "story" ? "<style id=\"look2d\">" + look2dCss(code, state.theme || "night") + "</style>" : ""}
 </head><body><div id="root" role="figure" aria-label="${escHtml(spec.title)}, drawn with ${escHtml(L.name)}"></div>
 <script>${esc(spec.modelCode)}\n${esc(spec.checkCode || "")}<\/script>
 <script type="${type}">${esc(code)}<\/script>
@@ -570,7 +575,7 @@ const UI_KEYS = ["choiceButtons", "stepChips", "startPaused", "hideScrub"];
 const UI_NAMES = { choiceButtons: "choice buttons for named values", stepChips: "a button per step", startPaused: "opens paused", hideScrub: "no scrub bar, time or speed" };
 function specUi(spec) { const ui = (spec && spec.ui) || {}; return Object.fromEntries(UI_KEYS.filter(k => ui[k] === true).map(k => [k, true])); }
 // What a preview was built from: when any of it changes, the preview is rebuilt
-function previewKey(v) { return v.code + "|" + v.lib + "|" + state.spec.modelCode + "|" + JSON.stringify(specUi(state.spec)); }
+function previewKey(v) { return v.code + "|" + v.lib + "|" + JSON.stringify(v.composition) + "|" + state.spec.modelCode + "|" + JSON.stringify(specUi(state.spec)); }
 function escHtml(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
 /* ---------- Messages from previews ---------- */
@@ -1063,7 +1068,7 @@ function loadPreview(id) {
   pn.errors = []; pn.check = null; pn.booted = false; pn.hasContent = null; pn.timeline = false; pn.time = null; pn.markers = []; pn.labels = []; pn.libFail = null; pn.cdnAt = cdnAt;
   const trn = pn.node && pn.node.querySelector("[data-r=transport]"); if (trn) trn.hidden = true;
   pn.renderedCode = previewKey(v);
-  const doc = buildDoc(v.lib, v.code, state.spec, Object.assign({}, params), false);
+  const doc = buildDoc(v.lib, v.code, state.spec, Object.assign({}, params), v.composition);
   const at = doc.indexOf(esc(v.code));
   pn.codeStart = at >= 0 ? doc.slice(0, at).split("\n").length : 0; pn.codeLines = v.code.split("\n").length;
   pn.errLine = {}; pn.logs = []; renderConsole(id);
@@ -1088,7 +1093,7 @@ function renderPaneBody(id) {
   if (!node) return;
   node.querySelector("[data-r=title]").textContent = v ? libName(v.lib) : "Generating…";
   if (v) pn.iframe.title = "Version " + id + " preview: " + (state.spec.title || "lesson") + ", " + libName(v.lib) + (v.form ? " " + v.form : "") + ". The Text tab has the same content as text.";
-  node.querySelector("[data-r=sub]").textContent = v ? (LIBS[v.lib]?.dim || "") + (v.form ? " · " + v.form : "") + (v.history?.length ? " · revision " + (v.history.length + 1) : "") : "";
+  node.querySelector("[data-r=sub]").textContent = v ? (v.composition ? v.composition.id + " · " : "") + (LIBS[v.lib]?.dim || "") + (v.form ? " · " + v.form : "") + (v.history?.length ? " · revision " + (v.history.length + 1) : "") : "";
   for (const b of node.querySelectorAll(".tabs button")) { const on = b.dataset.tab === pn.tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
   node.querySelector("[data-r=view]").setAttribute("aria-labelledby", "tab-" + id + "-" + pn.tab);
   markSourceTab(id);
@@ -1499,7 +1504,8 @@ async function callRenderer(id, lib, mode, extra, busyText) {
     const out = await sample.json(renderPrompt(prev, lib, mode, extra), { signal: pn.ctl.signal, cache: false });
     if (!out || typeof out.code !== "string" || !/window\.lab\s*=/.test(out.code)) throw new Error("The reply didn't include code that defines window.lab.");
     const v = { id, lib, code: out.code, form: String(out.form || "").trim().slice(0, 40), explanation: String(out.explanation || ""), caveats: Array.isArray(out.caveats) ? out.caveats.map(String) : [], history: [] };
-    if (prev && mode !== "fresh") v.history = (prev.history || []).concat([{ lib: prev.lib, code: prev.code, explanation: prev.explanation, caveats: prev.caveats }]).slice(-5);
+    if (prev?.composition && prev.lib === lib && mode !== "fresh") v.composition = prev.composition;
+    if (prev && mode !== "fresh") v.history = (prev.history || []).concat([{ lib: prev.lib, composition: prev.composition, code: prev.code, explanation: prev.explanation, caveats: prev.caveats }]).slice(-5);
     state.versions = state.versions.filter(x => x.id !== id).concat(v).sort((a, b) => a.id.localeCompare(b.id));
     pn.draft = null; state.source = null; dropScore(id);
     save();
@@ -1538,7 +1544,7 @@ function buildStandalone(v, course) {
   const specLite = Object.assign({}, s); delete specLite.modelCode; delete specLite.checkCode;
   // the template's own controls use the spec's defaults; start from the current slider values instead
   specLite.params = s.params.map(q => Object.assign({}, q, { value: params[q.id] != null ? params[q.id] : q.value }));
-  const head = L.head + (v.lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : "") + (v.lib === "story" && theme !== "studio" ? '<style id="look2d">' + look2dCss(v.code, theme) + "</style>" : "");
+  const head = renderHead(v.lib, v.composition) + (v.lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : "") + (v.lib === "story" && theme !== "studio" ? '<style id="look2d">' + look2dCss(v.code, theme) + "</style>" : "");
   const courseJson = course ? { title: s.title, objective: s.objective || "", predict: s.learnerPrompts && s.learnerPrompts.predict || "", explain: s.learnerPrompts && s.learnerPrompts.explain || "", assumptions: s.assumptions || [], units: s.units || [], library: L.name } : null;
   return KIT_TEMPLATE
     .replaceAll("{{TITLE}}", () => escHtml(s.title || "Lesson visual"))
@@ -1563,16 +1569,22 @@ async function fetchLibText(path) {
 }
 async function download(id, course) {
   const v = state.versions.find(x => x.id === id); if (!v) return;
-  const btn = panes[id].node.querySelector(course ? "[data-r=course]" : "[data-r=dl]"), label = btn.textContent, offline = !!state.offlineDl;
+  const btn = panes[id].node.querySelector(course ? "[data-r=course]" : "[data-r=dl]"), label = btn.textContent, offline = !!state.offlineDl || !!v.composition?.constraints?.offline;
   let html = buildStandalone(v, !!course), missing = [];
   if (offline) {
     btn.textContent = "Preparing…"; btn.disabled = true;
     try { const r = await labOffline.inline(html, { cdn: JSD, fetchText: fetchLibText }); html = r.html; missing = r.missing; }
     catch (e) { missing = ["(all libraries)"]; }
     btn.disabled = false;
+    if (missing.length && v.composition) {
+      btn.textContent = "Missing offline assets";
+      pushLog(id, "error", "Offline export stopped. Missing " + missing.join(", "));
+      setTimeout(() => { btn.textContent = label; }, 2500);
+      return;
+    }
     if (missing.length) pushLog(id, "warn", "Offline copy: " + missing.join(", ") + " could not be fetched, so the file loads " + (missing.length === 1 ? "it" : "them") + " from the internet.");
   }
-  const name = slug(state.spec.title) + (course ? "" : "-" + id + "-" + v.lib) + (offline ? ".offline" : "") + (course ? ".course.html" : ".html");
+  const name = slug(state.spec.title) + (v.composition ? "-" + v.composition.id : course ? "" : "-" + id + "-" + v.lib) + (offline ? ".offline" : "") + (course ? ".course.html" : ".html");
   try { const r = await saveTextFile(name, html, "text/html"); btn.textContent = (r === "saved" ? "Saved" : "Exported") + (missing.length ? " (needs internet)" : ""); }
   catch (e) { btn.textContent = "Export failed"; }
   setTimeout(() => { btn.textContent = label; }, 2500);
@@ -1813,7 +1825,7 @@ const LESSON_FORMAT = 1;
 function lessonExport() {
   const { goal, view, libChoice, spec, versions, chat, theme, sync, scores } = state;
   return { visualizationLab: LESSON_FORMAT, exportedAt: new Date().toISOString(), title: spec ? spec.title : (goal || "Untitled lesson"),
-    lesson: { goal: goal || "", view: view || "Auto", libChoice: libChoice || "recommend", spec: spec || null, versions: (versions || []).map(v => ({ id: v.id, lib: v.lib, form: v.form || "", code: v.code, explanation: v.explanation || "", caveats: v.caveats || [], handEdited: !!v.handEdited })), chat: chat || [], theme: theme || "night", sync: sync !== false, scores: scores || null } };
+    lesson: { goal: goal || "", view: view || "Auto", libChoice: libChoice || "recommend", spec: spec || null, versions: (versions || []).map(v => ({ id: v.id, lib: v.lib, composition: v.composition, form: v.form || "", code: v.code, explanation: v.explanation || "", caveats: v.caveats || [], handEdited: !!v.handEdited })), chat: chat || [], theme: theme || "night", sync: sync !== false, scores: scores || null } };
 }
 async function saveTextFile(name, text, mime) {
   if (downloads) { try { const r = await downloads.save({ filename: name, data: text }); return r && r.status === "saved" ? "saved" : "done"; } catch (e) { if (!(e && e.code === "unavailable")) throw e; } }
@@ -1840,7 +1852,11 @@ function parseLesson(text) {
   if (Array.isArray(L.versions)) for (const v of L.versions) {
     if (!v || !/^[A-F]$/.test(v.id) || typeof v.code !== "string") continue;
     if (!LIB_IDS.includes(v.lib)) throw new Error("Version " + v.id + " uses a library this lab doesn't have: " + v.lib + ".");
-    out.versions.push({ id: v.id, lib: v.lib, form: String(v.form || "").slice(0, 40), code: v.code, explanation: String(v.explanation || ""), caveats: Array.isArray(v.caveats) ? v.caveats.map(String) : [], handEdited: !!v.handEdited, history: [] });
+    if (out.versions.some(x => x.id === v.id)) throw new Error("Duplicate version slot " + v.id);
+    const composition = v.composition === undefined ? undefined : compositionKit.resolve(v.composition, v.lib).composition;
+    if (composition && out.versions.some(x => x.composition?.id === composition.id))
+      throw new Error("Duplicate contender ID " + composition.id);
+    out.versions.push({ id: v.id, lib: v.lib, composition, form: String(v.form || "").slice(0, 40), code: v.code, explanation: String(v.explanation || ""), caveats: Array.isArray(v.caveats) ? v.caveats.map(String) : [], handEdited: !!v.handEdited, history: [] });
   }
   if (out.versions.length && !out.spec) throw new Error("The file has versions but no spec; the versions need the spec's model to run.");
   out.versions.sort((a, b) => a.id.localeCompare(b.id));

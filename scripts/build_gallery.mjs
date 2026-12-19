@@ -59,7 +59,7 @@ for (const slug of gal.order) {
     const d = path.join(root, 'gallery/items', slug);
     meta = JSON.parse(fs.readFileSync(path.join(d, 'meta.json'), 'utf8'));
     spec = JSON.parse(fs.readFileSync(path.join(d, 'spec.json'), 'utf8'));
-    versions = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => meta[k]).map(k => ({ id: k.toUpperCase(), lib: meta[k].lib, code: fs.readFileSync(path.join(d, k + '.js'), 'utf8'), form: meta[k].form || '', explanation: meta[k].explanation, caveats: meta[k].caveats || [] }));
+    versions = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => meta[k]).map(k => ({ id: k.toUpperCase(), lib: meta[k].lib, composition: meta[k].composition, code: fs.readFileSync(path.join(d, k + '.js'), 'utf8'), form: meta[k].form || '', explanation: meta[k].explanation, caveats: meta[k].caveats || [] }));
     run('check_spec.mjs', [path.join(d, 'spec.json')]);
   }
   // build every version for verification; version A's end state becomes the thumbnail
@@ -68,6 +68,11 @@ for (const slug of gal.order) {
     const code = path.join(work, `${slug}__${v.id}.js`); fs.writeFileSync(code, v.code);
     const out = path.join(work, `${slug}__${v.id.toLowerCase()}.html`);
     const extra = v.lib === 'story3d' ? ['--kit', path.join(root, 'kit/story3d_kit.js')] : v.lib === 'reactflow' ? ['--rfcss', path.join(root, 'kit/reactflow.css')] : [];
+    if (v.composition) {
+      const planFile = code + '.json';
+      fs.writeFileSync(planFile, JSON.stringify(v.composition));
+      extra.push('--composition', planFile);
+    }
     run('build.mjs', [specPath, code, v.lib, 'studio', out, '--cdn', cdn, ...extra]);
     pages.push(out); pageSlug[path.basename(out, '.html')] = slug;
   }
