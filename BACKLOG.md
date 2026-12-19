@@ -1,10 +1,10 @@
 # Backlog
 
-Open items, roughly in the order we plan to take them. Tick items here in the same commit that finishes them. Each item should land with its test and its doc update (see CLAUDE.md).
+Use [the 0.18–0.30 roadmap](ROADMAP.md) for release order, dependencies and acceptance criteria. Keep individual product tasks here. Tick an item in the commit that finishes it, with its test and documentation update (see CLAUDE.md).
 
-## Priority order (as of 0.14.0)
+## Product tasks by theme
 
-The open items in the order to take them, new and old together. Items without a description here are described in their own section below. The first group gets a lesson out of the lab and in front of people, which is where the lab is weakest; the second makes generation trustworthy; the third is authoring depth.
+The numbers below preserve existing task references. Work on publishing, generation quality and authoring can proceed alongside the roadmap.
 
 **Getting a visual out of the lab**
 
@@ -33,12 +33,14 @@ The open items in the order to take them, new and old together. Items without a 
 14. [ ] **Bring your own data** (medium): paste a table or drop a CSV into a data story; the model reads it in place of its illustrative numbers, and the check runs against it. Stays in the browser; the *Don't paste confidential material* note applies as soon as Claude is asked about it.
 15. [ ] **Save to gallery from the page**, **Writeup split into four parts**, **Accessibility, next**, **Generation on your own host** (below), in that order.
 
-Libraries and gallery work run beside this list, one item at a time: see *Libraries* and *Gallery balance*.
+Track library and gallery work against the milestones below. The roadmap also covers composition, scoring, MCP tools and distribution.
 
 ## Libraries
 
-- [ ] **One declarative grammar**: Vega-Lite or Observable Plot, as the third point between Chart.js (configuration) and D3 (custom code). Pick one: Vega-Lite's spec is JSON, which suits generation and checking; Observable Plot is closer to D3 and smaller. Comes with a default comparison ("configuration versus grammar versus custom control") and a gallery lesson that uses it.
-- [ ] **ECharts**, for the forms it draws out of the box: treemap, sunburst or icicle, calendar heatmap, and maps. One addition would cover several rows still marked *planned* in the chart-forms table (see *Smaller forms for existing lessons* and *Geospatial* below); settle the geospatial library decision with it.
+- [ ] **Vega-Lite (0.22)**. Validate JSON specs and compare the same lesson across Chart.js, Vega-Lite and D3. Revisit Observable Plot only for a distinct statistical authoring need.
+- [ ] **ELK.js (0.23)**. Add automatic layout to React Flow and extend Mermaid and Cytoscape examples.
+- [ ] **ECharts (0.24)**. Test a drill-down hierarchy and linked analytical views against D3 and Vega-Lite.
+- [ ] **KaTeX and optional Rough.js (0.26)**. Keep equation values synchronized with controls and compare hand-drawn styling with plain SVG.
 - [ ] **Major-version upgrades**, one library at a time, each with its generator notes in `kit/libraries.json` re-read against the new API and a full gallery run. The pins are current within their major versions; newer majors on npm on 2026-12-12: p5 2.4 (pinned 1.9.4), Plotly 4.3 (2.35.2), React Flow 13.1 with React 19.3 (12.12 with 18.3), d3-cloud 2.0 (1.2.9). Not urgent; do p5 and Plotly first, since generated code for them is the most version-sensitive.
 
 ## Gallery balance
@@ -113,8 +115,8 @@ A pass over the common chart families against the lab's audiences (enterprise pr
 - [x] **Who talks to whom** (chord and arc diagrams; architecture). The integration dependencies of the spaghetti-hub lesson as a chord diagram and an arc diagram, before and after the hub, so a third renderer can be added to that lesson rather than a new one. Check: the chord count equals the integration count.
 - [x] **Where the minutes go, again** (waterfall). A waterfall version of the CI timeline and of the context-window budget, as a renderer added to those two lessons. Check: the bars sum to the total.
 - [x] **Which option?** (radar, parallel coordinates, bullet graph). Architecture options scored on cost, latency, compliance and effort as a radar and as parallel coordinates; KPIs against targets as bullet graphs beside the gauges executives ask for, from one spec, so the lesson teaches why the bullet is the better picture. The bake-off rubric could render the same way.
-- [ ] **Smaller forms for existing lessons**: a treemap or icicle of an agent trace (agent loop), a Voronoi of nearest-neighbour retrieval (RAG), a Venn or Euler view of identity resolution, a cumulative-flow stacked area of the ticket backlog, a fishbone for an incident review, a journey map of Maria's day (address change).
-- [ ] **Geospatial** needs a library decision first: Plotly choropleths work from its built-in geo data; anything else means adding d3-geo and TopoJSON to the kit. Not started.
+- [ ] **Smaller forms for existing lessons (0.27)**: a treemap and icicle of an agent trace (agent loop), a Voronoi of nearest-neighbour retrieval (RAG), a Venn or Euler view of identity resolution, a cumulative-flow stacked area of the ticket backlog, a fishbone for an incident review, a journey map of Maria's day (address change).
+- [ ] **Geospatial (0.25)**. Bundle offline boundaries and compare an existing renderer with Leaflet. Require a lesson that benefits from map interaction before adopting another library.
 - [x] **Poll charts**: a dot-and-range lesson in the newspaper style (estimate dot, margin-of-error bar, sample size as a control). Folded into *Before and after* above.
 
 ## Done
