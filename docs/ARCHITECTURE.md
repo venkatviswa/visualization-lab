@@ -181,3 +181,7 @@ The [0.20 workflow](v0.20.md) shares the pure rubric, totals and tie rules in `k
 ## Planning over MCP
 
 The [0.21 tools](v0.21.md) share the configured advisor and its cached examples. The server validates bounded input, then delegates to `src/planning.mjs`. Planning selects a single intent, resolves primary and supporting roles with the kit and returns briefs with the shared rubric. Gallery lookup reads repository sources and checks local verification cache keys using the gallery builder's input hash. An assistant or the standalone skill owns generation, verification and judging.
+
+## Declarative chart import
+
+The browser and `kit/chart.mjs` share `kit/declarative.mjs`. The build inlines that module and the Weekly handoffs input. The adapter validates fields, row counts, scalar values and mark type before creating a lesson. It normalizes the two input fields into category and value, serializes the rows as JSON and supplies fixed model, check and renderer functions. Only the generated encoding and normalized rows reach the Vega-Lite compiler. Each SVG renderer handles resize and teardown. Chart.js manages its own canvas size. The regular lesson loader continues to accept executable lesson code from trusted authors. See the [input contract](v0.22.md).

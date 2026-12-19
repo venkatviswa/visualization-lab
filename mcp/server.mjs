@@ -42,7 +42,7 @@ const limits = {
 };
 const options = {
   audience: z.string().trim().min(1).max(300).optional(), intent: intent.optional(),
-  constraints: z.strictObject({ ...limits, allowedLibraries: z.array(id).min(1).max(13).optional() }).optional()
+  constraints: z.strictObject({ ...limits, allowedLibraries: z.array(id).min(1).max(libraries.length).optional() }).optional()
 };
 tool('recommend_composition', 'Rank supported approaches and alternatives. allowedLibraries limits primary renderers.',
   { goal, ...options }, args => propose(advise, args));

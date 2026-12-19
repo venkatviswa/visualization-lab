@@ -162,6 +162,17 @@
       "notes": "Build it with the Story3D kit, which is already loaded as the global Story3D (it brings three.js r186, props, camera flights, labels and exact seeking). Do not build your own three.js scene. Write a config(m) function that turns model(params) output into {title, summary, duration, stations, events, loops}. A station is {id, label, prop, icon?, values?, pages?, count?, locked?}; icon is an optional kebab-case Lucide icon name for the floating badge above the station (each prop has a sensible default). prop is one of: cards (tickets or items arrive), robot (an AI agent plans), monitor (a screen showing a title, typed code lines and a status sequence), magnifier (inspection that raises red flags or a green OK), servers (a package deploys to a target rack; a second rack is padlocked unless locked is false), chain (linked traceability), shield (governance; event mode observe or enforce), bars (scores from values 0-100, optional stacked pages), gate (approval gate with a person; event open true or false), pages (documents stack; count), database (a data store), people (a team; count), rocket (a launch). Pick the prop that best fits each step's meaning. An event is {station, start, dur, title, note, loop?, flags?, ok?, mode?, open?, screen?}, with start and dur in playback seconds, note one sentence under 110 characters, flags the number of red markers on a magnifier, ok true for a passing inspection, and screen {title, status: [{label, color}], typing, highlightLine} for a monitor. loops is [{from, to, label}] for rework arcs; set loop: true on events that travel them. Then: let story; window.lab = { get duration() { return story.duration; }, get markers() { return story.markers; }, seek(t) { story.seek(t); }, mount(root, p) { story = Story3D.mount(root, config(model(p))); }, update(p) { story.update(config(model(p))); }, destroy() { story.destroy(); } }. Colors, lighting and fonts come from the viewer's chosen look (Night sky, Studio or Blueprint), so never set colors or materials yourself."
     },
     {
+      "id": "vegalite",
+      "name": "Vega-Lite",
+      "dim": "2D",
+      "module": false,
+      "global": "vega, vegaLite",
+      "purpose": "declarative charts from inline data",
+      "head": "<script src=\"{{CDN}}vega@6.4.3/build/vega.min.js\"></script><script src=\"{{CDN}}vega-lite@6.5.0/build/vega-lite.min.js\"></script>",
+      "runtime": "Classic scripts load Vega 6.4.3 then Vega-Lite 6.5.0 as vega and vegaLite.",
+      "notes": "Use the bounded chart importer for inline data. In trusted renderers use vegaLite.compile with model rows, then vega.parse and new vega.View with the SVG renderer. Call finalize() before replacement or teardown. Never pass unvalidated JSON to the compiler."
+    },
+    {
       "id": "svg",
       "name": "Plain SVG",
       "dim": "2D",
@@ -180,6 +191,13 @@
       "a": "p5",
       "b": "three",
       "learn": "Whether depth adds useful information."
+    },
+    {
+      "kind": "Declarative chart",
+      "when": "comparing inline category values",
+      "a": "vegalite",
+      "b": "chartjs",
+      "learn": "Compare field encodings with direct chart configuration on the same rows."
     },
     {
       "kind": "Business chart",
@@ -408,6 +426,10 @@
         },
         {
           "alt": [
+            {
+              "id": "vegalite",
+              "as": "declarative category chart"
+            },
             {
               "id": "plotly"
             },

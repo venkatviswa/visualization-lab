@@ -15,8 +15,8 @@ The one idea everything rests on: **one spec, many renderers**. The model owns e
 | `src/vislab.html` | the page, with `/*@…@*/` and `@@…@@` build placeholders | yes |
 | `kit/libraries.json` | **single source** for libraries (versions, load order, generator notes), default comparisons and the bake-off skill's default trios | yes |
 | `AUTHORING.md` | lesson rules; the `<!-- lab:… -->` blocks become the generator prompts; also the human guide | yes |
-| `kit/` | `template.html`, `build.mjs`, `verify.mjs`, `check_spec.mjs`, `story3d_kit.js`, `look2d.js` (2D story looks), `reactflow.css`, `offline.js` (libraries inlined into a page), `textview.js` (a lesson's text version, from the model), `transport.js` (play-bar rules: start state, step targets, step chips; shared by the template, the preview frames and the lab's play bars) | yes |
-| `examples/<name>/` | the 4 built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…), and toolkit-only examples (`flows`: no `constant`, so not in the page) | yes |
+| `kit/` | `chart.mjs` and `declarative.mjs` (bounded chart input), `template.html`, `build.mjs`, `verify.mjs`, `check_spec.mjs`, `story3d_kit.js`, `look2d.js` (2D story looks), `reactflow.css`, `offline.js` (libraries inlined into a page), `textview.js` (a lesson's text version, from the model), `transport.js` (play-bar rules: start state, step targets, step chips; shared by the template, the preview frames and the lab's play bars) | yes |
+| `examples/<name>/` | the 4 original built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…), and `flows` (toolkit examples plus `weekly.chart.json`, built into the example picker) | yes |
 | `gallery/items/<slug>/` + `gallery/gallery.json` | gallery lessons, their order, and the `opener` a first visit shows (inlined by the build) | yes |
 | `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery), `skill_files.mjs` (the one list of kit files and worked examples the toolkit and the skill carry), `build_skill.mjs` (packs the skill) | yes |
 | `test/` | `unit/`, `e2e/`, `gallery/` | yes |

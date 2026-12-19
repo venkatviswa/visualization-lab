@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0 — Vega-Lite and inline charts
+
+- Added Vega-Lite 6.5.0 and Vega 6.4.3 to the catalog, local mirror, skill and offline exports.
+- Added [Weekly handoffs](docs/v0.22.md) and one chart validator for the Lab and Node CLI. Bar, point and line inputs generate a Chart.js, Vega-Lite and D3 comparison with a shared control.
+- Added checks for forbidden input, synchronized updates, responsive rendering, offline pages and course downloads.
+
 ## 0.21.0 — read-only composition planning
 
 - Added four MCP tools for recommendation, validation, bake-off briefs and gallery references.

@@ -5,6 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { chartLesson } from '../kit/declarative.mjs';
 import { createPlanner, inputSchema } from '../kit/composition.mjs';
 import { libraryFiles } from './libfiles.mjs';
 import { BUILT_IN, TOOLKIT_EXAMPLES, KIT_FILES } from './skill_files.mjs';
@@ -113,6 +114,9 @@ fill('/*@TRANSPORT@*/\n', '// kit/transport.js (inlined by scripts/build.mjs)\n'
 fill('/*@LIBS_STORY3D_AND_RUNTIME@*/\n', STORY3D);
 // Keep the browser on the same planner and dependency rules as the standalone kit.
 const registry = { composition: libj.composition, libraries: libs.map(({ id, name, dim, head }) => ({ id, name, dim, head })) };
+fill('/*@CHART@*/\n', 'const chartLesson = (() => {\n' +
+  inlineJs('kit/declarative.mjs').replaceAll('export function ', 'function ') +
+  '\nreturn chartLesson; })();\n');
 fill('/*@SCORING@*/\n', 'const scoring = (() => {\n' +
   inlineJs('kit/scoring.mjs').replaceAll('export ', '') +
   '\nreturn { rubric, rubricVersion, total, compare }; })();\n');
@@ -120,7 +124,7 @@ fill('/*@COMPOSITION@*/\n', 'const compositionKit = (() => {\n' +
   inlineJs('kit/composition.mjs').replaceAll('export function ', 'function ') +
   '\nreturn { resolve: createResolver(' + js(registry) + '), composedHead }; })();\n');
 fill('/*@STARTERS@*/\n', STARTERS);
-fill('/*@EXAMPLES@*/\n', EXAMPLES);
+fill('/*@EXAMPLES@*/\n', EXAMPLES + 'const WEEKLY = ' + js(JSON.parse(read(TOOLKIT_EXAMPLES.fromCharts.weekly))) + ';\n');
 fill('/*@OPENER@*/\n', OPENER);
 fill('/*@GALLERY_COUNT@*/\n', `const GALLERY_COUNT = ${gallery.order.length}; // from gallery/gallery.json at build time\n`);
 fill('/*@PAIRS@*/\n', PAIRS);
@@ -166,6 +170,12 @@ for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.fromGallery)) {
   for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) fs.copyFileSync(path.join(root, d + k + '.js'), path.join(exd, `${name}_${meta[k].lib}.js`));
 }
 // One importable, runnable example for both the browser and the packaged skill.
+for (const [name, source] of Object.entries(TOOLKIT_EXAMPLES.fromCharts)) {
+  const { spec, versions } = chartLesson(JSON.parse(read(source))).lesson;
+  fs.copyFileSync(path.join(root, source), path.join(exd, name + '.chart.json'));
+  fs.writeFileSync(path.join(exd, name + '.spec.json'), JSON.stringify(spec, null, 2));
+  for (const v of versions) fs.writeFileSync(path.join(exd, name + '_' + v.lib + '.js'), v.code);
+}
 const flowSpec = JSON.parse(read('dist/examples/flows.spec.json'));
 flowSpec.learnerPrompts.explain = 'As containment rises, how does the number of conversations reaching a human change?';
 const flowPair = { id: 'A', lib: 'svg', form: 'bar chart', code: read('examples/flows/paired.js'),

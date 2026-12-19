@@ -9,10 +9,11 @@ export const BUILT_IN = ['projectile', 'rocket', 'pipeline', 'terms'];
 //   fromGallery:  <example name>: <gallery slug>, copied from gallery/items/<slug>/ at build time (one source, checked by the gallery tests)
 export const TOOLKIT_EXAMPLES = {
   fromExamples: ['flows'],
+  fromCharts: { weekly: 'examples/flows/weekly.chart.json' },
   fromGallery: { oauth: 'oauth-sign-in', routes: 'fewest-hops', records: 'ea-record-flow', hires: 'regional-hires' }
 };
 
 // Every file in kit/. A unit test fails when kit/ gains a file that is not listed here.
-export const KIT_FILES = ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'compose.mjs', 'composition.mjs', 'scoring.mjs', 'bakeoff.mjs', 'look2d.js', 'offline.js', 'textview.js', 'transport.js'];
+export const KIT_FILES = ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'compose.mjs', 'composition.mjs', 'scoring.mjs', 'bakeoff.mjs', 'chart.mjs', 'declarative.mjs', 'look2d.js', 'offline.js', 'textview.js', 'transport.js'];
 
 export const SKILL_NAME = 'lesson-visual-bakeoff';

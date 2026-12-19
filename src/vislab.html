@@ -301,9 +301,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
       <option value="rocket">Rocket liftoff and escape</option>
       <option value="pipeline">Agentic delivery pipeline</option>
       <option value="terms">Key terms of agentic AI</option>
+      <option value="weekly">Weekly handoffs · Chart.js, Vega-Lite and D3</option>
     </select>
     <button class="btn" id="btnExport" type="button" title="Save this lesson (spec, versions and chat) as a .lesson.json file. Import it in another browser (temporary, that browser only), or publish it to the gallery for everyone with npm run add-lesson and a push (permanent)">Export lesson</button>
-    <button class="btn" id="btnImport" type="button" title="Open a .lesson.json file in this browser. It stays in this browser only: it is not uploaded, shared or added to the gallery">Import lesson</button>
+    <button class="btn" id="btnImport" type="button" title="Open a .lesson.json or inline .chart.json file in this browser. It stays in this browser only: it is not uploaded, shared or added to the gallery">Import lesson</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <button class="btn" id="btnNew" type="button">New lab</button>
   </div>
@@ -426,6 +427,7 @@ const JSD = "https://cdn.jsdelivr.net/npm/";
 /*@TRANSPORT@*/
 /*@TEMPLATE@*/
 /*@LIBS_STORY3D_AND_RUNTIME@*/
+/*@CHART@*/
 /*@SCORING@*/
 /*@COMPOSITION@*/
 const LIB_IDS = Object.keys(LIBS);
@@ -472,7 +474,7 @@ function el(tag, attrs, ...kids) {
 function slug(s) { return String(s || "lab").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "lab"; }
 function libName(id) { return LIBS[id] ? LIBS[id].name : id; }
 /*@PAIRS@*/
-const TRAITS = { p5: "a hand-drawn 2D sketch", three: "a free-camera 3D scene", chartjs: "a standard chart set up by configuration", plotly: "declarative scientific plots",
+const TRAITS = { vegalite: "a chart described by field encodings", p5: "a hand-drawn 2D sketch", three: "a free-camera 3D scene", chartjs: "a standard chart set up by configuration", plotly: "declarative scientific plots",
   reactflow: "ready-made interactive diagram components", wordcloud: "a word cloud with size for importance", d3sankey: "a flow diagram with width for volume", svg: "hand-built SVG with full flexibility", d3: "custom data graphics with full control",
   story: "an authored animated 2D story", story3d: "a guided 3D story" };
 function lessonFor(a, b) {
@@ -990,7 +992,7 @@ function renderVersions() {
       el("b", { text: state.spec ? "Spec ready" : "No versions yet" }),
       el("span", { text: state.spec ? "Choose a library under step 4 and generate version A." : "Describe a goal and draft a spec, try a built-in example, or browse the gallery." }),
       state.spec ? null : el("div", { class: "chips", style: "justify-content:center" },
-        ...Object.entries({ projectile: "Projectile", rocket: "Rocket", pipeline: "Agentic pipeline", terms: "Key terms" }).map(([k, label]) => el("button", { class: "chip", type: "button", "data-example": k, text: label, onclick: e => loadExample(k, e.currentTarget) })),
+        ...Object.entries({ projectile: "Projectile", rocket: "Rocket", pipeline: "Agentic pipeline", terms: "Key terms", weekly: "Weekly handoffs" }).map(([k, label]) => el("button", { class: "chip", type: "button", "data-example": k, text: label, onclick: e => loadExample(k, e.currentTarget) })),
         el("button", { class: "chip", type: "button", text: "Get inspired: " + GALLERY_COUNT + " lessons →", onclick: () => showPage("inspire") }))));
     return;
   }
@@ -1673,7 +1675,7 @@ async function askChat(text) {
 }
 
 /* ---------- Top actions ---------- */
-const EXAMPLES = { projectile: () => EXAMPLE, rocket: () => ROCKET, pipeline: () => PIPELINE, terms: () => TERMS };
+const EXAMPLES = { projectile: () => EXAMPLE, rocket: () => ROCKET, pipeline: () => PIPELINE, terms: () => TERMS, weekly: () => chartLesson(WEEKLY).lesson };
 function loadExample(key, btn) {
   const get = EXAMPLES[key]; if (!get) return;
   const run = () => resetLab(Object.assign(clone(get()), { source: "example" }));
@@ -1855,8 +1857,12 @@ async function exportLesson() {
   catch (e) { btn.textContent = "Export failed"; }
   setTimeout(() => { btn.textContent = "Export lesson"; }, 2000);
 }
-function parseLesson(text) {
+function parseLesson(text, chartOnly = false) {
   let d; try { d = JSON.parse(text); } catch (e) { throw new Error("That file isn't JSON."); }
+  if (chartOnly || (d && typeof d === "object" && ("mark" in d || "encoding" in d || "data" in d))) {
+    if (new TextEncoder().encode(text).length > 65536) throw Error("Chart input exceeds 64 KiB");
+    d = chartLesson(d);
+  }
   const L = d && d.visualizationLab ? d.lesson : (d && d.spec && d.versions ? d : null);   // also accept a bare lab state
   if (!L || typeof L !== "object") throw new Error("That file isn't a Visualization Lab lesson (no \"lesson\" with a spec and versions).");
   const out = { goal: String(L.goal || ""), view: ["Auto", "2D", "3D"].includes(L.view) ? L.view : "Auto", libChoice: typeof L.libChoice === "string" ? L.libChoice : "recommend",
@@ -1882,10 +1888,12 @@ function parseLesson(text) {
   return out;
 }
 function importLessonFile(file) {
+  const chartOnly = file.name.toLowerCase().endsWith(".chart.json");
+  if (chartOnly && file.size > 65536) { showPage("lab"); flashSpecError("Chart input exceeds 64 KiB"); return; }
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const lesson = parseLesson(String(reader.result));
+      const lesson = parseLesson(String(reader.result), chartOnly);
       showPage("lab");
       resetLab(Object.assign(lesson, { source: null, imported: true }));      // an imported lesson is someone's work: protect it with the replace guard; it lives in this browser only
       window.scrollTo(0, 0);

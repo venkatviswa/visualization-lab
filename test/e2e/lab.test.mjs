@@ -239,12 +239,12 @@ test('empty state offers the examples; the header shows the current lesson; typi
   assert.match(await page.$eval('#nowTitle', n => n.textContent), /spaghetti/i);
   await page.click('#btnNew'); await sleep(400);
   assert.ok(await page.$eval('#nowLesson', n => n.hidden), 'no lesson chip in an empty lab');
-  assert.equal(await page.$$eval('#versions .empty [data-example]', ns => ns.length), 4, 'four example chips in the empty state');
+  assert.equal(await page.$$eval('#versions .empty [data-example]', ns => ns.length), 5, 'five example chips in the empty state');
   await page.click('#versions .empty [data-example="rocket"]'); await sleep(3000);
   assert.ok(await page.$eval('#nowLesson', n => !n.hidden));
   assert.match(await page.$eval('#nowTitle', n => n.textContent), /Rocket/);
   assert.match(await page.$eval('#nowSub', n => n.textContent), /2 versions · built-in example/);
-  assert.equal(await page.$$eval('#examplePick option', ns => ns.length), 5);
+  assert.equal(await page.$$eval('#examplePick option', ns => ns.length), 6);
   await page.fill('#galSearch', 'heatmap'); await sleep(1500);
   assert.ok(await page.$eval('#inspire', n => !n.hidden), 'search switches to Get inspired');
   assert.ok(await page.$$eval('.gcard', ns => ns.length >= 1 && ns.every(n => /heatmap/i.test(n.textContent))));

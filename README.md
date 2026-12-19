@@ -2,6 +2,8 @@
 
 A browser workbench for building interactive visuals with JavaScript, and comparing how different libraries explain the same idea.
 
+**Try a declarative chart in 0.22.** Choose **Load an example → Weekly handoffs** to compare Chart.js, Vega-Lite and D3 on the same six weeks of data. Import a small `.chart.json` file to try your own values. The [walkthrough](docs/v0.22.md) shows the accepted JSON and how to export offline.
+
 **Plan a visualization in 0.21.** Describe a goal such as “Show service boundaries between Salesforce and a claims platform.” Ask for a Hybrid bake-off to compare a baseline and a composite. The [planning guide](docs/v0.21.md) includes all 16 intents, example tool calls and benchmark results.
 
 **Compare designs in 0.20.** Import `dist/examples/flows-hybrid.lesson.json` after `npm run build:skill`. Compare a Sankey diagram, stacked bars and synchronized SVG + Chart.js on one dataset. The [bake-off walkthrough](docs/v0.20.md) covers Quick, Solo, Composite and Hybrid, evidence checks and independent judging.
@@ -31,7 +33,7 @@ On narrow screens the panels stack.
 
 ## Quick start
 
-1. The lab opens on a gallery lesson, *From spaghetti to hub: why an integration layer* (a D3 ring network, a Chart.js line chart and a D3 chord diagram of the same model), so there is something to drag and compare at once; after that it reopens on whatever you worked on last. Pick one of the four built-in examples from **Load an example…** at the top (projectile, rocket, agentic pipeline, key terms), or click one of the example chips in the empty lab. These work even when Claude isn't available; the other lessons are under **Get inspired**, and the **Search lessons** box at the top finds one by topic, library or chart form from anywhere.
+1. The lab opens on a gallery lesson, *From spaghetti to hub: why an integration layer* (a D3 ring network, a Chart.js line chart and a D3 chord diagram of the same model), so there is something to drag and compare at once; after that it reopens on whatever you worked on last. Pick one of the five built-in examples from **Load an example…** at the top (projectile, rocket, agentic pipeline, key terms, weekly handoffs), or click one of the example chips in the empty lab. These work even when Claude isn't available; the other lessons are under **Get inspired**, and the **Search lessons** box at the top finds one by topic, library or chart form from anywhere.
 2. Drag the sliders under **Explore** and watch every version update.
 3. Press **Space** to play or pause, or **← / →** to step.
 4. Open **Edit code** on a version, change something, and press **Ctrl+Enter** (⌘+Enter on Mac).
@@ -155,6 +157,7 @@ Right after drafting, the lab runs the model and the check:
 | Concept | Version A | Version B | What it teaches |
 | --- | --- | --- | --- |
 | Physical motion or simulation | p5.js | three.js | Whether depth adds useful information. |
+| Declarative chart | Vega-Lite | Chart.js | Compare field encodings with direct chart configuration on the same rows. |
 | Business chart | Chart.js | D3 | Standard configuration versus custom control. |
 | Process walkthrough | React Flow | Plain SVG | Convenience versus flexibility. |
 | Vocabulary or key terms | Word cloud (D3 + d3-cloud) | Chart.js | Visual impact versus accurate comparison: can learners tell which term matters most? |
@@ -354,6 +357,6 @@ The build copies the library files into `dist/lib/` (from the mirror, `npm run m
   - `story3d_kit.js` is the 3D story kit.
   - `transport.js` holds the play-bar rules (where playback starts, what a step lands on, the step buttons) that the template and the lab's previews share.
 
-  Worked examples are under `examples/`: the four built-in lessons, a stacked-bar and Sankey pair that is not in the lab (`flows`), and four gallery lessons (`oauth`, `routes`, `records`, `hires`), so every library has one to imitate.
+  Worked examples are under `examples/`: the four original built-in lessons, a declarative weekly comparison, a stacked-bar and Sankey pair that is not in the lab (`flows`), and four gallery lessons (`oauth`, `routes`, `records`, `hires`), so every library has one to imitate.
 - **Lesson visual bake-off skill:** an agent version of this lab. It writes a spec, builds three competing visuals in parallel, verifies them, has a fresh judge pick the best, and returns `visual.html`, `fallback.html`, `lesson.json` and a scorecard. Use it when a course-building agent needs one tested visual per concept without a person in the loop. Its **quick mode** builds and verifies one visual with no rivals and no judge, for when one visual is all that is wanted, time or tokens are short, or the agent cannot spawn sub-agents.
   - **Getting it:** `npm run build:skill` writes the skill as one folder, `dist/skill/lesson-visual-bakeoff/` (the skill text, this toolkit, a worked example for every library and the authoring guide), and as `lesson-visual-bakeoff.zip` and `.skill` beside it. Upload the archive where your Claude takes skills, or unpack the folder into a skills directory. The folder needs nothing else: no copy of this repository and no published lab.

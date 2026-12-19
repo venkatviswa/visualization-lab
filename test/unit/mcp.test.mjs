@@ -27,7 +27,7 @@ test('stdio negotiation, discovery, all nine tools and recovery from invalid cal
     if (!fail) assert.deepEqual(JSON.parse(r.content[0].text), r.structuredContent);
     return r.structuredContent;
   }
-  assert.equal((await call('list_libraries')).libraries.length, 13);
+  assert.equal((await call('list_libraries')).libraries.length, 14);
   await call('get_library', { id: 'bogus' }, true);
   assert.equal((await call('get_library', { id: 'svg' })).id, 'svg');
   await call('compare_libraries', { a: 'svg', b: 'svg' }, true);
