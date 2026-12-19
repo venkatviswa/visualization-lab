@@ -1,0 +1,46 @@
+# Each row holds one primary label followed by prompts. A plus separates multiple valid labels.
+[explicit]
+volume|Show budget allocations|Trace record volumes|Compare funnel losses|Sankey of payments|Count rejected applications
+protocol|Explain API calls|Walk through OAuth|Trace webhooks|Show request response timing|Illustrate a handshake
+algorithm|Show tree traversal|Explain shortest path|Animate sorting|Illustrate BFS|Teach Dijkstra
+physics|Plot projectile motion|Show pendulum swing|Explore gravity|Demonstrate acceleration|Simulate orbits
+math|Plot a parabola|Explain derivatives|Visualize geometry|Teach integrals|Explore trigonometry
+terms|Show a word cloud|Rank keywords|Explain buzzwords|Build a glossary|Summarize vocabulary
+trend|Compare quarterly sales|Plot revenue over time|Show monthly growth|Contrast distributions|Visualize a time series
+process|Illustrate a workflow|Show the delivery pipeline|Teach architecture|Explain case lifecycle|Trace onboarding steps
+[paraphrase]
+volume|Break down income by destination|Split one hundred dollars among teams|Where did customers drop out?|Follow the cash into accounts|Trace inbound parcels to final destinations
+protocol|Who talks to whom during login?|Show an exchange of requests and replies|Illustrate client server dialogue|Sequence a callback and acknowledgment|How does the app obtain a token?
+algorithm|Rearrange numbers in ascending order|Find the fewest hops|Explore a maze with a queue|Demonstrate binary search|Walk a hierarchy breadth first
+physics|Show a bouncing ball|Trace a stone thrown upward|Explain why a swing slows down|Follow a satellite around Earth|Explore elastic collisions
+math|Shade the area under a curve|Show tangent slope|Explore sine waves|Change the radius of a circle|Visualize a quadratic
+terms|Size words by frequency|Rank repeated phrases|Teach the jargon|Define unfamiliar acronyms|Group common expressions
+trend|Contrast headcount across regions|Show change by year|Track temperature by day|Chart prices since January|Which team improved fastest?
+process|Walk through an approval chain|Show the path to purchase|Draw a component map|Explain a support handoff|Explore the parts of an application
+[implicit]
+volume|Where does my salary disappear every month?|I start with 500 leads and close 20 deals|Which outlets receive our water?|Account for every dollar of my paycheck|What share of donations reaches each cause?
+protocol|Who answers the phone first and who calls back?|Why does my browser go to another site before returning signed in?|Which participant sends the receipt?|What happens between pressing send and seeing two ticks?|How do devices agree on a channel?
+algorithm|How does my GPS pick the quickest way home?|How can I put shuffled cards in order?|Find a name by halving a phone book|Can I visit every city once?|What does the computer examine next in a priority queue?
+physics|Why does a ball come back down?|What keeps the moon up?|Why do skaters slide so far?|What happens when two marbles hit?|Why does a child swing higher when pushed at the right moment?
+math|How steep is this curve here?|Why do triangle angles add to 180 degrees on paper?|What changes when I double a sphere's radius?|How much space lies beneath this line?|What shape does y equal x squared make?
+terms|What language dominates the reviews?|Which words keep appearing in feedback?|What do all these initials stand for?|Give a newcomer the lingo|What labels come up most in interviews?
+trend|Are we getting faster each week?|Which branch performed best last year?|When did demand begin to fall?|How far apart are the test scores?|Did attendance recover after winter?
+process|How does a prospect become a paying subscriber?|Who handles a complaint after intake?|How do the pieces of this platform fit together?|What happens from checkout to delivery?|Which department takes over after approval?
+[enterprise]
+volume|Reconcile source rows against loads and rejects|Trace dollars from invoices to paid and outstanding balances|Show how contacts split across consent outcomes|Break down cloud spend by cost center
+protocol|Follow a Salesforce CDC event through acknowledgment|Show the order of SSO exchanges|Describe a MuleSoft callback to CRM|Trace service requests between the gateway and billing
+algorithm|Find the fastest route between data centers|Teach matching via edit distance|Show how a scheduler orders tasks|Demonstrate a dependency graph search
+physics|Simulate conveyor belt friction|Predict package fall distance|Analyze vibration of a turbine
+math|Explain the slope of a pricing curve|Show a logistic function for churn|Demonstrate vector projections for embeddings|Visualize a demand equation
+terms|Summarize recurring call center phrases|Rank customer complaint keywords|Explain healthcare acronyms
+trend|Track customer retention across quarters|Contrast conversion by region|Show daily incident counts|Chart support response times by month
+process|Map provider onboarding responsibilities|Explain the release pipeline|Show Salesforce integration architecture|Trace a claim from submission to payment
+[mixed]
+volume+process|Trace counts through the migration pipeline|Show how many applicants reach each hiring stage|Follow rejected claims through review|Map data flow with dropped rows|Which steps lose prospects?
+protocol+process|Show API calls during onboarding|Trace OAuth across system components|Explain login architecture and messages|Show retry handoffs during payment|Illustrate webhooks in a delivery workflow
+physics+math|Derive a projectile equation|Explore the parabola of a thrown stone|Plot velocity as a function|Show the geometry of orbits|Calculate forces using vectors
+trend+volume|Chart monthly budgets by allocation|Show how spending splits change over time|Compare year to year funnel exits|Contrast pipeline volumes by quarter|Track rejected records daily
+algorithm+process|Trace a sorting pipeline|Explain routing decisions in a network architecture|Show the steps of a graph search|Walk through a scheduler algorithm|Map a tree traversal workflow
+terms+trend|Compare keyword counts over time|Show changing vocabulary by month|Rank emerging terms by year|Compare topic percentages across teams|Track quarterly buzzwords
+[abstain]
+none|Help me|Make something nice|Choose a color|What day is it?|Write a poem|Hello|I need a picture|Tell me more|Use my usual style|Surprise me|Explain it|Maybe|Can you help?|Give me options|Anything works|I like purple|Make this clearer|Start again|Look at this|No preference

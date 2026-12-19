@@ -131,7 +131,8 @@ if (haveMirror) for (const f of libFiles) {
   fs.writeFileSync(to, fs.readFileSync(path.join(root, '.cdn', f), 'utf8').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffd]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
-for (const f of ['README.md', 'AUTHORING.md']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
+for (const f of ["README.md", "AUTHORING.md", "docs/v0.16.md", "docs/v0.17.md"]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 // examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
 // lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
 // the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.
