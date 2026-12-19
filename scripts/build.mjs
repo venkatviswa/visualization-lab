@@ -80,7 +80,7 @@ if (!gallery.order.includes(openerSlug) || gallery.refs[openerSlug]) throw new E
 const OPENER = (() => {
   const d = 'gallery/items/' + openerSlug + '/';
   const meta = JSON.parse(read(d + 'meta.json')), { expectAtDefaults, ...spec } = JSON.parse(read(d + 'spec.json'));
-  const versions = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => meta[k]).map(k => ({ id: k.toUpperCase(), lib: meta[k].lib, code: read(d + k + '.js'), form: meta[k].form || '', explanation: meta[k].explanation, caveats: meta[k].caveats || [] }));
+  const versions = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => meta[k]).map(k => ({ id: k.toUpperCase(), lib: meta[k].lib, composition: meta[k].composition, code: read(d + k + '.js'), form: meta[k].form || '', explanation: meta[k].explanation, caveats: meta[k].caveats || [] }));
   return `const OPENER_SLUG = ${js(openerSlug)};\nconst OPENER = ${js({ goal: meta.goal, view: 'Auto', libChoice: 'recommend', spec, versions, chat: [] })};\n`;
 })();
 
@@ -111,6 +111,11 @@ fill('/*@TEXTVIEW@*/\n', '// kit/textview.js (inlined by scripts/build.mjs)\n' +
 // kit/transport.js likewise: the page's own play bars use it, and so does every preview frame and downloaded page
 fill('/*@TRANSPORT@*/\n', '// kit/transport.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/transport.js') + '\nconst TRANSPORT_SRC = ' + js(read('kit/transport.js').replace(/<\/script/gi, '<\\/script')) + ';\n');
 fill('/*@LIBS_STORY3D_AND_RUNTIME@*/\n', STORY3D);
+// Keep the browser on the same planner and dependency rules as the standalone kit.
+const registry = { composition: libj.composition, libraries: libs.map(({ id, name, dim, head }) => ({ id, name, dim, head })) };
+fill('/*@COMPOSITION@*/\n', 'const compositionKit = (() => {\n' +
+  inlineJs('kit/composition.mjs').replaceAll('export function ', 'function ') +
+  '\nreturn { resolve: createResolver(' + js(registry) + '), composedHead }; })();\n');
 fill('/*@STARTERS@*/\n', STARTERS);
 fill('/*@EXAMPLES@*/\n', EXAMPLES);
 fill('/*@OPENER@*/\n', OPENER);
@@ -141,7 +146,7 @@ if (haveMirror) for (const f of libFiles) {
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
 fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
-for (const f of ["README.md", "AUTHORING.md", "docs/v0.16.md", "docs/v0.17.md", "docs/v0.18.md"]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+for (const f of ["README.md", "AUTHORING.md", "docs/v0.16.md", "docs/v0.17.md", "docs/v0.18.md", "docs/v0.19.md"]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 // examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
 // lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
 // the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.
@@ -157,4 +162,12 @@ for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.fromGallery)) {
   fs.copyFileSync(path.join(root, d + 'spec.json'), path.join(exd, name + '.spec.json'));
   for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) fs.copyFileSync(path.join(root, d + k + '.js'), path.join(exd, `${name}_${meta[k].lib}.js`));
 }
+// One importable, runnable example for both the browser and the packaged skill.
+const flowSpec = JSON.parse(read('dist/examples/flows.spec.json'));
+flowSpec.learnerPrompts.explain = 'As containment rises, how does the number of conversations reaching a human change?';
+const flowPair = { id: 'A', lib: 'svg', form: 'bar chart', code: read('examples/flows/paired.js'),
+  composition: { id: 'conversation-counts', primary: 'svg', supporting: ['chartjs'] },
+  explanation: 'Follow a single count through four stages. The label and the bars use the same model and playback clock.' };
+fs.writeFileSync(path.join(exd, 'flows-paired.lesson.json'), JSON.stringify({ visualizationLab: 1,
+  lesson: { goal: flowSpec.objective, theme: 'studio', spec: flowSpec, versions: [flowPair] } }, null, 2));
 console.log(`built dist/vislab.html (${Math.round(page.length / 1024)} KB), kit, examples and docs`);

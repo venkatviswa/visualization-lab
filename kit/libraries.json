@@ -4,16 +4,16 @@
     "schemaVersion": 1,
     "roles": {
       "layout": {
-        "d3-sankey": { "source": "d3sankey", "for": ["d3sankey", "d3"] },
-        "d3-cloud": { "source": "wordcloud", "for": ["wordcloud", "d3"] },
-        "cytoscape-native": { "source": "cytoscape", "for": ["cytoscape"] }
+        "d3-sankey": { "requires": ["d3"], "source": "d3sankey", "for": ["d3sankey", "d3"] },
+        "d3-cloud": { "requires": ["d3"], "source": "wordcloud", "for": ["wordcloud", "d3"] },
+        "cytoscape-native": { "package": "cytoscape", "source": "cytoscape", "for": ["cytoscape"] }
       },
       "animation": {
         "gsap": { "source": "story", "for": ["story", "svg", "d3", "d3sankey", "reactflow"] }
       },
       "supporting": {
         "lucide": { "source": "story", "for": ["story", "story3d", "svg", "d3", "reactflow"] },
-        "chartjs": { "source": "chartjs", "for": ["story", "svg", "d3", "p5", "reactflow"] },
+        "chartjs": { "package": "chart.js", "source": "chartjs", "for": ["story", "svg", "d3", "p5", "reactflow"] },
         "d3": { "source": "d3", "for": ["story", "svg", "reactflow"] }
       },
       "style": {

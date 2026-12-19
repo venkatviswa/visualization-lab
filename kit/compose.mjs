@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { createPlanner, inputSchema } from './composition.mjs';
+import { createPlanner, createResolver, inputSchema } from './composition.mjs';
 
 const [option, arg, ...extra] = process.argv.slice(2);
 try {
-  const { catalog, plan } = createPlanner(JSON.parse(readFileSync(new URL('libraries.json', import.meta.url), 'utf8')));
+  const source = JSON.parse(readFileSync(new URL('libraries.json', import.meta.url), 'utf8'));
+  const { catalog } = createPlanner(source);
+  const plan = createResolver(source);
   const takesArg = ['--json', '--file'].includes(option);
   if (!option || takesArg !== (arg !== undefined) || extra.length)
     throw new Error('Usage: node kit/compose.mjs <library> | --file path | --json object | --catalog | --schema');

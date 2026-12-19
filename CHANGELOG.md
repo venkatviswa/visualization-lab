@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 — render a composition
+
+- The CLI, gallery, live preview, course download and standalone skill resolve approved components against the same library pins. Browser lesson export retains the plan.
+- Added a paired SVG and Chart.js lesson with synchronized playback and selection. Try the [worked example](docs/v0.19.md).
+- Use distinct contender IDs to build two versions with the same renderer. Missing assets stop offline composite exports. Single-library commands remain supported.
+
 ## 0.18.0 — composition planning
 
 - Added a versioned input schema, a capability catalog and a dependency-free planner. All existing library IDs remain valid.

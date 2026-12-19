@@ -46,10 +46,10 @@ test('separate contender IDs, implicit parts and explicit requirements survive s
   assert.deepEqual(a.composition.supporting, ['lucide', 'chartjs']);
   assert.deepEqual(b.composition.supporting, ['lucide']);
   assert.equal(a.composition.animation, 'gsap');
-  assert.equal(a.buildMode, 'plan-only');
+  assert.equal(a.buildMode, 'composite');
   assert.equal(b.buildMode, 'preset');
   assert.deepEqual(plan(JSON.parse(JSON.stringify(a.composition))), a);
-  assert.equal(plan({ primary: 'd3', layout: 'd3-sankey' }).buildMode, 'plan-only');
+  assert.equal(plan({ primary: 'd3', layout: 'd3-sankey' }).buildMode, 'composite');
   assert.equal(plan({ primary: 'plotly', constraints: { dimension: '3D' } }).buildMode, 'preset');
 });
 
