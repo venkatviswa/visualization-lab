@@ -1,0 +1,42 @@
+{
+  "volume": [
+    "Where income goes and how spending splits between bills, savings and taxes",
+    "Follow counts of people or records lost, rejected or retained at each stage",
+    "Trace portions of a total from sources to destinations in a flow diagram"
+  ],
+  "protocol": [
+    "Who talks to whom and in what order when a person signs in",
+    "Requests, responses, authentication tokens and callbacks between services",
+    "Show a conversation between a sender, a broker and a receiver"
+  ],
+  "algorithm": [
+    "Follow a procedure that rearranges numbers into ascending order",
+    "Find routes through connected places and visit each vertex",
+    "Show how a computer searches, sorts and updates a data structure"
+  ],
+  "physics": [
+    "Predict the path of an object thrown into the air under gravity",
+    "Speed, friction, energy and collisions between moving bodies",
+    "Simulate a swinging weight, a spring or a satellite moving around a planet"
+  ],
+  "math": [
+    "Explore how changing a coefficient reshapes a curve",
+    "Show relationships between angles, lengths, shapes and coordinates",
+    "Explain slope, rate of change and area under a function"
+  ],
+  "terms": [
+    "Introduce vocabulary and define unfamiliar words for beginners",
+    "Which phrases occur most often in a collection of documents",
+    "Show the relative importance of key concepts or jargon"
+  ],
+  "trend": [
+    "Compare measurements across categories, locations and time periods",
+    "Detect rising or falling values and highlight changes from a baseline",
+    "Contrast the spread and relative sizes of numerical observations"
+  ],
+  "process": [
+    "Follow a customer from initial discovery through purchase and onboarding",
+    "Show how teams pass a case from intake through decisions to resolution",
+    "Map the components of a system and how they work together"
+  ]
+}

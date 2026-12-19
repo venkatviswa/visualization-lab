@@ -1,7 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { read, keyword, libraries, details, compare, search } from '../src/lab.mjs';
+import { read, libraries, details, compare, search } from '../src/lab.mjs';
+import { configuredAdvisor } from '../src/semantic.mjs';
 
 const server = new McpServer({ name: 'visualization-lab', version: read('package.json').version });
 const id = z.enum(libraries.map(l => l.id));
@@ -23,7 +24,7 @@ function tool(name, description, schema, run) {
 tool('recommend_visualization', 'Rank visual forms for a learning goal. Set intent for a known concept, otherwise leave it on auto.', {
   goal: z.string().max(2000).trim().min(1), intent: intent.optional(),
   dimension: z.enum(['any', '2D', '3D']).optional(), topK: z.int().min(1).max(3).optional()
-}, keyword);
+}, configuredAdvisor());
 tool('list_libraries', 'List supported library IDs, purposes and dimensions.', {}, () => ({ libraries }));
 tool('get_library', 'Read library notes and curated comparisons.', { id }, args => details(args.id));
 tool('compare_libraries', 'Compare two distinct libraries. Returns curated trade-offs when available.',
