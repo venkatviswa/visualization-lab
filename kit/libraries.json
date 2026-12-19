@@ -1,5 +1,33 @@
 {
   "_about": "Single source for the lab's libraries and default comparisons. The page (LIBS, RUNTIME), the toolkit (build.mjs) and AUTHORING.md section 6 are generated from it. {{CDN}} is the package CDN base; {{THREE_HEAD}} and {{STORY3D_KIT}} are filled in by the host. \"trios\" is the bake-off skill's default contender table (docs/SKILL.lesson-visual-bakeoff.md section 2).",
+  "composition": {
+    "schemaVersion": 1,
+    "roles": {
+      "layout": {
+        "d3-sankey": { "source": "d3sankey", "for": ["d3sankey", "d3"] },
+        "d3-cloud": { "source": "wordcloud", "for": ["wordcloud", "d3"] },
+        "cytoscape-native": { "source": "cytoscape", "for": ["cytoscape"] }
+      },
+      "animation": {
+        "gsap": { "source": "story", "for": ["story", "svg", "d3", "d3sankey", "reactflow"] }
+      },
+      "supporting": {
+        "lucide": { "source": "story", "for": ["story", "story3d", "svg", "d3", "reactflow"] },
+        "chartjs": { "source": "chartjs", "for": ["story", "svg", "d3", "p5", "reactflow"] },
+        "d3": { "source": "d3", "for": ["story", "svg", "reactflow"] }
+      },
+      "style": {
+        "default": { "for": "*" }
+      }
+    },
+    "presets": {
+      "story": { "animation": "gsap", "supporting": ["lucide"] },
+      "story3d": { "supporting": ["lucide"] },
+      "d3sankey": { "layout": "d3-sankey" },
+      "wordcloud": { "layout": "d3-cloud" },
+      "cytoscape": { "layout": "cytoscape-native" }
+    }
+  },
   "libraries": [
     {
       "id": "p5",

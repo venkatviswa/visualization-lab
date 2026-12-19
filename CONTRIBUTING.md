@@ -34,6 +34,10 @@ dist/                  build output (ignored by git); publish from here
 
 Never edit `dist/`, the generated tables, or the prompt text inside the page: the next build overwrites them.
 
+### Composition changes
+
+Edit roles and presets in `kit/libraries.json`. Keep renderer asset pins in the existing library entries. The planner in `kit/composition.mjs` is shared by the CLI and the metadata build. Run `npm run build:skill` after catalog edits and include the generated skill table. Run `npm run test:lab` and add positive and negative cases to `test/unit/composition.test.mjs`. See [the composition guide](docs/v0.18.md).
+
 ## Setup
 
 ```
@@ -46,7 +50,7 @@ npm run mirror              # downloads the pinned packages into .cdn/ so tests 
 
 ```
 npm run build               # dist/vislab.html + kit + examples + docs (fast, no browser)
-npm run build:gallery       # dist/gallery/data.js + thumbnails; checks only lessons that changed (all 86 versions the first time), in parallel
+npm run build:gallery       # dist/gallery/data.js + thumbnails; checks only lessons that changed (all versions the first time), in parallel
 npm run serve               # http://localhost:8766/dist/vislab.html
 npm test                    # build, then unit + toolkit + e2e (about 10 minutes; needs dist/gallery from one build:gallery)
 npm run test:gallery        # every gallery lesson at defaults, min and max; skips lessons that passed with the same inputs

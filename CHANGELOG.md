@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 — composition planning
+
+- Added a versioned input schema, a capability catalog and a dependency-free planner. All existing library IDs remain valid.
+- The standalone skill now carries the planner and a generated compatibility table. The site build exports a JSON catalog and input schema.
+- See [the composition guide](docs/v0.18.md) for the distinction between buildable presets and proposed combinations. The existing renderer and MCP interfaces are unchanged.
+
 ## 0.17.2 — hybrid ranking and evaluation
 
 - Combine keyword and local semantic evidence with dimension filtering and deduplication. Added a 200-prompt benchmark, including abstention cases. See [setup and results](docs/v0.17.md).

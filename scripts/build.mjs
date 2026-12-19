@@ -5,6 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createPlanner, inputSchema } from '../kit/composition.mjs';
 import { libraryFiles } from './libfiles.mjs';
 import { BUILT_IN, TOOLKIT_EXAMPLES, KIT_FILES } from './skill_files.mjs';
 
@@ -17,6 +18,7 @@ const tpl = s => '`' + s.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$
 const inLiteral = s => s.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
 
 const libj = JSON.parse(read('kit/libraries.json'));
+const { catalog } = createPlanner(libj);
 const libs = libj.libraries, comps = libj.comparisons;
 let doc = read('AUTHORING.md');
 let readme = read('README.md');
@@ -41,7 +43,11 @@ fs.writeFileSync(path.join(root, 'README.md'), readme);
 // The bake-off skill's default contenders (libraries.json "trios"), in docs/SKILL.lesson-visual-bakeoff.md section 2
 const pick = p => p.alt.map(a => { if (!names[a.id]) throw new Error('libraries.json trios: unknown library ' + a.id); return '`' + a.id + '`' + (a.as ? ' (' + a.as + ')' : ''); }).join(' or ');
 const trioTable = ['| Concept | Default trio |', '| --- | --- |', ...libj.trios.map(t => `| ${cell(t.concept)} | ${cell(t.picks.map(pick).join(', '))} |`)].join('\n');
-const skillDoc = read('docs/SKILL.lesson-visual-bakeoff.md');
+const roleTable = ['| Role | Component | Compatible primary IDs |', '| --- | --- | --- |',
+  ...Object.entries(catalog.roles).flatMap(([role, parts]) => Object.entries(parts).map(([name, part]) =>
+    '| ' + role + ' | ' + name + ' | ' + (part.for === '*' ? 'All' : part.for.join(', ')) + ' |'))].join('\n');
+const skillDoc = setBlock(read('docs/SKILL.lesson-visual-bakeoff.md'), 'composition', roleTable);
+if (!skillDoc.includes('<!-- lab:composition -->')) throw new Error('Missing skill composition table');
 if (!skillDoc.includes('<!-- lab:trios -->')) throw new Error('docs/SKILL.lesson-visual-bakeoff.md is missing the <!-- lab:trios --> block');
 fs.writeFileSync(path.join(root, 'docs/SKILL.lesson-visual-bakeoff.md'), setBlock(skillDoc, 'trios', trioTable));
 
@@ -119,6 +125,9 @@ const dist = path.join(root, 'dist');
 fs.mkdirSync(path.join(dist, 'vendor'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'kit'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'vislab.html'), page);
+for (const [name, data] of [['composition-catalog', catalog], ['composition-schema', inputSchema(catalog)]]) {
+  fs.writeFileSync(path.join(dist, name + '.json'), JSON.stringify(data, null, 2) + '\n');
+}
 fs.copyFileSync(path.join(root, 'vendor/codemirror.min.js'), path.join(dist, 'vendor/codemirror.min.js'));
 for (const f of KIT_FILES) fs.copyFileSync(path.join(root, 'kit', f), path.join(dist, 'kit', f));
 // The library files themselves, beside the page in dist/lib/ (from the mirror in .cdn/): a hosted copy loads its previews from
@@ -132,7 +141,7 @@ if (haveMirror) for (const f of libFiles) {
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
 fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
-for (const f of ["README.md", "AUTHORING.md", "docs/v0.16.md", "docs/v0.17.md"]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+for (const f of ["README.md", "AUTHORING.md", "docs/v0.16.md", "docs/v0.17.md", "docs/v0.18.md"]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 // examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
 // lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
 // the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.

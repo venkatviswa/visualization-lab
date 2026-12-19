@@ -58,6 +58,21 @@ Validate: `node bakeoff/kit/check_spec.mjs bakeoff/<slug>/spec.json`. It must pr
 
 ## 2. Choose three contenders
 
+For planning, run `node bakeoff/kit/compose.mjs story` or use `--file plan.json`. The CLI calls `kit/composition.mjs`. Only results marked `preset` are eligible for this skill's single-ID build. Pass their `lib` to the builder. For `plan-only` results, explain the extra parts and choose a supported preset before building. Never claim that a supporting view was rendered just because its plan validated.
+
+<!-- lab:composition -->
+| Role | Component | Compatible primary IDs |
+| --- | --- | --- |
+| layout | d3-sankey | d3sankey, d3 |
+| layout | d3-cloud | wordcloud, d3 |
+| layout | cytoscape-native | cytoscape |
+| animation | gsap | story, svg, d3, d3sankey, reactflow |
+| supporting | lucide | story, story3d, svg, d3, reactflow |
+| supporting | chartjs | story, svg, d3, p5, reactflow |
+| supporting | d3 | story, svg, reactflow |
+| style | default | All |
+<!-- /lab -->
+
 Pick three that differ in kind, not just library. Always include at least one 2D candidate. Name the **form** each contender will take (a Gantt timeline, a swimlane, a heatmap, a step-by-step story) using the *Chart forms* table in `AUTHORING.md`, and pass it in the builder brief; the hand-over records the form beside the library so a course author can ask for "the swimlane version". The table is generated from `kit/libraries.json` ("trios") by `npm run build` in the Visualization Lab repository; edit the JSON there, not the table.
 
 <!-- lab:trios -->

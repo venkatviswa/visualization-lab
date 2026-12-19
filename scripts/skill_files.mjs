@@ -13,6 +13,6 @@ export const TOOLKIT_EXAMPLES = {
 };
 
 // Every file in kit/. A unit test fails when kit/ gains a file that is not listed here.
-export const KIT_FILES = ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'look2d.js', 'offline.js', 'textview.js', 'transport.js'];
+export const KIT_FILES = ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'compose.mjs', 'composition.mjs', 'look2d.js', 'offline.js', 'textview.js', 'transport.js'];
 
 export const SKILL_NAME = 'lesson-visual-bakeoff';
