@@ -276,6 +276,12 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 
 ---
 
+### Plan a contender
+
+Run `node kit/compose.mjs --catalog` to check the allowed roles. Use `node kit/compose.mjs --file handoffs.json` to validate a separate design plan. The primary is a registered library ID. The optional layout, animation, supporting and style fields describe additional parts. Give contenders distinct IDs even when they use the same primary. For example, `{"id":"provider","primary":"story"}` selects the existing story preset.
+
+Only pass a preset result's `lib` to the single-library builder. A plan-only result requires extra components the builder cannot load yet. Keep the plan separate from the teaching spec and renderer code. Test offline and accessibility requirements on the built page.
+
 ## 7. Build, check and verify
 
 The toolkit (published as `kit/` beside the lab, and packed into the bake-off skill's folder by `npm run build:skill`) turns a spec and a renderer into a standalone page and tests it. It needs Node 18+ and, for verify, Playwright with Chromium.
