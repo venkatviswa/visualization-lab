@@ -1,5 +1,7 @@
 # Working on the Visualization Lab
 
+For each milestone, update [ROADMAP.md](ROADMAP.md) and [BACKLOG.md](BACKLOG.md) with the implementation, tests and documentation. Keep unfinished follow-ups unchecked. Verify GitHub merge status before marking a milestone merged. Record the actual changes in [CHANGELOG.md](CHANGELOG.md).
+
 ## Layout
 
 ```

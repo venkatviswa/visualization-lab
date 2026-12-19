@@ -185,3 +185,7 @@ The [0.21 tools](v0.21.md) share the configured advisor and its cached examples.
 ## Declarative chart import
 
 The browser and `kit/chart.mjs` share `kit/declarative.mjs`. The build inlines that module and the Weekly handoffs input. The adapter validates fields, row counts, scalar values and mark type before creating a lesson. It normalizes the two input fields into category and value, serializes the rows as JSON and supplies fixed model, check and renderer functions. Only the generated encoding and normalized rows reach the Vega-Lite compiler. Each SVG renderer handles resize and teardown. Chart.js manages its own canvas size. The regular lesson loader continues to accept executable lesson code from trusted authors. See the [input contract](v0.22.md).
+
+## Optional layouts
+
+A layout may declare a pinned asset in the catalog without registering another primary renderer. The mirror and site build include these files. The resolver adds them to the selected composition only. The [provider delivery lesson](v0.23.md) uses ELK.js as the layout for React Flow. The gallery builder, gallery regression tests and skill lesson wrapper preserve the layout field. Mermaid and Cytoscape render the same scenario and timeline using their existing presets.

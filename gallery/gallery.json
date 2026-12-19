@@ -12,6 +12,7 @@
     "git-branches",
     "github-ci",
     "ea-address-change",
+    "provider-delivery",
     "ea-spaghetti-hub",
     "ea-identity-resolution",
     "ea-cdp-data-flow",
@@ -67,3 +68,4 @@
     }
   }
 }
+

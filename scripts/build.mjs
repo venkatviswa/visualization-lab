@@ -78,12 +78,13 @@ const EXAMPLES = BUILT_IN.map(dir => {
 const gallery = JSON.parse(read('gallery/gallery.json'));
 const openerSlug = gallery.opener;
 if (!gallery.order.includes(openerSlug) || gallery.refs[openerSlug]) throw new Error('gallery.json "opener" must name a gallery lesson in "order" that is not a built-in example');
-const OPENER = (() => {
-  const d = 'gallery/items/' + openerSlug + '/';
+function galleryLesson(slug) {
+  const d = 'gallery/items/' + slug + '/';
   const meta = JSON.parse(read(d + 'meta.json')), { expectAtDefaults, ...spec } = JSON.parse(read(d + 'spec.json'));
   const versions = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => meta[k]).map(k => ({ id: k.toUpperCase(), lib: meta[k].lib, composition: meta[k].composition, code: read(d + k + '.js'), form: meta[k].form || '', explanation: meta[k].explanation, caveats: meta[k].caveats || [] }));
-  return `const OPENER_SLUG = ${js(openerSlug)};\nconst OPENER = ${js({ goal: meta.goal, view: 'Auto', libChoice: 'recommend', spec, versions, chat: [] })};\n`;
-})();
+  return { goal: meta.goal, view: 'Auto', libChoice: 'recommend', spec, versions, chat: [] };
+}
+const OPENER = `const OPENER_SLUG = ${js(openerSlug)};\nconst OPENER = ${js(galleryLesson(openerSlug))};\n`;
 
 const specRules = 'Rules that matter most (from the lesson authoring guide):\n' + block('spec-rules') + '\n\nModel rules:\n' + block('model-rules') + '\n\nCheck rules:\n' + block('check-rules')
   + '\n\nLibrary ids: ' + libs.map(l => `${l.id} (${l.purpose})`).join('; ') + '.\n'
@@ -144,7 +145,7 @@ fs.copyFileSync(path.join(root, 'vendor/codemirror.min.js'), path.join(dist, 've
 for (const f of KIT_FILES) fs.copyFileSync(path.join(root, 'kit', f), path.join(dist, 'kit', f));
 // The library files themselves, beside the page in dist/lib/ (from the mirror in .cdn/): a hosted copy loads its previews from
 // here first, and "Works offline" downloads inline them from here, so neither depends on a CDN. Skipped with a warning without a mirror.
-const libFiles = libraryFiles(libs), haveMirror = libFiles.every(f => fs.existsSync(path.join(root, '.cdn', f)));
+const libFiles = libraryFiles(libs, libj.composition), haveMirror = libFiles.every(f => fs.existsSync(path.join(root, '.cdn', f)));
 // Raw control characters and U+FFFD (Plotly carries both inside string literals) are written as \u escapes, which mean the
 // same in a JS string, so the files are plain text wherever they are published.
 if (haveMirror) for (const f of libFiles) {
@@ -153,7 +154,7 @@ if (haveMirror) for (const f of libFiles) {
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
 fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
-for (const f of ["README.md", "AUTHORING.md", "docs/v0.16.md", "docs/v0.17.md", "docs/v0.18.md", "docs/v0.19.md"]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+for (const f of ["README.md", "AUTHORING.md", "ROADMAP.md", "BACKLOG.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => /^v[0-9.]+\.md$/.test(f)).map(f => "docs/" + f)]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 // examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
 // lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
 // the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.
@@ -169,6 +170,8 @@ for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.fromGallery)) {
   fs.copyFileSync(path.join(root, d + 'spec.json'), path.join(exd, name + '.spec.json'));
   for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) fs.copyFileSync(path.join(root, d + k + '.js'), path.join(exd, `${name}_${meta[k].lib}.js`));
 }
+const delivery = galleryLesson('provider-delivery');
+fs.writeFileSync(path.join(exd, 'delivery.lesson.json'), JSON.stringify({ visualizationLab: 1, lesson: delivery }, null, 2));
 // One importable, runnable example for both the browser and the packaged skill.
 for (const [name, source] of Object.entries(TOOLKIT_EXAMPLES.fromCharts)) {
   const { spec, versions } = chartLesson(JSON.parse(read(source))).lesson;

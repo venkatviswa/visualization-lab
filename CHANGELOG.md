@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0 — architecture layouts and delivery states
+
+- Added ELK.js as an optional React Flow layout. Direct and replay edges use different named ports and follow the computed route.
+- Added a [provider directory lesson](docs/v0.23.md) with Mermaid states and an inspectable Cytoscape dependency graph. The gallery and standalone skill use the same sources.
+- Added a [release tracker](ROADMAP.md) and linked [backlog](BACKLOG.md). Gallery regression tests now pass composition settings to the builder.
+
 ## 0.22.0 — Vega-Lite and inline charts
 
 - Added Vega-Lite 6.5.0 and Vega 6.4.3 to the catalog, local mirror, skill and offline exports.

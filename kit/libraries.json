@@ -4,6 +4,7 @@
     "schemaVersion": 1,
     "roles": {
       "layout": {
+        "elkjs": { "asset": "elkjs@0.12.2/lib/elk.bundled.js", "for": ["reactflow"] },
         "d3-sankey": { "requires": ["d3"], "source": "d3sankey", "for": ["d3sankey", "d3"] },
         "d3-cloud": { "requires": ["d3"], "source": "wordcloud", "for": ["wordcloud", "d3"] },
         "cytoscape-native": { "package": "cytoscape", "source": "cytoscape", "for": ["cytoscape"] }

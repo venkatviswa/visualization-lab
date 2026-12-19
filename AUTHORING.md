@@ -221,6 +221,8 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | 3D story | the same story as a camera journey between stations, when the spatial path helps | story3d | agent pipeline, lead to cash, address change, data platform |
 | flow chart | every possible route through a process, with the route taken lit up | reactflow, svg | claims lifecycle, agent pipeline, lead to cash, from the lab to the gallery |
 | swimlane | process steps in the lane of whoever acts, with hand-offs and waiting visible | svg, reactflow | claims lifecycle, one claim four desks, from the lab to the gallery |
+| state diagram | lifecycle states, events and recovery paths | mermaid | provider directory delivery |
+| dependency graph | upstream services and downstream dependencies | cytoscape | provider directory delivery |
 | architecture diagram | layered systems and their integrations, as a design review draws them | reactflow | address change, data platform |
 | loop diagram | a cycle with its gates and exits | reactflow | agent loop |
 | sequence diagram | messages between participants in time order, one numbered message lit per step | mermaid | OAuth sign-in |
@@ -401,3 +403,7 @@ Rebuilding the page copies the marked blocks into the prompts and regenerates th
 ## Declarative chart input
 
 For a single nominal category and quantitative measure, start with [the weekly handoffs example](examples/flows/weekly.chart.json). Save your data as a bounded `.chart.json` file. Run `node kit/chart.mjs input.chart.json > comparison.lesson.json` to generate three versions. Zero exit status indicates successful conversion. Build with `kit/build.mjs --lesson` using A for Chart.js, B for Vega-Lite or C for D3. See the [chart contract](docs/v0.22.md) for limits, verification and offline exports.
+
+## Routing a diagram with ELK.js
+
+For an architecture diagram use a composition with `primary: "reactflow"` and `layout: "elkjs"`. Assign stable identifiers to each port and use those identifiers on both ELK edges and React Flow handles. Draw the edge sections and bends returned by ELK. Use one coordinate system for nodes, ports and paths. Discard stale asynchronous layout results after teardown. See [provider delivery](docs/v0.23.md) for the comparison and offline commands.

@@ -1,0 +1,46 @@
+{
+  "title": "A saved address is not yet a published address",
+  "objective": "Follow a provider address update from Salesforce through MuleSoft. Which system holds the change when the directory cannot accept it, and what changes after recovery?",
+  "view": "2D",
+  "recommended": {
+    "library": "reactflow",
+    "why": "Trace the address through named ports. ELK routes direct delivery and replay to separate inputs on the directory. The highlighted path shows what happened to this update."
+  },
+  "alternative": {
+    "library": "mermaid",
+    "why": "Follow the lifecycle of one update. The queued state distinguishes a durable handoff from confirmation that the new address is visible."
+  },
+  "params": [
+    {
+      "id": "scenario",
+      "label": "Directory",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "value": 1,
+      "labels": [
+        "Available",
+        "Offline",
+        "Recovered"
+      ]
+    }
+  ],
+  "ui": {
+    "choiceButtons": true,
+    "stepChips": true
+  },
+  "assumptions": [
+    "Illustrative integration with one address update.",
+    "A durable queue stores a failed delivery. One successful replay removes the item."
+  ],
+  "units": [
+    "updates"
+  ],
+  "learnerPrompts": {
+    "predict": "When the directory is offline, which system holds the unpublished update?",
+    "explain": "Why does a successful Salesforce save leave the directory out of date during an outage?"
+  },
+  "modelCode": "function model(p, seconds = 9) {\n  const phase = seconds < 3 ? 0 : seconds < 6 ? 1 : 2;\n  const down = p.scenario === 1, buffered = p.scenario !== 0;\n  const nodes = [\n    { id: 'crm', label: 'Salesforce', note: 'Address saved' },\n    { id: 'api', label: 'MuleSoft', note: buffered ? 'Buffered' : 'Sent directly' },\n    { id: 'queue', label: 'Retry queue', note: down ? '1 waiting' : buffered ? 'Drained' : 'Idle' },\n    { id: 'directory', label: 'Directory', note: down ? 'Offline' : 'Published' }\n  ];\n  const links = [\n    ['save','crm','api','change','receive',true],\n    ['send','api','directory','direct','write',!buffered],\n    ['hold','api','queue','defer','store',buffered],\n    ['retry','queue','directory','replay','retry',buffered && !down]\n  ].map(([id,source,target,output,input,active]) => ({ id,source,target,output,input,active }));\n  const states = ['Saved','Queued','Published'];\n  const current = phase === 0 ? 'Saved' : phase === 1 && !buffered ? 'Saved' :\n    (down || phase === 1) ? 'Queued' : 'Published';\n  if (phase === 0) {\n    nodes[1].note = 'Receiving';\n    nodes[2].note = 'Idle';\n    nodes[3].note = 'Unchanged';\n    for (const link of links) link.active = link.id === 'save';\n  } else if (phase === 1) {\n    nodes[2].note = buffered ? '1 waiting' : 'Idle';\n    nodes[3].note = buffered ? 'Offline' : 'Writing';\n    links.find(e => e.id === 'retry').active = false;\n  }\n  const transitions = [\n    ['Saved','Published','Accepted'], ['Saved','Queued','Unavailable'], ['Queued','Published','Replay accepted']\n  ];\n  const summary = phase === 0 ? 'Salesforce saved the change. The directory still has the previous address.' :\n    phase === 1 ? (buffered ? 'The directory is unavailable. The update is queued.' : 'MuleSoft submitted a direct write. Awaiting confirmation.') : [\n    'Direct delivery. The directory accepted the address. Nothing is waiting.',\n    'Directory offline. Salesforce saved the address, but one update is waiting in the retry queue.',\n    'Directory recovered. Replay published the queued address and cleared the queue.'\n  ][p.scenario];\n  return { nodes, links, states, transitions, current, summary, phase,\n    waiting: Number(current === 'Queued'), published: Number(current === 'Published'), inFlight: Number(current === 'Saved') };\n}\n",
+  "checkCode": "function check(p) {\n  const m = model(p);\n  const route = m.links.filter(e => e.active).map(e => e.id).join('/');\n  const pass = [0,3,6].every(t => {\n    const step = model(p,t);\n    return step.waiting + step.published + step.inFlight === 1;\n  }) && m.waiting + m.published === 1 && m.waiting === Number(p.scenario === 1)\n    && route === ['save/send','save/hold','save/hold/retry'][p.scenario]\n    && m.current === (m.waiting ? 'Queued' : 'Published');\n  return { pass, detail: m.published + ' published + ' + m.waiting + ' waiting = 1 saved update' };\n}\n",
+  "expectAtDefaults": "m.waiting === 1 && m.published === 0"
+}

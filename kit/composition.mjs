@@ -146,6 +146,7 @@ export function createResolver(source) {
       if (!part) fail('dependency', 'unknown component ' + name);
       active.add(name);
       for (const dep of part.requires || []) visit(dep);
+      if (part.asset) add(part.asset);
       if (part.source) {
         const pkg = part.package || name;
         const matched = scripts.get(part.source).filter(p => p.startsWith(pkg + '@'));

@@ -58,10 +58,10 @@ export async function propose(advise, { goal, audience, constraints = {}, intent
   const response = await advise({ goal: objective, intent, dimension: constraints.dimension ?? 'any' });
   const focus = response.intent;
   const pool = [];
-  function add(primary, form, strategy, supporting) {
+  function add(primary, form, strategy, supporting, layout) {
     if (constraints.allowedLibraries && !constraints.allowedLibraries.includes(primary)) return;
     const dimension = constraints.dimension ?? (catalog.libraries.find(l => l.id === primary).dim === '3D' ? '3D' : '2D');
-    const c = { primary, id: supporting ? primary + '-' + supporting : primary, form, strategy,
+    const c = { primary, id: [primary,layout,supporting].filter(Boolean).join('-'), layout, form, strategy,
       constraints: { dimension, offline: constraints.offline, accessible: constraints.accessible },
       ...(supporting ? { supporting: [supporting] } : {}) };
     const result = resolve(c);
@@ -76,6 +76,8 @@ export async function propose(advise, { goal, audience, constraints = {}, intent
   const picks = focus ? keyword({ goal: objective, intent: focus, dimension: constraints.dimension }).recommendations : [];
   for (const pick of picks) add(pick.id, pick.form, pick.why);
   if (picks.length && constraints.dimension !== '3D') {
+    if (focus === 'architecture') add('reactflow', 'architecture diagram',
+      'Use ELK to route each integration through a named input or output port. Trace the normal path and the retry path.', undefined, 'elkjs');
     const paired = diagrams.has(focus) ? diagramsPaired : measuresPaired;
     const order = diagrams.has(focus) ? [0, 1, 2] : [2, 0, 1];
     for (const i of order) {
@@ -91,7 +93,7 @@ export async function propose(advise, { goal, audience, constraints = {}, intent
     return { ...common, recommendations: list.slice(0,3), alternatives: list.slice(3),
       question: list.length ? null : response.question || 'Can you broaden the allowed primary libraries?' };
   }
-  const selected = { quick: pool.slice(0,1), solo: presets, composite: composites,
+  const selected = { quick: pool.slice(0,1), solo: presets, composite: composites.slice(0,3),
     hybrid: [presets[0], composites[0], presets[1]].filter(Boolean) }[mode];
   const enough = mode === 'quick' ? selected.length === 1 : selected.some(c => c.composition.constraints.dimension === '2D') &&
     (mode === 'hybrid' ? presets.length && composites.length : selected.length === 3);

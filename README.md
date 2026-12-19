@@ -2,6 +2,10 @@
 
 A browser workbench for building interactive visuals with JavaScript, and comparing how different libraries explain the same idea.
 
+[Roadmap and release status](ROADMAP.md) · [Task backlog](BACKLOG.md) · [Changelog](CHANGELOG.md)
+
+**Explore a directory outage in 0.23.** In **Get inspired**, search for “saved address”. Follow one provider update through Salesforce, MuleSoft and a retry queue. Compare ELK routing in React Flow with a Mermaid state diagram and a Cytoscape dependency graph. The [walkthrough](docs/v0.23.md) includes the offline build.
+
 **Try a declarative chart in 0.22.** Choose **Load an example → Weekly handoffs** to compare Chart.js, Vega-Lite and D3 on the same six weeks of data. Import a small `.chart.json` file to try your own values. The [walkthrough](docs/v0.22.md) shows the accepted JSON and how to export offline.
 
 **Plan a visualization in 0.21.** Describe a goal such as “Show service boundaries between Salesforce and a claims platform.” Ask for a Hybrid bake-off to compare a baseline and a composite. The [planning guide](docs/v0.21.md) includes all 16 intents, example tool calls and benchmark results.
@@ -52,7 +56,7 @@ Here is how the lab tells it.
 
 **Generate it in two or three forms.** For architecture stories the default trio is **Story** (a 2D animated explainer with people, systems, documents and a narration line), **3D story** (the same stages laid out as a journey through a scene, with camera moves) and **React Flow** (a clickable diagram with a details strip). They share the spec, so what differs is the form, not three interpretations. In practice the 2D story carries an executive briefing, the diagram suits architects who want to click on a node, and 3D earns its place in a workshop room where the camera move holds attention; the comparison banner says what each pair teaches, and the rubric under it lets you score them before you choose.
 
-**Match the look to the deck.** Studio is white for corporate templates; Night sky and Blueprint for dark decks and architecture topics; Slate, Graphite, Forest and Paper for the rest. The enterprise architecture lessons also have a **System names** switch: generic names (API gateway, master data, integration layer) for any audience, Salesforce product names for a Salesforce one. Only the labels change, so one lesson serves both rooms.
+**Match the look to the deck.** Studio is white for corporate templates; Night sky and Blueprint for dark decks and architecture topics; Slate, Graphite, Forest and Paper for the rest. Several enterprise architecture lessons also have a **System names** switch: generic names (API gateway, master data, integration layer) for any audience, Salesforce product names for a Salesforce one. Only the labels change, so one lesson serves both rooms.
 
 **Present it live.** Full screen on the version you chose. Space plays and pauses, ← and → step from stage to stage, so you narrate at your own pace and stop on the hop that matters. When the question comes ("what if the match rule were looser?"), move the slider: the whole story re-plays with the new outcome, and the check line under the visual says in one sentence what the model confirms. That sentence is your answer, and it was computed, not drawn.
 
@@ -86,14 +90,14 @@ Start from: *Agentic delivery pipeline* for the method overview, *Watch an agent
 
 ## Get inspired
 
-Switch to **Get inspired** (top right) to browse 38 finished lessons:
+Switch to **Get inspired** (top right) to browse 39 finished lessons:
 
 | Subject | Lessons | Chart forms |
 | --- | --- | --- |
 | Using the lab | From the lab to the gallery: import or publish? (where a lesson lives after you build it, and who can see it) | swimlane, Gantt timeline, flow chart |
 | Vocabulary | Key terms of agentic AI · Data governance terms and how they connect · Data privacy terms in plain English | word cloud, ranked bar chart, 3D word helix, network diagram, card grid, flashcards |
 | Enterprise process | Health claim lifecycle · One claim, four desks (a claim across the desks, swimlane and Gantt) · Agentic delivery pipeline · Lead to cash · Branches: a safe place to try ideas (Git) · One push, one workflow, one deploy (GitHub Actions) | flow chart, swimlane, Gantt timeline, waterfall, step-by-step story, 3D story, commit graph |
-| Enterprise architecture | One address change, eight systems · From spaghetti to hub: why an integration layer · Who is Maria? Identity resolution · One member, five sources, one profile (data moving through a customer data platform) · Where the records go (a month of records as a Sankey) · Where does PHI travel? · The data model comes alive (an entity diagram a process walks through) · Which option? Scoring architecture choices (radar, parallel coordinates, bullet graphs) | step-by-step story, 3D story, architecture diagram, ring network, chord diagram, line chart, node-link graph, Sankey, highlight table, ER diagram, org chart, radar, parallel coordinates, bullet graph |
+| Enterprise architecture | One address change, eight systems · A saved address is not yet a published address · From spaghetti to hub: why an integration layer · Who is Maria? Identity resolution · One member, five sources, one profile (data moving through a customer data platform) · Where the records go (a month of records as a Sankey) · Where does PHI travel? · The data model comes alive (an entity diagram a process walks through) · Which option? Scoring architecture choices (radar, parallel coordinates, bullet graphs) | step-by-step story, 3D story, architecture diagram, ring network, chord diagram, line chart, node-link graph, Sankey, highlight table, ER diagram, org chart, radar, parallel coordinates, bullet graph |
 | Data stories | Which region is hiring fastest? · Simpson’s paradox in win rates · Before and after: did the new way of working work? (slope, dot plot with ranges, cohorts) · Why a support backlog explodes | line chart, annotated bar chart, grouped bar chart, slope chart, dot plot with ranges, cohort chart, queue simulation |
 | ML and LLM | How a model learns: nudging two dials · Attention: what does "it" refer to? · The context window is the model's desk · Watch an agent resolve a billing dispute · Is the agent healthy? (latency drift on a control chart, violins and ridges) · Choosing a fraud threshold · How an LLM picks the next word · How RAG finds the right policy passages | scatter with fit line, line chart, arc diagram, heatmap, stacked blocks, stacked bar chart, waterfall, loop diagram, control chart, distribution plot, strip plot, probability bars, 3D scatter, scatter map |
 | Physics | Launch angle and projectile range · Rocket liftoff and escape · Pendulum and resonance · Orbits and escape (Newton's cannon) · Collisions: momentum balances, energy leaks | 2D simulation, 3D simulation, line chart |
@@ -103,7 +107,7 @@ Each card shows the prompt, the library and **chart form** of each version (a Ga
 
 - **Open in lab** loads the full lesson (spec, model, controls and every version) so you can explore it, edit the code, refine it or add a version with another library.
 - **Use this prompt** starts a fresh lesson from the same prompt, so you can draft your own spec and pick your own view and library.
-- **Enterprise architecture lessons** are told as stories (a character, a conflict, and the architecture decision that resolves it). Each has a **System names** switch: Generic for any audience, or Salesforce product names for Salesforce architects and clients. Only the labels change.
+- **Enterprise architecture lessons** are told as stories (a character, a conflict, and the architecture decision that resolves it). Several have a **System names** switch: Generic for any audience, or Salesforce product names for Salesforce architects and clients. Only the labels change.
 - **Filter** by subject or library. **Surprise me** picks a random lesson.
 
 If your current lesson contains your own work (anything you drafted, generated or edited), both buttons ask you to click again before replacing it.
@@ -328,7 +332,7 @@ All libraries load at fixed versions: from `lib/` beside the page on a hosted co
 - **The editor loads the first time you open Edit code.** If it can't load, you get a plain text box that still supports Run, Undo and line jumps.
 
 **Previews and delivery**
-- **The gallery loads separately.** The lab page is small; the 38 lessons and their thumbnails load the first time you open Get inspired, so that tab takes a moment on first use.
+- **The gallery loads separately.** The lab page is small; the 39 lessons and their thumbnails load the first time you open Get inspired, so that tab takes a moment on first use.
 - **Libraries come from a library server.** On a hosted copy (GitHub Pages) the previews load them from the `lib/` folder beside the page; inside Claude, from jsDelivr. Either way they move on to the next server (jsDelivr, then unpkg) for the rest of the session if one can't be reached, and the console says so. If none can be reached, each version says *Couldn't load p5.js* (or whichever library) in plain words with a **Retry** button; nothing is wrong with the lesson, so Fix errors is not offered. Downloaded pages load from jsDelivr unless **Works offline** was ticked.
 - **3D needs WebGL.** On machines without a capable graphics card (some virtual desktops), 3D versions can be slow or blank. Keep a 2D version as a fallback.
 - **"Reduce motion" changes playback.** With the operating system's reduce-motion setting on, animations open at their final state instead of playing. Press Play to watch them.

@@ -50,14 +50,19 @@ test('stdio negotiation, discovery, all nine tools and recovery from invalid cal
       assert.deepEqual(check.scripts, candidate.scripts);
     }
   }
-  const invalid = await call('validate_composition', { composition: { primary: 'svg', layout: 'elk' } });
-  assert.deepEqual(invalid.missing, ['elk']);
+  const invalid = await call('validate_composition', { composition: { primary: 'svg', layout: 'not-installed' } });
+  assert.deepEqual(invalid.missing, ['not-installed']);
   assert.ok(invalid.fixes.length && !invalid.valid);
   assert.equal((await call('validate_composition', { composition: { primary: 'p5', layout: 'd3-cloud' } })).valid, false);
   await call('validate_composition', { composition: { primary: 'svg', url: 'external' } }, true);
   const spec = { objective: 'Explain service boundaries', controls: ['service'] };
   const plan = await call('plan_bakeoff', { spec, mode: 'hybrid', constraints: { offline: true } });
   assert.deepEqual(plan.contenders.map(c => c.buildMode), ['preset','composite','preset']);
+  assert.equal(plan.contenders[1].composition.layout, 'elkjs');
+  assert.ok(plan.contenders[1].extraScripts.some(s => s.startsWith('elkjs@')));
+  const refs = await call('get_composition_examples', { components: ['reactflow','elkjs'] });
+  assert.equal(refs.examples[0].slug, 'provider-delivery');
+  assert.equal((await call('validate_composition', { composition: { primary: 'svg', layout: 'elkjs' } })).valid, false);
   assert.equal(plan.judging.rubric.length, 8);
   assert.ok(plan.checks.includes('network disabled'));
   assert.deepEqual((await call('plan_bakeoff', { spec, constraints: { dimension: '3D' } })).contenders, []);

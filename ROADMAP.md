@@ -1,0 +1,145 @@
+# Visualization Lab roadmap · 0.16–0.30
+
+**Updated December 19, 2026 · Working version 0.23 · Next planned milestone 0.24**
+
+The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
+
+## Release tracker
+
+**Merged** means the PR landed on main. **Implemented** means the feature is in the working branch and still awaits merge. **In progress** means work has started. **Planned** means work remains. Deployment is tracked separately in [GitHub Actions](https://github.com/venkatviswa/visualization-lab/actions).
+
+| Version | Status | Delivery | Evidence |
+| --- | --- | --- | --- |
+| 0.16 | Merged | Offline recommender | [Guide](docs/v0.16.md) · [#4](https://github.com/venkatviswa/visualization-lab/pull/4) |
+| 0.17 | Implemented | Local MCP, optional Ollama and hybrid retrieval through 0.17.2 | [Guide](docs/v0.17.md) · [#5](https://github.com/venkatviswa/visualization-lab/pull/5) |
+| 0.18 | Implemented | Composition schema and capability catalog | [Guide](docs/v0.18.md) · [#7](https://github.com/venkatviswa/visualization-lab/pull/7) |
+| 0.19 | Implemented | Dependency resolution and rendering | [Guide](docs/v0.19.md) · [#8](https://github.com/venkatviswa/visualization-lab/pull/8) |
+| 0.20 | Implemented | Composite bake-off and shared scoring | [Guide](docs/v0.20.md) · [#9](https://github.com/venkatviswa/visualization-lab/pull/9) |
+| 0.21 | Implemented | Read-only MCP planning and intent expansion | [Guide](docs/v0.21.md) · [#10](https://github.com/venkatviswa/visualization-lab/pull/10) |
+| 0.22 | Implemented | Vega-Lite and declarative specifications | [Guide](docs/v0.22.md) · [#11](https://github.com/venkatviswa/visualization-lab/pull/11) |
+| 0.23 | Implemented | ELK.js layouts and diagram coverage | [Guide](docs/v0.23.md) · [Tests](test/e2e/delivery.test.mjs) |
+| 0.24 | Planned | Apache ECharts and analytical exploration | Open |
+| 0.25 | Planned | Offline geography | Open |
+| 0.26 | Planned | Equations and illustrated teaching | Open |
+| 0.27 | Planned | Gallery coverage and skill examples | Open |
+| 0.28 | Planned | Verification and comparative evaluation | Open |
+| 0.29 | Planned | Installable local MCP package | Open |
+| 0.30 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
+
+**Current coverage** includes 14 primary renderers, 16 recommendation intents, nine MCP tools and 39 gallery lessons with 93 implementations. ELK.js is an optional layout engine for React Flow. Mermaid and Cytoscape now each have a second gallery example.
+
+**Open verification** includes independent judging with real reviewers, live embedding comparisons, full gallery CI and release checks. The [Studio proposal](BACKLOG.md#visualization-studio) is tracked separately until it has a milestone.
+
+## Acceptance criteria
+
+| Milestone | Completion check |
+| --- | --- |
+| 0.18 | A legacy library ID and its equivalent preset resolve to the same plan. Invalid roles, unknown IDs and incompatible dimensions give actionable errors. |
+| 0.19 | The CLI, preview, offline export and packaged skill resolve the same ordered assets. Two contenders can use the same primary renderer without overwriting files. |
+| 0.20 | Run the four modes below. The lab and skill use the same rubric. A simple eligible design can win against a composite. |
+| 0.21 | Four planning tools pass discovery and invocation tests alongside the existing five. All 16 intents work through CLI and MCP. The skill still works without a server. |
+| 0.22 | Compare a common dataset in Chart.js, Vega-Lite and D3. Validate a bounded inline-data specification and reject external sources before rendering. |
+| 0.23 | A React Flow architecture lesson routes edges through explicit ports. Demonstrate a Mermaid state diagram and a Cytoscape dependency graph with the existing renderers. |
+| 0.24 | Compare a hierarchical drill-down with D3 and a linked analytical view with Vega-Lite. Verify selections, totals and reset behavior. |
+| 0.25 | Compare a bundled boundary map with a ranked table using identical regional rates. Add Leaflet only if pan, zoom or selectable layers improve the task over the existing stack. |
+| 0.26 | Render an equation with KaTeX and keep values synchronized with controls. Test Rough.js as an optional style against plain SVG. Ship the style only if legibility holds. |
+| 0.27 | Demonstrate the eight missing forms below, give each underrepresented option a second example and include worked composite examples in the standalone archive. |
+| 0.28 | Run the legacy gallery, offline archive, browser accessibility checks, generation checks and expanded retrieval benchmark. Publish measured trade-offs and list unavailable runs. |
+| 0.29 | Test a packed tarball in a clean directory without a checkout. Verify stdio, all tools, bundled catalog and gallery metadata, optional model fallback and documented client configurations before npm publication. |
+| 0.30 | A remote client obtains a validated plan over Streamable HTTP. A local host builds, verifies and scores the lesson and returns a course-ready artifact. Confirm parity with local planning and document access controls and costs. |
+
+Packaging is scheduled for 0.29 after the schema and tool contracts settle. Local checkout installation remains usable throughout. A release candidate can be packed and tested earlier.
+
+## How compositions work
+
+One contender represents a teaching approach. Give it a stable ID, a named form, an interaction strategy, one primary renderer and optional compatible parts. This plan is valid in 0.23.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "handoffs",
+  "form": "architecture diagram",
+  "strategy": "Select a system to highlight its upstream and downstream handoffs",
+  "primary": "reactflow",
+  "layout": "elkjs",
+  "animation": "gsap",
+  "supporting": ["lucide"],
+  "style": "default",
+  "constraints": { "dimension": "2D", "offline": true, "accessible": true }
+}
+```
+
+- **Catalog.** Separate primary renderers, layout engines, animation, supporting views or notation, and styling. Keep one source for approved IDs, asset versions, dependencies, conflicts, dimensions, required browser features, redistribution terms, fallback and examples. Generate skill tables and browser metadata from it. Do not enumerate every possible combination.
+- **Resolver.** Expand presets, deduplicate shared dependencies and order scripts, modules, CSS, fonts, icons and workers. Reject cycles, version conflicts, duplicate ownership of a drawing surface and unavailable offline assets. Give every view one shared model, clock, selection state and reset path.
+- **Compatibility.** Preserve single-ID builds, existing lesson imports, the 90 original implementations and the masterclass handoff. Key filenames, scorecards, winner and runner-up by contender ID. Retain the legacy library field for old readers. Round-trip both formats in tests.
+- **Entry criteria for new dependencies.** Show a learner task the existing options handle poorly. Check license, attribution, pinned mirror, offline packaging, payload, startup cost, accessible text, keyboard interaction and mobile layout. Include authoring notes, a worked example, toolkit tests and a gallery regression run. Keep major-version upgrades separate.
+
+## Bake-off modes and judging
+
+| Mode | Comparison |
+| --- | --- |
+| Quick | One verified visual, no competition or judge. Works without parallel agents. |
+| Solo | Three registered presets under the existing contract. Useful for controlled renderer comparisons. |
+| Composite | Three distinct approaches using compatible parts. Explain the teaching purpose of each additional part. |
+| Hybrid | At least one simple baseline and one composite. Make this the default only after the 0.28 review. |
+
+Keep Solo as the compatibility default until then. Hybrid bake-off and hybrid semantic retrieval are separate settings. For a competition use one objective, dataset, assumptions, controls, learner prompts and correctness check. Include at least one 2D option. Record rejected candidates and reasons. With fewer than two eligible results, report no contest.
+
+**Eligibility before scoring.** Verify model fidelity, controls at extremes, synchronized animation, phone and desktop screenshots, keyboard use, text equivalents, reduced motion, runtime errors and requested offline behavior. Record size and timing. Show an independent judge the evidence and summaries without builder identities or code.
+
+**0.20 rubric.** Score each dimension from 1 to 5. Keep the browser rubric, skill instructions and scorecard tests synchronized. Version the rubric so historical scores remain interpretable.
+
+| Criterion | Weight |
+| --- | ---: |
+| Teaches the objective | 30% |
+| Faithful to the model | 20% |
+| Clarity | 15% |
+| Interaction value | 10% |
+| Accessibility | 10% |
+| Visual quality | 5% |
+| Performance | 5% |
+| Simplicity | 5% |
+
+Break ties in favor of the simpler approach, then 2D. Polish once and reverify. Hand over the HTML, lesson JSON, resolved composition, verification evidence, scorecard, rationale and course embed. Keep the standalone skill usable without MCP.
+
+## Planning and retrieval
+
+Version 0.21 retains the original five tools and adds four read-only tools.
+
+| Tool | Input and output |
+| --- | --- |
+| `recommend_composition` | Goal, audience and constraints → ranked supported compositions with rationale and alternatives |
+| `validate_composition` | Proposed composition → resolved assets, incompatibilities, missing capabilities and fixes |
+| `plan_bakeoff` | Teaching spec, mode and constraints → distinct contender briefs, common checks and judging criteria |
+| `get_composition_examples` | Form or component IDs → verified gallery examples and source references |
+
+The assistant or standalone skill coordinates builders and the judge. Keep arbitrary code execution, filesystem writes and publication outside the planning tools. For 0.30, use bounded validated data and an isolated local build. Do not forward prompts to a private Ollama endpoint from a remote service.
+
+Keep the eight existing intents (process, protocol, physics, math, algorithm, trend, volume and terms). The following eight also have explicit overrides, keyword rules, semantic descriptions and labeled evaluation prompts. Prefer an available fallback while an optional integration is pending.
+
+| New intent | Existing starting point | Later candidate |
+| --- | --- | --- |
+| Hierarchy | D3 or Plotly | ECharts |
+| Geospatial | D3 with bundled boundaries | Leaflet |
+| Statistical analysis | Plotly, D3 or Vega-Lite | More distribution comparisons |
+| Architecture | React Flow with ELK.js or Story | More port-routing examples |
+| Temporal planning | Chart.js Gantt | vis-timeline if interactive scheduling warrants it |
+| Decision logic | React Flow or SVG | DMN if formal rules are needed |
+| State transitions | Mermaid or SVG | Animated step highlighting |
+| Multivariate exploration | Plotly, D3 or Vega-Lite | ECharts |
+
+Preserve the original 200-prompt benchmark and add a separately reported extension for the new intents, competing interpretations, incompatible requests and abstention. Compare keyword, semantic and hybrid runs on identical inputs. Record model identity, thresholds, top-1, recall@3, MRR, abstention, latency and memory. Never score fallback as semantic success. Evaluate teaching quality separately from retrieval accuracy.
+
+## Gallery work and deferred decisions
+
+Use the following cross-library trials to test whether learners can explain a result.
+
+| Lesson and shared question | Three approaches |
+| --- | --- |
+| Provider migration • Where did the missing records go? | React Flow with ELK and icons, animated D3 Sankey, Story with Chart.js counters. Reconcile the same synthetic source and target totals. |
+| Gradient descent • Why does the next step overshoot? | Plotly with KaTeX, p5 with KaTeX, D3 with GSAP. Share the loss function and learning rate. |
+| Retrieval • Why did this passage rank first? | Three.js with KaTeX, React Flow with ELK, Story with D3. Use identical vectors and scores. |
+
+Close the eight form gaps with a treemap and icicle of an agent trace, Voronoi regions for nearest neighbors, a Venn diagram for identity overlap, cumulative flow for a ticket queue, a fishbone for an incident, a journey map for an address change and a choropleth of provider coverage. Give Word Cloud a ranked-bar comparison and D3 Sankey a second flow lesson. Preserve the vocabulary priorities and physics pause in the backlog.
+
+**Evaluate only when a lesson requires it.** Consider bpmn-js and dmn-js for formal process and decision interchange after reviewing watermark obligations. Consider Observable Plot for statistical authoring, MapLibre and deck.gl for advanced maps, vis-timeline for scheduling, Sigma.js for large graphs, Excalidraw for editable whiteboards, Matter.js for collision physics, JSXGraph for interactive geometry and VexFlow for notation. Defer CAD and other specialized renderers until there is a concrete lesson and an export strategy.
