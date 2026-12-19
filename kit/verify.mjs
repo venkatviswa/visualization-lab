@@ -29,7 +29,7 @@ for (const page of pages) {
   const consoleErrors = [];
   p.on('pageerror', e => consoleErrors.push(e.message));
   const url = page.startsWith('http') ? page : 'file://' + path.resolve(page);
-  await p.goto(url); await p.waitForTimeout(3500);
+  const started = performance.now(); await p.goto(url); const loadMs = Math.round(performance.now() - started); await p.waitForTimeout(3500);
   const st = await p.evaluate(() => ({ ready: !!window.__ready, check: window.__check || null, timeline: document.getElementById('transport').offsetHeight > 0,
     canSeek: !!(window.lab && typeof window.lab.seek === 'function'), status: window.__status || '', course: document.body.classList.contains('course'),
     params: (typeof SPEC !== 'undefined' && SPEC.params || []).map(q => ({ id: q.id, min: q.min, max: q.max, value: q.value })) }));
@@ -46,9 +46,9 @@ for (const page of pages) {
     for (let i = 0; i < d.length; i += 4) seen.add((d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | (d[i + 2] >> 4));
     return seen.size < 4;
   }, png.toString('base64'));
-  // Extreme states: each control at its minimum and maximum (up to 4; __setParams clicks the first or last choice button), at the end of the timeline, so the judge sees what a control does
+  // Extreme states: each control at its minimum and maximum (__setParams clicks the first or last choice button), at the end of the timeline, so the judge sees what a control does
   const extremes = [];
-  if (st.ready && typeof st.params === 'object') for (const q of st.params.slice(0, 4)) {
+  if (st.ready && typeof st.params === 'object') for (const q of st.params) {
     for (const [v, tag] of [[q.min, 'min'], [q.max, 'max']]) {
       await p.evaluate(([id, v]) => { window.__setParams && window.__setParams({ [id]: v }); window.__seekFrac && window.__seekFrac(1); }, [q.id, v]); await p.waitForTimeout(600);
       const file = path.join(dir, 'x-' + q.id + '-' + tag + '.png'); await shot(p, { path: file }); shots.push(file);
@@ -84,9 +84,9 @@ for (const page of pages) {
   const errors = errorsAfter.concat(consoleErrors).filter(e => !/ResizeObserver loop/.test(String(e)));
   // null for course pages (not embed-tested), else true when either embed scrolls; `embeds` says which
   const embedClipped = st.course || !Object.keys(clipped).length ? null : Object.values(clipped).some(Boolean);
-  const pass = st.ready && !deadBar && !errors.length && (!st.check || st.check.pass) && !blank && !overflow && !embedClipped;
+  const pass = extremes.every(e => e.check !== false) && st.ready && !deadBar && !errors.length && (!st.check || st.check.pass) && !blank && !overflow && !embedClipped;
   if (!pass) failed++;
-  console.log(JSON.stringify({ page: name, pass, ready: st.ready, errors, check: st.check, timeline: st.timeline, deadBar, blank, overflow, embedClipped, embeds: clipped, status: st.status, extremes, kb: bytes && Math.round(bytes / 1024), shots }));
+  console.log(JSON.stringify({ page: name, loadMs, pass, ready: st.ready, errors, check: st.check, timeline: st.timeline, deadBar, blank, overflow, embedClipped, embeds: clipped, status: st.status, extremes, kb: bytes && Math.round(bytes / 1024), shots }));
 }
 await browser.close();
 process.exitCode = failed ? 1 : 0;

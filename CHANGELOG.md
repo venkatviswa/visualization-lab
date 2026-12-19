@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 — compare presets and composites
+
+- Added four bake-off modes, eligibility checks, independent judge packets and contender-based scorecards.
+- Shared eight weighted criteria across the Lab and packaged skill. Older lessons keep their historical scores.
+- Added the [Hybrid example and walkthrough](docs/v0.20.md). Verification now records load timing and checks all control extremes.
+
 ## 0.19.0 — render a composition
 
 - The CLI, gallery, live preview, course download and standalone skill resolve approved components against the same library pins. Browser lesson export retains the plan.

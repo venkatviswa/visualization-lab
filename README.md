@@ -2,6 +2,8 @@
 
 A browser workbench for building interactive visuals with JavaScript, and comparing how different libraries explain the same idea.
 
+**Compare designs in 0.20.** Import `dist/examples/flows-hybrid.lesson.json` after `npm run build:skill`. Compare a Sankey diagram, stacked bars and synchronized SVG + Chart.js on one dataset. The [bake-off walkthrough](docs/v0.20.md) covers Quick, Solo, Composite and Hybrid, evidence checks and independent judging.
+
 **Build a composite visualization.** Run `npm run build:skill` and import `dist/examples/flows-paired.lesson.json` into the lab. Follow 1,000 conversations through an SVG summary and interactive Chart.js bars. Both views share playback and controls. Download the result as HTML or a course page, with an offline option. The [0.19 guide](docs/v0.19.md) includes the CLI commands and a worked example.
 
 **Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. The five read-only tools recommend visualizations, list and compare libraries, retrieve notes and search the gallery. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md).
@@ -177,7 +179,7 @@ When the suggested library starts one of these pairs, the comparison is set auto
 
 **Comparison banner:** appears when you have two or more versions. It lists their libraries and what each comparison teaches. **Ask which teaches better** sends the question to the chat.
 
-**Score the versions** opens a rubric under the banner, the same one the bake-off skill's judge uses: Teaches the objective (30%), Faithful to the model (20%), Clear at a glance (15%), Interaction value (15%), Visual quality (10%) and Robustness (10%). Give each version 1 to 5 per criterion; the weighted score (out of 100) and the winner update as you go. **Ask Claude for a first pass** fills every cell from the code, errors, console and check results (Claude cannot see the pixels, so treat it as a starting point and adjust). Scores belong to the code they were given to: regenerating, refining, editing or undoing a version clears that version's column. They are saved with the lesson, included in Export lesson, and restored by Import lesson.
+**Score the versions** uses the same rubric as the skill. Teaching earns 30%, model fidelity 20%, clarity 15%, interaction and accessibility 10% each, and visual quality, performance and simplicity 5% each. Scores in the editor are provisional. The skill checks eligibility before ranking. Historical scorecards retain their six criteria until cleared. **Ask Claude for a first pass** fills every cell from the code, errors, console and check results (Claude cannot see the pixels, so treat it as a starting point and adjust). Scores belong to the code they were given to: regenerating, refining, editing or undoing a version clears that version's column. They are saved with the lesson, included in Export lesson, and restored by Import lesson.
 
 ---
 

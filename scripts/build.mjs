@@ -113,6 +113,9 @@ fill('/*@TRANSPORT@*/\n', '// kit/transport.js (inlined by scripts/build.mjs)\n'
 fill('/*@LIBS_STORY3D_AND_RUNTIME@*/\n', STORY3D);
 // Keep the browser on the same planner and dependency rules as the standalone kit.
 const registry = { composition: libj.composition, libraries: libs.map(({ id, name, dim, head }) => ({ id, name, dim, head })) };
+fill('/*@SCORING@*/\n', 'const scoring = (() => {\n' +
+  inlineJs('kit/scoring.mjs').replaceAll('export ', '') +
+  '\nreturn { rubric, rubricVersion, total, compare }; })();\n');
 fill('/*@COMPOSITION@*/\n', 'const compositionKit = (() => {\n' +
   inlineJs('kit/composition.mjs').replaceAll('export function ', 'function ') +
   '\nreturn { resolve: createResolver(' + js(registry) + '), composedHead }; })();\n');
@@ -170,4 +173,9 @@ const flowPair = { id: 'A', lib: 'svg', form: 'bar chart', code: read('examples/
   explanation: 'Follow a single count through four stages. The label and the bars use the same model and playback clock.' };
 fs.writeFileSync(path.join(exd, 'flows-paired.lesson.json'), JSON.stringify({ visualizationLab: 1,
   lesson: { goal: flowSpec.objective, theme: 'studio', spec: flowSpec, versions: [flowPair] } }, null, 2));
+const baselines = JSON.parse(read('examples/flows/lesson.json')).versions.map(v => ({
+  ...v, composition: { id: v.lib, primary: v.lib }, code: read('examples/flows/' + v.id.toLowerCase() + '.js')
+}));
+fs.writeFileSync(path.join(exd, 'flows-hybrid.lesson.json'), JSON.stringify({ visualizationLab: 1,
+  lesson: { goal: flowSpec.objective, theme: 'studio', spec: flowSpec, versions: [...baselines, { ...flowPair, id: 'C' }] } }, null, 2));
 console.log(`built dist/vislab.html (${Math.round(page.length / 1024)} KB), kit, examples and docs`);

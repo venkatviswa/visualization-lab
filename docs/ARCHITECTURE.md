@@ -173,3 +173,7 @@ The skill is packed from the same sources, so it cannot drift from the lab: `npm
 | Gallery | `test/gallery/` | every gallery lesson at its defaults, minimums and maximums |
 
 `.github/workflows/test.yml` runs the unit and e2e tests on every push and the gallery sweep on main and pull requests. Both remember each lesson that passed by a fingerprint of its inputs (`scripts/lesson_hash.mjs`: the lesson's files, the kit, the checking script), so only changed lessons are built and checked again, several at a time; a lesson that fails under that load gets a second attempt on its own. `.github/workflows/pages.yml` publishes `dist/` to GitHub Pages after a green run on main. Tests never use the network: libraries come from the mirror in `.cdn/`.
+
+## Comparing designs
+
+The [0.20 workflow](v0.20.md) shares the pure rubric, totals and tie rules in `kit/scoring.mjs` between the editor and the Node CLI. The site build inlines that module. The editor retains its historical six-criterion reader and labels live scores as provisional. The standalone `kit/bakeoff.mjs` validates the mode and normalized plans, joins verifier receipts and reviewer checks on stable contender IDs, then emits a judge packet or a scorecard. An independent reviewer supplies ratings. No model, MCP session or network service is required for scoring.

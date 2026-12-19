@@ -15,7 +15,6 @@ const imported = args[0] === '--lesson';
 const lesson = imported ? JSON.parse(fs.readFileSync(args[1], 'utf8')).lesson : null;
 const version = imported && lesson?.versions?.find(v => v.id === args[2]);
 if (imported && (!version?.lib || typeof version.code !== 'string')) throw new Error('Missing version library or code');
-if (imported && !version?.composition) throw new Error('Select a version with a composition');
 const [specPath, codePath, lib, theme = 'night', destination, ...rest] = imported
   ? [null, null, version.lib, lesson.theme || 'night', ...args.slice(3)] : args;
 const opt = k => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : null; };
@@ -31,13 +30,13 @@ const esc = s => String(s).replace(/<\/script/gi, '<\\/script');
 const registry = JSON.parse(fs.readFileSync(path.join(here, 'libraries.json'), 'utf8'));
 const LIBJ = registry.libraries;
 const custom = imported || flag('--composition');
-const resolved = createResolver(registry)(imported ? version.composition : custom ? JSON.parse(fs.readFileSync(opt('--composition'), 'utf8')) : lib, lib);
+const resolved = createResolver(registry)(imported ? (version.composition ?? lib) : custom ? JSON.parse(fs.readFileSync(opt('--composition'), 'utf8')) : lib, lib);
 const outPath = custom && fs.statSync(destination, { throwIfNoEntry: false })?.isDirectory()
   ? path.join(destination, resolved.composition.id + '.html') : destination;
 if (imported) {
   const ids = new Set();
-  for (const v of lesson.versions.filter(v => v.composition)) {
-    const id = createResolver(registry)(v.composition, v.lib).composition.id;
+  for (const v of lesson.versions) {
+    const id = createResolver(registry)(v.composition ?? v.lib, v.lib).composition.id;
     if (ids.has(id)) throw new Error('Duplicate contender ID ' + id);
     ids.add(id);
   }

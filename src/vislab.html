@@ -426,6 +426,7 @@ const JSD = "https://cdn.jsdelivr.net/npm/";
 /*@TRANSPORT@*/
 /*@TEMPLATE@*/
 /*@LIBS_STORY3D_AND_RUNTIME@*/
+/*@SCORING@*/
 /*@COMPOSITION@*/
 const LIB_IDS = Object.keys(LIBS);
 // Library servers for the previews, tried in order: when a library fails to load from one, the previews move to the next for the rest of the session
@@ -1326,7 +1327,7 @@ function renderCompare() {
 }
 
 /* ---------- Scoring rubric (the bake-off skill's judge rubric) ---------- */
-const RUBRIC = [
+const legacyRubric = [
   { id: "teach", label: "Teaches the objective", weight: 30, q: "Could a learner answer the predict and explain prompts from what they see?" },
   { id: "faithful", label: "Faithful to the model", weight: 20, q: "Are the numbers and states visibly from model()? Are units and assumptions shown? Is nothing invented?" },
   { id: "clarity", label: "Clear at a glance", weight: 15, q: "Clear hierarchy, readable labels, no overlaps or clipping, obvious focus" },
@@ -1334,18 +1335,17 @@ const RUBRIC = [
   { id: "visual", label: "Visual quality", weight: 10, q: "Polished and consistent with the theme, not cluttered" },
   { id: "robustness", label: "Robustness", weight: 10, q: "Works at phone width, small file, no GPU needed (3D loses points here)" }
 ];
-function weightedScore(sc) {
-  let t = 0;
-  for (const r of RUBRIC) { const v = Number(sc && sc[r.id]); if (!(v >= 1 && v <= 5)) return null; t += v * r.weight; }
-  return Math.round(t / 5);                       // 1..5 per criterion, weights sum to 100 → 20..100
+function currentRubric() {
+  return state.scores && (!state.rubricVersion || state.rubricVersion === 'legacy') ? legacyRubric : scoring.rubric;
 }
+function contenderId(v) { return v.composition?.id || v.id; }
 function dropScore(id) { if (state.scores && state.scores[id]) { delete state.scores[id]; if (!Object.keys(state.scores).length) delete state.scores; } }
-function cleanScores(raw, ids) {
+function cleanScores(raw, ids, RUBRIC) {
   const out = {};
   for (const id of ids) {
     const sc = raw && raw[id]; if (!sc || typeof sc !== "object") continue;
     const o = {}; let any = false;
-    for (const r of RUBRIC) { const v = Math.round(Number(sc[r.id])); if (v >= 1 && v <= 5) { o[r.id] = v; any = true; } }
+    for (const r of RUBRIC) { const v = sc[r.id]; if (Number.isInteger(v) && v >= 1 && v <= 5) { o[r.id] = v; any = true; } }
     if (typeof sc.why === "string" && sc.why.trim()) o.why = sc.why.trim().slice(0, 300);
     if (sc.by === "claude" || sc.by === "designer") o.by = sc.by;
     if (any || o.why) out[id] = o;
@@ -1355,40 +1355,52 @@ function cleanScores(raw, ids) {
 function refreshRubric(vs) { const old = $("rubric"); if (old) old.replaceWith(renderRubric(vs)); else renderCompare(); }
 function renderRubric(vs) {
   const sc = state.scores || {};
-  const totals = vs.map(v => weightedScore(sc[v.id]));
-  const best = Math.max(...totals.map(t => t == null ? -1 : t));
-  const winners = vs.filter((v, i) => totals[i] != null && totals[i] === best);
+  const RUBRIC = currentRubric();
+  const legacy = RUBRIC === legacyRubric;
+  const version = legacy ? 'legacy' : scoring.rubricVersion;
+  const totals = vs.map(v => scoring.total(sc[v.id], RUBRIC));
+  const ranked = vs.map((v, i) => ({ v, weighted: totals[i], simplicity: sc[v.id]?.simplicity || 0,
+    dimension: v.composition?.constraints?.dimension || LIBS[v.lib]?.dim })).filter(c => c.weighted != null);
+  const compare = legacy ? (a,b) => b.weighted - a.weighted : scoring.compare;
+  ranked.sort(compare);
+  const winners = ranked.filter(c => !compare(c, ranked[0])).map(c => c.v);
   const table = el("table", { class: "rubric", "aria-label": "Scoring rubric" },
     el("thead", {}, el("tr", {}, el("th", { text: "Criterion (weight)" }), vs.map(v => el("th", { class: "n" }, el("span", { class: "tag " + v.id, text: v.id }))))),
     el("tbody", {},
       RUBRIC.map(r => el("tr", {}, el("td", { class: "crit" }, r.label + " (" + r.weight + "%)", el("small", { text: r.q })),
         vs.map(v => el("td", { class: "n" }, el("select", { "aria-label": r.label + " for version " + v.id, "data-score": v.id + ":" + r.id,
-          onchange: e => { state.scores = state.scores || {}; state.scores[v.id] = Object.assign({}, state.scores[v.id], { [r.id]: Number(e.target.value), by: "designer" }); save(); refreshRubric(vs); } },
+          onchange: e => { state.rubricVersion = version; state.scores = state.scores || {}; state.scores[v.id] = Object.assign({}, state.scores[v.id], { [r.id]: Number(e.target.value), by: "designer" }); save(); refreshRubric(vs); } },
           el("option", { value: "", text: "\u2013" }), [1, 2, 3, 4, 5].map(n => el("option", { value: String(n), text: String(n), selected: sc[v.id] && sc[v.id][r.id] === n ? "selected" : null }))))))),
       el("tr", { class: "total" }, el("td", { text: "Weighted score (of 100)" }),
-        vs.map((v, i) => el("td", { class: "n" + (totals[i] != null && totals[i] === best && winners.length === 1 ? " win" : ""), "data-total": v.id, text: totals[i] == null ? "\u2013" : String(totals[i]) + (totals[i] === best && winners.length === 1 ? " \u2713" : "") })))));
+        vs.map((v, i) => el("td", { class: "n" + (totals[i] != null && winners.length === 1 && winners[0] === v ? " win" : ""), "data-total": v.id, text: totals[i] == null ? "\u2013" : String(totals[i]) + (winners.length === 1 && winners[0] === v ? " \u2713" : "") })))));
   const bar = el("div", { class: "row", style: "margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap" },
     el("button", { class: "btn small", type: "button", id: "btnRubricClaude", "data-claude": "1", text: "Ask Claude for a first pass", disabled: sample ? null : "disabled", onclick: scoreWithClaude }),
     Object.keys(sc).length ? el("button", { class: "btn small", type: "button", id: "btnRubricClear", text: "Clear scores", onclick: () => { delete state.scores; save(); refreshRubric(vs); } }) : null,
-    el("span", { class: "note", id: "rubricVerdict", text: winners.length === 1 ? "Winner so far: " + winners[0].id + " (" + libName(winners[0].lib) + ")." : winners.length > 1 ? "Tie between " + winners.map(w => w.id).join(" and ") + "; the rubric prefers the simpler or 2D version." : "Score each version 1 to 5, or let Claude fill a first pass and adjust it." }));
+    el("span", { class: "note", id: "rubricVerdict", text: winners.length === 1 ? "Winner so far: " + winners[0].id + " (" + libName(winners[0].lib) + ")." : winners.length > 1 ? "Tie between " + winners.map(w => w.id).join(" and ") + "." : "Score each version 1 to 5, or let Claude fill a first pass and adjust it." }));
   const why = vs.filter(v => sc[v.id] && sc[v.id].why);
-  return el("div", { id: "rubric" }, el("div", { class: "rubric-wrap" }, table), bar, why.length ? el("ul", { class: "rubric-why" }, why.map(v => el("li", {}, el("span", { class: "tag " + v.id, text: v.id }), sc[v.id].why + (sc[v.id].by === "claude" ? " (Claude's first pass)" : "")))) : null);
+  return el("div", { id: "rubric" },
+    el("p", { class: "note", text: (legacy ? "Historical rubric · Clear scores to use 0.20." : "Rubric 0.20 · Draft scores. Verify eligibility in the skill before declaring a winner.") }),
+    el("div", { class: "note", text: vs.map(v => v.id + " · " + (v.composition ? contenderId(v) : libName(v.lib))).join("  /  ") }), el("div", { class: "rubric-wrap" }, table), bar, why.length ? el("ul", { class: "rubric-why" }, why.map(v => el("li", {}, el("span", { class: "tag " + v.id, text: v.id }), sc[v.id].why + (sc[v.id].by === "claude" ? " (Claude's first pass)" : "")))) : null);
 }
 async function scoreWithClaude() {
   if (!sample) return;
   const vs = VIDS.map(i => state.versions.find(v => v.id === i)).filter(Boolean);
   if (vs.length < 2) return;
   const btn = $("btnRubricClaude"); btn.disabled = true; btn.textContent = "Scoring\u2026";
-  const prompt = `You are the judge in a lesson visual bake-off. Score each version of the same lesson on this rubric, 1 (poor) to 5 (excellent) per criterion. You cannot see the pixels: judge from the code, the errors, the console, the check results and what the code evidently draws. Be strict and discriminating; identical scores for every version are a failure.
+  const RUBRIC = currentRubric();
+  const snapshot = JSON.stringify(lessonExport().lesson);
+  const prompt = `Provide provisional scores for a lesson visual bake-off. Score each version of the same lesson on this rubric, 1 (poor) to 5 (excellent) per criterion. You cannot see the pixels: judge from the code, the errors, the console, the check results and what the code evidently draws. State evidence gaps in why. Allow honest ties.
 Rubric: ${RUBRIC.map(r => r.id + " (" + r.weight + "%): " + r.label + ". " + r.q).join(" | ")}
 Return JSON only, no prose: {${vs.map(v => '"' + v.id + '": {' + RUBRIC.map(r => '"' + r.id + '": n').join(", ") + ', "why": "one sentence on this version\'s main strength and weakness"}').join(", ")}}
 
 ${chatContext()}`;
   try {
     const raw = await sample.json(prompt, { cache: false });
-    const clean = cleanScores(raw, vs.map(v => v.id));
+    if (snapshot !== JSON.stringify(lessonExport().lesson)) return;
+    const clean = cleanScores(raw, vs.map(v => v.id), RUBRIC);
     if (!clean) throw new Error("The reply held no scores.");
     for (const id in clean) clean[id].by = "claude";
+    state.rubricVersion = RUBRIC === legacyRubric ? "legacy" : scoring.rubricVersion;
     state.scores = Object.assign({}, state.scores, clean); save(); refreshRubric(vs);
   } catch (e) {
     btn.disabled = false; btn.textContent = "Ask Claude for a first pass";
@@ -1825,7 +1837,9 @@ const LESSON_FORMAT = 1;
 function lessonExport() {
   const { goal, view, libChoice, spec, versions, chat, theme, sync, scores } = state;
   return { visualizationLab: LESSON_FORMAT, exportedAt: new Date().toISOString(), title: spec ? spec.title : (goal || "Untitled lesson"),
-    lesson: { goal: goal || "", view: view || "Auto", libChoice: libChoice || "recommend", spec: spec || null, versions: (versions || []).map(v => ({ id: v.id, lib: v.lib, composition: v.composition, form: v.form || "", code: v.code, explanation: v.explanation || "", caveats: v.caveats || [], handEdited: !!v.handEdited })), chat: chat || [], theme: theme || "night", sync: sync !== false, scores: scores || null } };
+    lesson: { goal: goal || "", view: view || "Auto", libChoice: libChoice || "recommend", spec: spec || null, versions: (versions || []).map(v => ({ id: v.id, lib: v.lib, composition: v.composition, form: v.form || "", code: v.code, explanation: v.explanation || "", caveats: v.caveats || [], handEdited: !!v.handEdited })), chat: chat || [], theme: theme || "night", sync: sync !== false, scores: scores || null,
+      rubricVersion: currentRubric() === legacyRubric ? "legacy" : scoring.rubricVersion,
+      contenderScores: scores ? Object.fromEntries(versions.filter(v => scores[v.id]).map(v => [contenderId(v), scores[v.id]])) : null } };
 }
 async function saveTextFile(name, text, mime) {
   if (downloads) { try { const r = await downloads.save({ filename: name, data: text }); return r && r.status === "saved" ? "saved" : "done"; } catch (e) { if (!(e && e.code === "unavailable")) throw e; } }
@@ -1860,7 +1874,10 @@ function parseLesson(text) {
   }
   if (out.versions.length && !out.spec) throw new Error("The file has versions but no spec; the versions need the spec's model to run.");
   out.versions.sort((a, b) => a.id.localeCompare(b.id));
-  const scores = cleanScores(L.scores, out.versions.map(v => v.id));
+  out.rubricVersion = L.rubricVersion || "legacy";
+  if (!["legacy", scoring.rubricVersion].includes(out.rubricVersion)) throw Error("Unsupported rubric version");
+  const raw = L.contenderScores ? Object.fromEntries(out.versions.map(v => [v.id, L.contenderScores[contenderId(v)]])) : L.scores;
+  const scores = cleanScores(raw, out.versions.map(v => v.id), out.rubricVersion === "legacy" ? legacyRubric : scoring.rubric);
   if (scores) { out.scores = scores; out.showRubric = true; }
   return out;
 }

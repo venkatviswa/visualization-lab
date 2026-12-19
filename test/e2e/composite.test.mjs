@@ -55,3 +55,29 @@ test('paired views share a clock and selection across preview, HTML, course and 
   }
   assert.deepEqual(errors, []);
 });
+
+test('Hybrid lesson restores scores by contender after slot changes', async t => {
+  const server = await startServer();
+  t.after(server.close);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const data = JSON.parse(fs.readFileSync('dist/examples/flows-hybrid.lesson.json'));
+  await page.goto(labUrlForTests(server, { name: 'hybrid' }));
+  const open = input => page.setInputFiles('#importFile', {
+    name: 'hybrid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(input))
+  });
+  await open(data);
+  await page.click('#btnRubric');
+  await page.selectOption('[data-score="C:teach"]', '5');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#btnExport')]);
+  const exported = JSON.parse(fs.readFileSync(await download.path()));
+  assert.equal(exported.lesson.contenderScores['conversation-counts'].teach, 5);
+  exported.lesson.versions[0].id = 'C';
+  exported.lesson.versions[2].id = 'A';
+  await page.click('#btnNew');
+  await page.click('#btnNew');
+  await open(exported);
+  assert.equal(await page.inputValue('[data-score="A:teach"]'), '5');
+  assert.equal(await page.inputValue('[data-score="C:teach"]'), '');
+});
