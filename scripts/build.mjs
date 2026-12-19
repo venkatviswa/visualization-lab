@@ -114,6 +114,7 @@ fill('@@SPEC_RULES@@', inLiteral(specRules + '\n\n' + formsLine));
 fill('@@RENDER_CONTRACT@@', inLiteral(renderContract));
 if (/\/\*@[A-Z0-9_]+@\*\/|@@[A-Z_]+@@/.test(page)) throw new Error('Unfilled placeholder: ' + page.match(/\/\*@[A-Z0-9_]+@\*\/|@@[A-Z_]+@@/)[0]);
 
+await import("./build_recommend.mjs");
 const dist = path.join(root, 'dist');
 fs.mkdirSync(path.join(dist, 'vendor'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'kit'), { recursive: true });
