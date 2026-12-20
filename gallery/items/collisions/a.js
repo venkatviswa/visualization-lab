@@ -20,7 +20,7 @@ window.lab = {
         const i = Math.min(M.series.length - 1, Math.round(t * 60)), cur = M.series[i], hit = t >= M.tc;
         s.background(255);
         s.noStroke(); s.fill(...C.ink); s.textAlign(s.LEFT, s.TOP); s.textStyle(s.BOLD); s.textSize(14);
-        const title = (narrow ? 'Collisions · ' : 'Collisions · ') + (done ? 'the balance sheet' : M.steps[k].title), tl = s.textWidth(title) > W - 32 ? 2 : 1;
+        const title = 'Collisions · ' + (done ? 'the balance sheet' : M.steps[k].title), tl = s.textWidth(title) > W - 32 ? 2 : 1;
         s.text(title, 16, 10, W - 32); s.textStyle(s.NORMAL); s.textSize(12); s.fill(...C.muted);
         const noteY = 12 + tl * 18; s.text(done ? M.summary : M.steps[k].note, 16, noteY, W - 32, 50);
         // track: fit the positions the series visits

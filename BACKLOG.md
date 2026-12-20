@@ -21,18 +21,27 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] 0.27 · Remaining gallery forms, library coverage and packaged examples
   - [ ] A second D3 Sankey gallery lesson: *where the tokens go* on the context-window lesson (sources: system prompt, user turns, tool results, replies; fates: still verbatim, folded into the summary, gone). Left out of 0.27.
 - [ ] 0.28 · Full verification, teaching evaluation and retrieval benchmarks
-- [ ] 0.29 · Installable local MCP package
-- [ ] 0.30 · Remote planning pilot with local rendering
+- [ ] 0.29 · Visualization Studio, run from a checkout
+- [ ] 0.30 · Installable local package: the MCP server and the Studio
+- [ ] 0.31 · Remote planning pilot with local rendering
 
 ## Visualization Studio
 
-Unscheduled. Reuse the same planning, build, verification and scoring logic.
+Scheduled for 0.29, run from a Node.js checkout; 0.30 packages it with the MCP server. Reuse the same planning, build, verification and scoring logic.
 
-- [ ] Launch a local browser UI from a packaged server or a Node.js checkout.
+Decided (December 20, 2026): the mockups are reworked around the prototype and agreed before any build; Claude is the only model for now; the Studio offers two modes, **Claude** and **Direct** (the MCP tools with no model).
+
+Still to decide, on the reworked mockups: which pick-list options come back; whether the plan step stays.
+
+- [ ] Rework the mockups around the prototype and agree them.
+- [ ] Two modes, chosen up front: Claude drafts the spec and writes the versions; Direct plans with the MCP tools and builds only what needs no model (verified gallery matches, declarative charts from the user's data), and says what it cannot do.
+
+- [ ] Launch a local browser UI from a Node.js checkout (0.29).
+- [ ] Launch it from the packaged server (0.30).
 - [ ] Capture the goal, audience, constraints, optional data and desired output.
 - [ ] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.
 - [ ] Let the user refine a candidate, choose a winner and save interactive HTML or a static image.
-- [ ] Export to Google Slides with an image and a link to the interactive version.
+- [ ] Export to Google Slides with an image and a link to the interactive version. Not in the 0.29 acceptance check; decide once the first slice is in use.
 
 ## Product tasks by theme
 
@@ -93,6 +102,8 @@ Track library and gallery work against the milestones below. The roadmap also co
 - [x] **2D themes for story versions**: the Look now re-colours 2D stories too (`kit/look2d.js`).
 - [x] **"Export for course" button**: one standalone HTML with the chosen version, the learner prompts and the check, ready to embed in an LMS page.
 - [x] **D3 in the bake-off skill's instructions**: D3 and the word cloud are contenders with library notes; the skill's kit refreshed (looks, `--course`).
+- [x] **A version came back from the Code tab as "Preview looks empty" inside Claude** (0.27.2): the viewer's `[hidden]{display:none!important}` beat `.frame[hidden]`, so the hidden preview frame lost its size. The rule is now `iframe.frame[hidden]` with `!important`, and a browser test adds the viewer's rule before and after the page's styles. The published copy no longer carries the viewer's base style.
+- [x] **README Libraries table** (0.27.2): Vega-Lite and Apache ECharts added; a unit test counts a row for every library in `kit/libraries.json`.
 - [x] **A CSS typo in *Is the agent healthy?***, version A (0.27.1): `border-chTop` is `border-top` again, so the footer has its top border. A unit test now reads every `border-…` name in the lessons and the kit.
 
 ## Then

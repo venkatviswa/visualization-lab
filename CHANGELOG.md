@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.2 — a version that comes back from the Code tab
+
+- **Fixed: inside Claude, a version could come back from its Code tab as "Preview looks empty".** The viewer hides every element marked `hidden`, and that beat the lab's rule that keeps a hidden preview frame laid out, so the frame lost its size while the code was open. The lab's rule now wins whichever comes first. The published copy also carried the viewer's rule inside the page itself; it has been removed there.
+- The README's Libraries table lists Vega-Lite and Apache ECharts (it stopped at 13 of the 15), and no longer counts the built-in examples.
+- Lesson code: a comment in *Is the agent healthy?* and four expressions that did nothing (in *One member, five sources*, *The data model comes alive*, *Collisions* and *Why a support backlog explodes*) are tidied. Nothing drawn changes.
+- **Roadmap order.** The Visualization Studio is 0.29, run from a checkout, with two modes: Claude, and Direct (the MCP tools with no model). The installable package moves to 0.30 and carries the Studio with the MCP server. The remote planning pilot moves to 0.31.
+
 ## 0.27.1 — closing out what is built
 
 - **The page is a complete document.** Served on its own (GitHub Pages, a file), it used to open in quirks mode, lay out at desktop width on a phone, keep the browser's 8 px margin and show the controls panel after New lab, because it leaned on what the Claude viewer wraps around a page. It now has its own doctype, language, viewport and margin, and one rule that keeps anything marked `hidden` from being displayed.

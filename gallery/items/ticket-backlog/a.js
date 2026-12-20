@@ -127,10 +127,9 @@ function sketch(s) {
     // Direct labels at the right end of the sparkline
     let ly1 = Y(st.backlog), ly2 = Y(st.plus);
     if (Math.abs(ly1 - ly2) < 26) { const mid = Math.min((ly1 + ly2) / 2, py1 - 13), up = ly1 <= ly2 ? -13 : 13; ly1 = mid + up; ly2 = mid - up; }
-    const sep = [0, 0];
     s.textAlign(s.LEFT, s.CENTER); s.textSize(11.5);
-    s.fill(...C.hi); s.text(M.agents + ' agents: ' + Math.round(st.backlog), px1 + 8, ly1 + sep[0]);
-    s.fill(...C.done); s.text((M.agents + 1) + ' agents: ' + Math.round(st.plus), px1 + 8, ly2 + sep[1]);
+    s.fill(...C.hi); s.text(M.agents + ' agents: ' + Math.round(st.backlog), px1 + 8, ly1);
+    s.fill(...C.done); s.text((M.agents + 1) + ' agents: ' + Math.round(st.plus), px1 + 8, ly2);
   };
 }
 

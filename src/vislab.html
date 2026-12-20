@@ -27,7 +27,7 @@
   --accent:#7ea2ff; --accent-ink:#0b1020; --a:#7ea2ff; --b:#f0a35e; --c:#4fd1c5; --d:#c4a6ff; --e:#f48fb1; --f:#a3e635; --good:#5cc28d; --bad:#ff8a80; --warn:#f2b54f; --focus:#9db8ff; color-scheme:dark;
   --hl-kw:#c9a7ff; --hl-str:#f2a98c; --hl-num:#7fd1e8; --hl-com:#8b93a7; --hl-fn:#9db8ff; --hl-def:#e5e8ee}
 *{box-sizing:border-box}
-/* A class that sets display must not un-hide a hidden element. A hidden preview frame stays laid out (see .frame[hidden]). */
+/* A class that sets display must not un-hide a hidden element. A hidden preview frame stays laid out (see iframe.frame[hidden]). */
 [hidden]:not(.frame){display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);padding-inline:16px;padding-block:0 32px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -198,7 +198,8 @@ body.has-max{overflow:hidden}
 .libfail p{margin:0;max-width:52ch;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--bad) 9%,transparent)}
 .problems{border-top:1px solid var(--line);padding:8px 12px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
 .problems ul{margin:0;padding-left:18px;font-family:var(--mono);font-size:11.5px;color:var(--bad);max-height:110px;overflow:auto}
-.frame[hidden]{display:block;position:absolute;inset:0 auto auto 0;visibility:hidden;pointer-events:none}
+/* !important and the element name: a viewer's own [hidden]{display:none!important} (Claude's has one) must not win, in either order */
+iframe.frame[hidden]{display:block!important;position:absolute;inset:0 auto auto 0;visibility:hidden;pointer-events:none}
 .srcwrap{display:flex;flex-direction:column;height:440px}
 .srcbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .srcbar .spacer{flex:1}

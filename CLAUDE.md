@@ -59,7 +59,7 @@ The planner and resolver live in `kit/composition.mjs`. Keep CLI, preview and ex
 
 ## Conventions
 
-- The page is a complete HTML document that must look right without the Claude viewer around it; it has two size budgets (source and built page, `test/unit/build.test.mjs`), and `dist/page-parts.json` says what each inlined part adds.
+- The page is a complete HTML document that must look right without the Claude viewer around it, and must keep working with the viewer's base style around it (it hides every `[hidden]` element with `!important`; `iframe.frame[hidden]` is written to win, and a browser test adds the viewer's rule); it has two size budgets (source and built page, `test/unit/build.test.mjs`), and `dist/page-parts.json` says what each inlined part adds.
 - Plain modern JavaScript, no framework, no bundler for the page; ES modules for scripts and tests; `node --test` for tests; Playwright for the browser.
 - Lesson contract: see `AUTHORING.md` sections 2–6. Renderers never compute, never create inputs, never run their own clock; `seek(t)` is exact and cheap; `destroy()` leaves `root` empty.
 - Libraries load from jsDelivr at pinned versions; adding one means `kit/libraries.json` (+ a head), `scripts/mirror.mjs` picks it up, a toolkit test case in `test/unit/toolkit.test.mjs`, a contender row and a notes row in `docs/SKILL.lesson-visual-bakeoff.md` (a unit test checks this), a worked example for it in the skill (`TOOLKIT_EXAMPLES` in `scripts/skill_files.mjs`; a unit test checks this too), its licence recorded with `scripts/notices.mjs` (a unit test fails until the record matches the pinned version), and a row appears in the guide automatically.

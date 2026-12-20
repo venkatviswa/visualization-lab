@@ -1,4 +1,4 @@
-// Chart.js control chart: the half-hour median latency with its mean and control limits on chTop, the error rate with its
+// Chart.js control chart: the half-hour median latency with its mean and control limits on top, the error rate with its
 // own limit below, revealed as the playback clock walks through the day. Breaches are red dots; the change is a dashed line.
 const C = { ink: '#1d2433', muted: '#5b6475', line: '#dbe0e8', accent: '#2b59c3', hi: '#c2410c', good: '#1f7a4d', bad: '#b42318', soft: '#f4f6f9' };
 let M = null, chTop = null, chBot = null, wrap = null, head = null, foot = null, ro = null, lastT = 0, lastKey = '', hourNow = 0;

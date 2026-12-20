@@ -187,3 +187,11 @@ test('the library guide covers the catalog and ships beside the Lab', () => {
   assert.ok(read('README.md').includes('](LIBRARIES.md)'));
   assert.ok(read('dist/vislab.html').includes('data-doc="LIBRARIES.md"'));
 });
+
+test("the README's Libraries table has a row for every library in the catalog", () => {
+  // Hand-written (it says what each library is best for), so nothing regenerates it: Vega-Lite and ECharts were missing for five versions.
+  const section = read('README.md').split('\n## Libraries\n')[1].split('\n---\n')[0];
+  const rows = [...section.matchAll(/^\| (?!Library \||--- )([^|]+) \|/gm)].map(m => m[1]);
+  for (const { id, name } of libj.libraries) assert.ok(rows.some(r => r.startsWith(name.split(' ')[0])), 'no README row for ' + id + ' (' + name + ')');
+  assert.equal(rows.length, libj.libraries.length, 'README rows: ' + rows.join(' · '));
+});
