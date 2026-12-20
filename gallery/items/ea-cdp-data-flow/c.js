@@ -43,7 +43,7 @@ function render() {
   M.events.forEach(ev => { if (ev.i <= e.i) for (let k = 1; k < ev.path.length; k++) { const key = ev.path[k - 1] + '>' + ev.path[k]; lit.add(key); if (ev.i === e.i && !done) now.add(key); } });
   const nodes = [{ id: 'band', type: 'band', position: { x: G.pos.band[0], y: G.pos.band[1] }, selectable: false, data: { w: G.bandW, h: G.bandH, label: (M.names === 'salesforce' ? 'DATA 360' : 'CUSTOMER DATA PLATFORM') + (narrow ? '' : ' · INGEST → HARMONISE → UNIFY → CALCULATE → ACTIVATE') } }];
   M.systems.forEach(s => {
-    const id = s.id, stt = snap.status[id], active = !done && (e.station === id || (e.path.includes(id) && e.i === currentEvent().i && now.size > 0 && e.path[e.path.length - 1] !== id && false));
+    const id = s.id, stt = snap.status[id];
     const isActive = !done && e.station === id;
     let border = isActive ? C.accent : C.line, bg = isActive ? C.tint : '#fff', dash = 'solid', ch = null, rows = null, sub = narrow ? null : SUB[id];
     if (s.kind === 'source') {

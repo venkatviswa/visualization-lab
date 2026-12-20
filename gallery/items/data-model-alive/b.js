@@ -33,7 +33,7 @@ function draw() {
   // tree links: root to teams, team to objects (a spine down the column on wide screens)
   const links = svg.append('g').attr('fill', 'none');
   teams.forEach(t => { const tn = nodes['t:' + t.id], lit = teamsSoFar.has(t.id), col = own ? TEAM[t.id] : C.accent;
-    links.append('path').attr('d', narrow ? `M${nodes.root.x},${nodes.root.y + 12}L${nodes.root.x},${tn.y - 11}` + (t.i === 0 ? '' : '') : `M${nodes.root.x},${nodes.root.y + 16}C${nodes.root.x},${(nodes.root.y + tn.y) / 2} ${tn.x},${(nodes.root.y + tn.y) / 2} ${tn.x},${tn.y - boxH / 2}`)
+    links.append('path').attr('d', narrow ? `M${nodes.root.x},${nodes.root.y + 12}L${nodes.root.x},${tn.y - 11}` : `M${nodes.root.x},${nodes.root.y + 16}C${nodes.root.x},${(nodes.root.y + tn.y) / 2} ${tn.x},${(nodes.root.y + tn.y) / 2} ${tn.x},${tn.y - boxH / 2}`)
       .attr('stroke', lit ? col : C.line).attr('stroke-width', lit ? 2 : 1.2).attr('opacity', narrow && t.i > 0 ? 0 : 1);
     t.objs.forEach(o => { const on = nodes[o.id], lit2 = !!seen[o.id];
       links.append('path').attr('d', narrow ? `M${tn.x - tn.w / 2 + 8},${tn.y + tn.h / 2}L${tn.x - tn.w / 2 + 8},${on.y}L${on.x - on.w / 2},${on.y}` : `M${tn.x},${tn.y + boxH / 2}L${on.x},${on.y - boxH / 2}`).attr('stroke', lit2 ? col : C.line).attr('stroke-width', lit2 ? 2 : 1.2); });
