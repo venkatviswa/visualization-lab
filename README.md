@@ -1,5 +1,7 @@
 # Visualization Lab
 
+**Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. The five read-only tools recommend visualizations, list and compare libraries, retrieve notes and search the gallery. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md).
+
 **Choose a visual locally.** Run `npm run --silent recommend -- "Trace OAuth API calls"` for ranked JSON, or run `npm run build:recommend` and open `dist/recommend.html`. The [v0.16 specification](docs/v0.16.md) covers the shared engine, filters and tests.
 
 A browser workbench for building interactive visuals with JavaScript, and comparing how different libraries explain the same idea.

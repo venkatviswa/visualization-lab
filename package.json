@@ -1,6 +1,6 @@
 {
   "name": "visualization-lab",
-  "version": "0.16.0",
+  "version": "0.17.2",
   "description": "A browser workbench for building interactive teaching visuals with JavaScript and comparing how different libraries explain the same idea.",
   "type": "module",
   "private": true,
@@ -17,7 +17,10 @@
     "test:unit": "npm run build && node --test 'test/unit/*.test.mjs'",
     "test:e2e": "npm run build && node --test 'test/e2e/*.test.mjs'",
     "test:gallery": "node --test --test-concurrency=1 'test/gallery/*.test.mjs'",
-    "test:all": "npm test && npm run test:gallery"
+    "test:all": "npm test && npm run test:gallery",
+    "mcp": "node mcp/server.mjs",
+    "test:lab": "node --test 'test/unit/{mcp,recommend,semantic}.test.mjs'",
+    "bench:recommend": "node bench/evaluate.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -25,5 +28,9 @@
   "devDependencies": {
     "axe-core": "^4.14.0",
     "playwright": "^1.50.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   }
 }
