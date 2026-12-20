@@ -1,0 +1,16 @@
+{
+  "slug": "regional-rates",
+  "title": "Which state has the highest rejection rate?",
+  "goal": "Compare rejected records by state. Does the state with the most rejected records also have the highest rate? Find the regional rate using all submitted records.",
+  "category": "Data stories",
+  "a": {
+    "lib": "d3",
+    "form": "choropleth",
+    "explanation": "Follow the geographic pattern. Select a state to see how many records were rejected for every 100 submitted. Both quarters use the same color scale."
+  },
+  "b": {
+    "lib": "svg",
+    "form": "ranked table",
+    "explanation": "Compare the largest rate with the largest count. Each row shows the numerator and denominator, and the bars start at zero."
+  }
+}

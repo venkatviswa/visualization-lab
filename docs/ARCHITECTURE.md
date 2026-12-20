@@ -195,3 +195,7 @@ A layout may declare a pinned asset in the catalog without registering another p
 The migration lesson uses one model for the batch, per-object counts and playback focus. The Lab passes batch changes and playback time to all three contenders. Each renderer also holds a local selection so a reader can explore one view independently. Reset returns to the active batch. Changing the batch recalculates the totals. Each renderer rebuilds its linked detail from the same selected row that supplies the text summary.
 
 The catalog declares ECharts as a primary renderer. The mirror, offline export and packaged example use the same pinned script. The [library guide](../LIBRARIES.md) explains when to use each renderer.
+
+## Offline regional comparisons
+
+The regional lesson keeps the synthetic record counts and shared rate calculations in the model. Only the map renderer carries the simplified boundaries. It joins state names to the model, projects the polygons with D3 and includes the original license in the exported script. The table uses native HTML controls with SVG bars. No background tiles or geography services are required.

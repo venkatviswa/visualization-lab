@@ -22,6 +22,12 @@ The Lab offers 15 ways to draw a lesson. Each short name in backticks is the ID 
 
 **A useful bake-off.** Open **Get inspired** and search for **migration errors**. ECharts and D3 use area to show each object's share. Vega-Lite uses length. Ask a colleague to find the smallest group, then estimate its size before reading the label. Which version helped them get closer?
 
+## Compare places
+
+Search for **rejection rate** in **Get inspired**. Use **D3** to see whether neighboring states have similar rates. Use the **ranked table with SVG bars** to find the leader and check how many records it represents. Both work offline.
+
+We tried [Leaflet](https://leafletjs.com/) with these boundaries. Zoom and pan would help someone explore local detail. For this six-state question the whole map fits on a phone, so we kept D3 and bundled the outlines with the lesson.
+
 ## Explain systems, relationships and flows
 
 | Choice | Why we chose it | When to reach for it |

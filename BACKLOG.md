@@ -16,7 +16,7 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] 0.23 · ELK.js ports, Mermaid states and Cytoscape dependencies
 - [x] 0.24 · ECharts drill-down and linked analytical views
 - [x] Publish a [library selection guide](LIBRARIES.md) in the README and Lab Guide.
-- [ ] 0.25 · Offline geography and ranked regional comparisons
+- [x] 0.25 · Offline geography and ranked regional comparisons
 - [ ] 0.26 · KaTeX and optional illustrated styling
 - [ ] 0.27 · Remaining gallery forms, library coverage and packaged examples
 - [ ] 0.28 · Full verification, teaching evaluation and retrieval benchmarks
@@ -76,7 +76,7 @@ Track library and gallery work against the milestones below. The roadmap also co
 
 ## Gallery balance
 
-40 lessons. Enterprise architecture 10, ML and LLM 8, Enterprise process 6, Physics 5, Data stories 5, Vocabulary 3, Math 2, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
+41 lessons. Enterprise architecture 10, ML and LLM 8, Enterprise process 6, Physics 5, Data stories 6, Vocabulary 3, Math 2, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
 
 - [ ] **Vocabulary first** (3 lessons, the thinnest of the four stated subjects, and the kind built most often): three more, each in a different form. Candidates: terms that get confused, side by side (PII and PHI, authentication and authorization, a model and an agent); the words of one method in the order a newcomer meets them (a term timeline); an acronym decoder for one domain.
 - [ ] **Topics with no lesson yet**, one lesson each of two or three versions: medallion layers (bronze, silver, gold: what each layer adds to one record); MCP tool calling (who asks, who answers, what the model sees); multi-agent hand-offs; embeddings (why near means similar); evals (a suite catching a regression); token cost (where the money goes in one request); intent → spec → plan → tasks (the spec-driven delivery flow). Medallion layers and the delivery flow also serve as course visuals.
@@ -147,7 +147,8 @@ A pass over the common chart families against the lab's audiences (enterprise pr
 - [x] **Where the minutes go, again** (waterfall). A waterfall version of the CI timeline and of the context-window budget, as a renderer added to those two lessons. Check: the bars sum to the total.
 - [x] **Which option?** (radar, parallel coordinates, bullet graph). Architecture options scored on cost, latency, compliance and effort as a radar and as parallel coordinates; KPIs against targets as bullet graphs beside the gauges executives ask for, from one spec, so the lesson teaches why the bullet is the better picture. The bake-off rubric could render the same way.
 - [ ] **Smaller forms for existing lessons (0.27)**: a treemap and icicle of an agent trace (agent loop), a Voronoi of nearest-neighbour retrieval (RAG), a Venn or Euler view of identity resolution, a cumulative-flow stacked area of the ticket backlog, a fishbone for an incident review, a journey map of Maria's day (address change).
-- [ ] **Geospatial (0.25)**. Bundle offline boundaries and compare an existing renderer with Leaflet. Require a lesson that benefits from map interaction before adopting another library.
+- [x] **Geospatial (0.25)**. Compare a bundled D3 map and a ranked table. The [Leaflet trial](docs/v0.25.md) favored keeping all six states visible.
+- [ ] Revisit Leaflet when a lesson needs county detail or switchable layers.
 - [x] **Poll charts**: a dot-and-range lesson in the newspaper style (estimate dot, margin-of-error bar, sample size as a control). Folded into *Before and after* above.
 
 ## Done

@@ -565,7 +565,7 @@
           "alt": [
             {
               "id": "d3",
-              "as": "boundary map"
+              "as": "choropleth"
             }
           ]
         },
@@ -581,7 +581,7 @@
           "alt": [
             {
               "id": "svg",
-              "as": "regional tile grid"
+              "as": "ranked table"
             }
           ]
         }

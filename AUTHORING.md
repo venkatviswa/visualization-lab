@@ -278,7 +278,8 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | cumulative flow | stacked areas of work by state over time | chartjs, plotly | planned |
 | fishbone | causes grouped by category leading to an effect | svg, reactflow | planned |
 | journey map | a person's steps, touchpoints and feelings along a timeline | story, svg | planned |
-| choropleth | regions coloured by value on a map | plotly | planned (needs a library decision) |
+| choropleth | areas shaded by a rate with a common denominator | d3 | regional rejections |
+| ranked table | compare exact rates and their underlying counts | svg | regional rejections |
 <!-- /lab -->
 
 ---

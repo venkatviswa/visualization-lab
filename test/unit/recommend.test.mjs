@@ -76,3 +76,9 @@ test('drill-down and linked views offer ECharts alongside their comparison libra
   assert.deepEqual(ids({goal:'Drill down into a hierarchy'}).slice(0,2),['d3','echarts']);
   assert.deepEqual(ids({goal:'Compare linked charts'}).slice(0,2),['echarts','vegalite']);
 });
+
+test('state rates offer an offline map and a ranked table', () => {
+  const choices = recommend({goal:'Compare rejection rates by state'}).recommendations;
+  assert.ok(choices.some(c => c.id === 'd3' && c.form === 'choropleth'));
+  assert.ok(choices.some(c => c.id === 'svg' && c.form === 'ranked table'));
+});

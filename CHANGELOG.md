@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 — offline geography
+
+- Added [regional rejection rates](docs/v0.25.md) with bundled outlines, a ranked table and two synthetic quarters.
+- Added the lesson to the skill package and updated recommendations for state comparisons.
+- Improved gallery count contrast and reused the text and playback helpers to keep the Lab inside its existing size budget.
+
 ## 0.24.0 — linked charts and migration drill-down
 
 - Added Apache ECharts to the Lab, MCP catalog, offline mirror and packaged examples.

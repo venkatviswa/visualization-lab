@@ -6,7 +6,7 @@ const rules = [
     'Follow one request through the participants and identify who responds next.'],
   ['hierarchy', 'Hierarchy', /\b(hierarch\w*|org charts?|reports? to|reporting lines?|subordinates?|organizational charts?|drill downs?|drilldowns?|treemaps?|sunbursts?|parent child|taxonom\w*)\b/g,
     'Follow a parent to its children and check how each branch contributes to the whole.'],
-  ['geospatial', 'Geospatial', /\b(geospatial|geograph\w*|choropleths?|maps? by|counties|(?:by|each|per) (?:region|district|county|zip code|province)|latitudes?|longitudes?|regional rates|boundary maps?|map of)\b/g,
+  ['geospatial', 'Geospatial', /\b(geospatial|geograph\w*|choropleths?|maps? by|counties|(?:by|each|per) (?:region|state|district|county|zip code|province)|latitudes?|longitudes?|regional rates|boundary maps?|map of)\b/g,
     'Use bundled boundaries and a common denominator. Offer a ranked comparison for small regions.'],
   ['statistics', 'Statistical analysis', /\b(statistic\w*|spread of|(?:measurements|observations|values) vary|margin of error|histograms?|box plots?|confidence intervals?|outliers?|percentiles?|variance|standard deviation|quartiles?|density plots?)\b/g,
     'Compare spread and center. Label the sample size and uncertainty.'],

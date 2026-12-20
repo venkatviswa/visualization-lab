@@ -108,10 +108,17 @@ fill('/*@LOOK2D@*/\n', '// kit/look2d.js (inlined by scripts/build.mjs)\n' + rea
 // inlined kit code must not close the page's <script> element
 const inlineJs = f => read(f).replace(/<\/script/gi, '<\\/script');
 fill('/*@OFFLINE@*/\n', '// kit/offline.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/offline.js') + '\n');
-// kit/textview.js runs here (the Text tab, step announcements) and inside every preview frame and downloaded page, so it goes in twice: as code and as a string
-fill('/*@TEXTVIEW@*/\n', '// kit/textview.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/textview.js') + '\nconst TEXTVIEW_SRC = ' + js(read('kit/textview.js').replace(/<\/script/gi, '<\\/script')) + ';\n');
-// kit/transport.js likewise: the page's own play bars use it, and so does every preview frame and downloaded page
-fill('/*@TRANSPORT@*/\n', '// kit/transport.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/transport.js') + '\nconst TRANSPORT_SRC = ' + js(read('kit/transport.js').replace(/<\/script/gi, '<\\/script')) + ';\n');
+// Share one script body between the Lab, preview frames and exported HTML.
+// These helpers install on window and depend on no enclosing variables.
+for (const name of ['textview', 'transport']) {
+  const id = name.toUpperCase();
+  fill('/*@' + id + '@*/\n', `function install_${name}() {
+${inlineJs('kit/' + name + '.js')}
+}
+install_${name}();
+const ${id}_SRC = '(' + install_${name}.toString() + ')();';
+`);
+}
 fill('/*@LIBS_STORY3D_AND_RUNTIME@*/\n', STORY3D);
 // Keep the browser on the same planner and dependency rules as the standalone kit.
 const registry = { composition: libj.composition, libraries: libs.map(({ id, name, dim, head }) => ({ id, name, dim, head })) };
@@ -170,7 +177,7 @@ for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.fromGallery)) {
   fs.copyFileSync(path.join(root, d + 'spec.json'), path.join(exd, name + '.spec.json'));
   for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) fs.copyFileSync(path.join(root, d + k + '.js'), path.join(exd, `${name}_${meta[k].lib}.js`));
 }
-for (const name of ['delivery', 'migration']) {
+for (const name of ['delivery', 'migration', 'regions']) {
   const lesson = galleryLesson(TOOLKIT_EXAMPLES.fromGallery[name]);
   fs.writeFileSync(path.join(exd, name + '.lesson.json'), JSON.stringify({ visualizationLab: 1, lesson }, null, 2));
 }
