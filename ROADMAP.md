@@ -11,7 +11,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | Version | Status | Delivery | Evidence |
 | --- | --- | --- | --- |
 | 0.16 | Merged | Offline recommender | [Guide](docs/v0.16.md) · [#4](https://github.com/venkatviswa/visualization-lab/pull/4) |
-| 0.17 | Implemented | Local MCP, optional Ollama and hybrid retrieval through 0.17.2 | [Guide](docs/v0.17.md) · [#5](https://github.com/venkatviswa/visualization-lab/pull/5) |
+| 0.17 | Merged | Local MCP, optional Ollama and hybrid retrieval through 0.17.2 | [Guide](docs/v0.17.md) · [#5](https://github.com/venkatviswa/visualization-lab/pull/5) |
 | 0.18 | Implemented | Composition schema and capability catalog | [Guide](docs/v0.18.md) · [#7](https://github.com/venkatviswa/visualization-lab/pull/7) |
 | 0.19 | Implemented | Dependency resolution and rendering | [Guide](docs/v0.19.md) · [#8](https://github.com/venkatviswa/visualization-lab/pull/8) |
 | 0.20 | Implemented | Composite bake-off and shared scoring | [Guide](docs/v0.20.md) · [#9](https://github.com/venkatviswa/visualization-lab/pull/9) |
