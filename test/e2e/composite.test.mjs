@@ -78,6 +78,8 @@ test('Hybrid lesson restores scores by contender after slot changes', async t =>
   await page.click('#btnNew');
   await page.click('#btnNew');
   await open(exported);
+  // The import redraws the score table after the file is read: wait for it, as a busy runner takes longer than one tick
+  await page.waitForFunction(() => { const f = document.querySelector('[data-score="A:teach"]'); return f && f.value === '5'; }, null, { timeout: 15000 }).catch(() => {});
   assert.equal(await page.inputValue('[data-score="A:teach"]'), '5');
   assert.equal(await page.inputValue('[data-score="C:teach"]'), '');
 });
