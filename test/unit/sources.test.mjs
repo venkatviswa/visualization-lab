@@ -146,6 +146,14 @@ test('no placeholder system names are left in the lessons (the pipeline example 
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /Sourceprimary|\bdeploytarget\b/, path.relative(root, f));
 });
 
+test('lesson renderers and the kit name only real border properties (a rename of "top" once left "border-chTop", and a browser drops what it does not know without a word)', () => {
+  const real = new Set(['top', 'right', 'bottom', 'left', 'radius', 'color', 'width', 'style', 'collapse', 'spacing', 'box', 'block', 'inline', 'image']);
+  const dirs = ['examples', 'gallery/items', 'kit'].map(d => path.join(root, d));
+  const files = dirs.flatMap(d => fs.readdirSync(d, { recursive: true }).map(f => path.join(d, String(f)))).filter(f => /\.(js|mjs|html|css)$/.test(f));
+  for (const f of files) for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?<![\w-])border-([a-zA-Z]+)/g))
+    assert.ok(real.has(m[1]), `${path.relative(root, f)}: border-${m[1]}`);
+});
+
 test('docs/ARCHITECTURE.md names every message of the preview frame protocol, and its Mermaid diagrams avoid the statement separator', () => {
   const doc = read('docs/ARCHITECTURE.md'), src = read('src/vislab.html');
   const h = src.slice(src.indexOf('const HARNESS'), src.indexOf('})();`;', src.indexOf('const HARNESS')));

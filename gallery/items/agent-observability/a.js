@@ -61,7 +61,7 @@ window.lab = {
     const c1 = document.createElement('div'); c1.style.cssText = 'position:relative;flex:3;min-height:0;padding:0 8px';
     const c2 = document.createElement('div'); c2.style.cssText = 'position:relative;flex:2;min-height:0;padding:0 8px';
     const k1 = document.createElement('canvas'), k2 = document.createElement('canvas'); c1.append(k1); c2.append(k2);
-    foot = document.createElement('div'); foot.style.cssText = 'flex:none;height:48px;box-sizing:border-box;padding:6px 14px;font:12.5px/1.4 system-ui,sans-serif;border-chTop:1px solid #e3e7ee;background:#fafbfc;overflow:auto';
+    foot = document.createElement('div'); foot.style.cssText = 'flex:none;height:48px;box-sizing:border-box;padding:6px 14px;font:12.5px/1.4 system-ui,sans-serif;border-top:1px solid #e3e7ee;background:#fafbfc;overflow:auto';
     wrap.append(head, c1, c2, foot); root.append(wrap);
     chTop = mk(k1, 'latency, s', v => (+v).toFixed(1) + ' s', true); chBot = mk(k2, 'error rate', v => (100 * v).toFixed(0) + ' %', false);
     render();
