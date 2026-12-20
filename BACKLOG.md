@@ -20,10 +20,16 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] 0.26 · KaTeX and optional illustrated styling
 - [x] 0.27 · Remaining gallery forms, library coverage and packaged examples
   - [ ] A second D3 Sankey gallery lesson: *where the tokens go* on the context-window lesson (sources: system prompt, user turns, tool results, replies; fates: still verbatim, folded into the summary, gone). Left out of 0.27.
-- [ ] 0.28 · Full verification, teaching evaluation and retrieval benchmarks
+- [ ] 0.28 · Verification and evaluation a machine can measure: gallery, offline archive, accessibility, generation checks, retrieval benchmark
 - [ ] 0.29 · Visualization Studio, run from a checkout
 - [ ] 0.30 · Installable local package: the MCP server and the Studio
-- [ ] 0.31 · Remote planning pilot with local rendering
+- [ ] 0.31 · Direct builders: flow, sequence, architecture and timeline from a table or CSV, with no model
+- [ ] 0.32 · Studio round two: user test with three people, real-reviewer judging, the Hybrid default decided
+- [ ] 0.33 · Outputs and hand-offs: slides export, course embed, save to a shared gallery
+- [ ] 0.34 · Remote planning pilot with local rendering
+- [ ] 0.35 · 1.0 candidate: library major upgrades, frozen contracts, screen-reader walkthrough, documentation
+
+Where the open tasks below land: *Automated generation check* (9) and *Verify lab-built lessons* (10) in 0.28; *Bring your own data* (14) in 0.31; *User test of the generation flow* (8) in 0.32; *Save to gallery from the page* and the Google Slides export in 0.33; *Generation on your own host* in 0.34; *Major-version upgrades* and *Accessibility, next* in 0.35. Gallery lessons are a standing track of two or three a release (see *Gallery balance*).
 
 ## Visualization Studio
 
@@ -31,9 +37,10 @@ Scheduled for 0.29, run from a Node.js checkout; 0.30 packages it with the MCP s
 
 Decided (December 20, 2026): the mockups are reworked around the prototype and agreed before any build; Claude is the only model for now; the Studio offers two modes, **Claude** and **Direct** (the MCP tools with no model).
 
-Still to decide, on the reworked mockups: which pick-list options come back; whether the plan step stays.
+Still to decide, on the reworked mockups (shared December 20, 2026): whether Direct's reach today is enough for 0.29 or the 0.31 builders move in; whether the plan step is dropped as a screen, as the prototype does; how the Studio reaches Claude (the Claude Code sign-in on the machine, or a key the user enters); whether slide export stays out of 0.29.
 
-- [ ] Rework the mockups around the prototype and agree them.
+- [x] Rework the mockups around the prototype: four steps (Describe, Compare, Inspect, Refine and export), each shown in Claude mode and in Direct mode.
+- [ ] Agree the mockups.
 - [ ] Two modes, chosen up front: Claude drafts the spec and writes the versions; Direct plans with the MCP tools and builds only what needs no model (verified gallery matches, declarative charts from the user's data), and says what it cannot do.
 
 - [ ] Launch a local browser UI from a Node.js checkout (0.29).
@@ -41,7 +48,9 @@ Still to decide, on the reworked mockups: which pick-list options come back; whe
 - [ ] Capture the goal, audience, constraints, optional data and desired output.
 - [ ] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.
 - [ ] Let the user refine a candidate, choose a winner and save interactive HTML or a static image.
-- [ ] Export to Google Slides with an image and a link to the interactive version. Not in the 0.29 acceptance check; decide once the first slice is in use.
+- [ ] Export to Google Slides with an image and a link to the interactive version (0.33). Not in the 0.29 acceptance check.
+- [ ] Direct builders (0.31): a flow from sources, targets and amounts; a sequence from actors and messages; an architecture diagram from nodes and edges; a timeline from tasks and dates. Each takes a pasted table or a CSV file, validates it like `chartLesson` does, and is verified like any lesson. Today Direct builds only a bar, line or dot chart from 2 to 32 rows.
+- [ ] Let Claude mode fill the same specifications in place of drawing code, and measure cost and pass rate against written renderers (0.31).
 
 ## Product tasks by theme
 
