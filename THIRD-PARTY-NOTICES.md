@@ -9,7 +9,7 @@ It records what each package declares. It is not legal advice.
 
 | Package | Version | Licence | Licence text | Files shipped |
 | --- | --- | --- | --- | --- |
-| [@xyflow/react](https://github.com/xyflow/xyflow) | 12.12.0 | MIT | [LICENSE](licenses/@xyflow+react/LICENSE) | `lib/@xyflow/react@12.12.0/dist/umd/index.js` |
+| [@xyflow/react](https://github.com/xyflow/xyflow) | 12.12.0 | MIT | [LICENSE](licenses/xyflow-react/LICENSE) | `lib/@xyflow/react@12.12.0/dist/umd/index.js` |
 | [chart.js](https://github.com/chartjs/Chart.js) | 4.6.1 | MIT | [LICENSE.md](licenses/chart.js/LICENSE.md) | `lib/chart.js@4.6.1/dist/chart.umd.js` |
 | [codemirror](https://github.com/codemirror/basic-setup) | 6.0.1 | MIT | [LICENSE](licenses/codemirror/LICENSE) | `vendor/codemirror.min.js` |
 | [cytoscape](https://github.com/cytoscape/cytoscape.js) | 3.34.4 | MIT | [LICENSE](licenses/cytoscape/LICENSE) | `lib/cytoscape@3.34.4/dist/cytoscape.min.js` |

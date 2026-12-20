@@ -45,6 +45,11 @@ test('scripts/skill_files.mjs lists every file in kit/, and its examples exist w
   for (const slug of Object.values(TOOLKIT_EXAMPLES.fromGallery)) assert.ok(gal.order.includes(slug) && !gal.refs[slug], `${slug} is not a gallery lesson`);
 });
 
+test('skill folder: every path uses only the characters a saved skill may hold (letters, digits, space, _ . - / ( ) and the comma), or Claude refuses the archive', () => {
+  const odd = walk(folder).map(rel).filter(f => !/^[A-Za-z0-9 _.\-/(),]+$/.test(f));
+  assert.deepEqual(odd, [], 'a scoped package name such as @xyflow/react must be spelled without @ and + in a folder name');
+});
+
 test('skill folder: the skill text, the guide, the version, the whole kit and every example, and nothing the text names is missing', () => {
   assert.equal(read(`dist/skill/${SKILL_NAME}/SKILL.md`), read('docs/SKILL.lesson-visual-bakeoff.md'));
   assert.equal(read(`dist/skill/${SKILL_NAME}/AUTHORING.md`), read('AUTHORING.md'));

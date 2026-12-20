@@ -17,7 +17,10 @@ import { libraryFiles } from './libfiles.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'licenses');
-const safe = name => name.replace('/', '+');
+const safe = name => name.replace('/', '+');                        // how an unpacked package's folder is named: @xyflow+react@12.12.0
+// The folder under licenses/. It travels inside the skill archive, whose paths may hold only letters, digits, space, _ . - / ( ) and
+// the comma, so a scoped name loses its @ and its slash: @xyflow/react -> xyflow-react.
+const folderOf = name => name.replace(/^@/, '').replace('/', '-');
 
 // Checked in under vendor/, not fetched by the mirror. The bundle's first line names what it contains.
 export const VENDORED = { codemirror: { version: '6.0.1', files: ['vendor/codemirror.min.js'] } };
@@ -96,12 +99,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       continue;
     }
     const pkg = JSON.parse(fs.readFileSync(path.join(src, 'package.json'), 'utf8'));
-    const out = path.join(dir, safe(name)); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+    const out = path.join(dir, folderOf(name)); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
     const texts = [];
     const copy = (rel) => {
       const p = path.join(src, rel);
       if (fs.statSync(p).isDirectory()) { for (const f of fs.readdirSync(p).sort()) copy(path.join(rel, f)); return; }
-      fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true }); fs.copyFileSync(p, path.join(out, rel)); texts.push(safe(name) + '/' + rel.split(path.sep).join('/'));
+      fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true }); fs.copyFileSync(p, path.join(out, rel)); texts.push(folderOf(name) + '/' + rel.split(path.sep).join('/'));
     };
     for (const f of fs.readdirSync(src).sort()) if (isText(f)) copy(f);
     if (!texts.length) fs.rmSync(out, { recursive: true, force: true });
@@ -115,7 +118,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       ...(NOTES[name] ? { note: NOTES[name] } : {}),
     };
   }
-  for (const name of Object.keys(notices.packages)) if (!shippedPackages()[name]) { delete notices.packages[name]; fs.rmSync(path.join(dir, safe(name)), { recursive: true, force: true }); }
+  for (const name of Object.keys(notices.packages)) if (!shippedPackages()[name]) { delete notices.packages[name]; fs.rmSync(path.join(dir, folderOf(name)), { recursive: true, force: true }); }
   notices.packages = Object.fromEntries(Object.entries(notices.packages).sort(([a], [b]) => a < b ? -1 : 1));
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'notices.json'), JSON.stringify(notices, null, 2) + '\n');
