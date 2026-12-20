@@ -20,5 +20,14 @@
       "The 2D map is a projection of synthetic 3D vectors, so distances on it are only approximate.",
       "On a phone only the top rows of the ranking fit; the rest are summarised as a count."
     ]
+  },
+  "c": {
+    "lib": "d3",
+    "form": "Voronoi",
+    "explanation": "The flat map again, cut into nearest-neighbour regions with D3's Voronoi layout: every point inside a cell is closer to that passage than to any other, so the cell the question lands in is its nearest neighbour. A circle then grows from the question and takes in cells in order of distance, and the k passages kept by cosine score are filled in. It makes \"nearest\" a place you can point at, and it shows the cost of flattening honestly: the k nearest cells on the map are not always the k best cosine scores, and the passages that differ are ringed. It says nothing about the third dimension the other two versions show.",
+    "caveats": [
+      "Cells are drawn on the 2D projection, so their borders are approximate for the 3D vectors; the ranking always uses cosine similarity",
+      "With 24 passages the cells are large; a real index has millions of points and groups them into far fewer cells"
+    ]
   }
 }
