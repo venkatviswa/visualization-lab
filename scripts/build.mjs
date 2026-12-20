@@ -9,6 +9,7 @@ import { chartLesson } from '../kit/declarative.mjs';
 import { createPlanner, inputSchema } from '../kit/composition.mjs';
 import { libraryFiles } from './libfiles.mjs';
 import { BUILT_IN, TOOLKIT_EXAMPLES, KIT_FILES } from './skill_files.mjs';
+import { noticesMarkdown } from './notices.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
@@ -161,7 +162,11 @@ if (haveMirror) for (const f of libFiles) {
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
 fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
-for (const f of ["README.md", "AUTHORING.md", "LIBRARIES.md", "ROADMAP.md", "BACKLOG.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => /^v[0-9.]+\.md$/.test(f)).map(f => "docs/" + f)]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+// The libraries under dist/lib/ and dist/vendor/ keep their own licences: the notices page and the licence texts ship beside them.
+fs.writeFileSync(path.join(root, "THIRD-PARTY-NOTICES.md"), noticesMarkdown());
+fs.rmSync(path.join(dist, "licenses"), { recursive: true, force: true });
+fs.cpSync(path.join(root, "licenses"), path.join(dist, "licenses"), { recursive: true });
+for (const f of ["README.md", "AUTHORING.md", "LIBRARIES.md", "THIRD-PARTY-NOTICES.md", "ROADMAP.md", "BACKLOG.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => /^v[0-9.]+\.md$/.test(f)).map(f => "docs/" + f)]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 // examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
 // lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
 // the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.

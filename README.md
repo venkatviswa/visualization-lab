@@ -2,7 +2,7 @@
 
 A browser workbench for building interactive visuals with JavaScript, and comparing how different libraries explain the same idea.
 
-[Which library should I choose?](LIBRARIES.md) · [Roadmap and release status](ROADMAP.md) · [Task backlog](BACKLOG.md) · [Changelog](CHANGELOG.md)
+[Which library should I choose?](LIBRARIES.md) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Roadmap and release status](ROADMAP.md) · [Task backlog](BACKLOG.md) · [Changelog](CHANGELOG.md)
 
 **Try [gradient descent in 0.26](docs/v0.26.md).** Search for **overshoot** in **Get inspired**. Compare rates 0.25 and 0.75. Why do two steps that land on opposite sides of zero produce the same loss? Switch between straight and sketched arrows to see which makes the step easier to follow.
 
@@ -297,7 +297,7 @@ Paste the terms into the goal, ideally with a weight and a theme for each, for e
 
 ## Libraries
 
-All libraries load at fixed versions: from `lib/` beside the page on a hosted copy, otherwise from jsDelivr, with unpkg as the fallback for previews. **Works offline** puts them inside a downloaded page.
+All libraries load at fixed versions: from `lib/` beside the page on a hosted copy, otherwise from jsDelivr, with unpkg as the fallback for previews. **Works offline** puts them inside a downloaded page. Each library keeps its own licence; [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists them, with the licence texts under `licenses/`. Read it before you pass on a page that carries a library.
 
 | Library | View | Best for |
 | --- | --- | --- |
@@ -356,7 +356,7 @@ See **AUTHORING.md** (published beside this file): the spec format, the model an
 
 ## Hosting it yourself
 
-The lab is a static site, so any static host serves it. The repository publishes itself to **GitHub Pages**: after the test workflow passes on `main`, `.github/workflows/pages.yml` builds `dist/` (reusing the verified gallery the tests cached) and deploys it, with `vislab.html` also served as `index.html`. Turn it on once under the repository's **Settings → Pages → Build and deployment → Source: GitHub Actions**; the address is then `https://<user>.github.io/<repository>/`. You can also run the **pages** workflow by hand from the Actions tab.
+The lab is a static site, so any static host serves it. The page is a complete document, so it lays out the same on a host, opened as a file, on a phone and inside Claude. The repository publishes itself to **GitHub Pages**: after the test workflow passes on `main`, `.github/workflows/pages.yml` builds `dist/` (reusing the verified gallery the tests cached) and deploys it, with `vislab.html` also served as `index.html`. Turn it on once under the repository's **Settings → Pages → Build and deployment → Source: GitHub Actions**; the address is then `https://<user>.github.io/<repository>/`. You can also run the **pages** workflow by hand from the Actions tab.
 
 The build copies the library files into `dist/lib/` (from the mirror, `npm run mirror`), so a hosted copy's previews and offline downloads need no CDN. A hosted copy runs in explore mode (see *Gotchas*): no Claude, so no drafting, generating, refining or chat, and no sign-in either. To generate on your own host you need a small server-side function that holds an API key and calls Claude for the page; that is in the backlog. Netlify, Vercel or Cloudflare Pages work the same way as GitHub Pages: publish the `dist/` folder after `npm run build` and `npm run build:gallery`.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Pack the bake-off skill as one self-contained folder and one archive, from what `npm run build` put in dist/:
-//   dist/skill/lesson-visual-bakeoff/         SKILL.md, AUTHORING.md, VERSION, kit/, examples/
+//   dist/skill/lesson-visual-bakeoff/         SKILL.md, AUTHORING.md, THIRD-PARTY-NOTICES.md, licenses/, VERSION, kit/, examples/
 //   dist/skill/lesson-visual-bakeoff.zip      the same folder, to upload where a skill is added as a zip
 //   dist/skill/lesson-visual-bakeoff.skill    the same bytes under the name Claude's skill import takes
 // The skill needs nothing outside its folder: no repository, no published artifact. Run `npm run build:skill`.
@@ -22,6 +22,9 @@ fs.mkdirSync(path.join(folder, 'examples'), { recursive: true });
 
 fs.copyFileSync(path.join(root, 'docs/SKILL.lesson-visual-bakeoff.md'), path.join(folder, 'SKILL.md'));
 fs.copyFileSync(path.join(root, 'AUTHORING.md'), path.join(folder, 'AUTHORING.md'));
+// The skill carries no library files, but the pages it builds load them, and --offline copies them in: say whose they are.
+fs.copyFileSync(path.join(root, 'THIRD-PARTY-NOTICES.md'), path.join(folder, 'THIRD-PARTY-NOTICES.md'));
+fs.cpSync(path.join(root, 'licenses'), path.join(folder, 'licenses'), { recursive: true });
 fs.writeFileSync(path.join(folder, 'VERSION'), `${SKILL_NAME}, built from Visualization Lab ${version}\n`);
 for (const f of KIT_FILES) fs.copyFileSync(path.join(root, 'kit', f), path.join(folder, 'kit', f));
 for (const f of fs.readdirSync(path.join(dist, 'examples')).sort()) fs.copyFileSync(path.join(dist, 'examples', f), path.join(folder, 'examples', f));
