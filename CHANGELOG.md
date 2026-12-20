@@ -5,6 +5,8 @@
 - Added optional KaTeX and Rough.js components for equation and illustration work.
 - Added [gradient descent](docs/v0.26.md) with a plain loss curve, an interactive number line and an offline MathML equation.
 - Included both SVG contenders in one packaged lesson and added math recommendations to the composition planner.
+- Fixed *Orbits and escape*: a launch above escape speed at an upward angle was called a crash ("Crashes after 0 min") because the low point of its open path lies below the surface. The body is already past that point and never returns, so the lesson now says it escapes, as the integrated path always showed. A closed orbit that dips below the surface still crashes. The check failed at those settings, but nothing ran it there until 0.20 made verify test every control's extremes; this was the failure in the gallery job since then.
+- A unit test now runs every gallery lesson's check at every combination of its controls' minimum, default and maximum (445 combinations, in Node, a few seconds), so a wrong corner is caught without the browser sweep.
 
 ## 0.25.0 — offline geography
 

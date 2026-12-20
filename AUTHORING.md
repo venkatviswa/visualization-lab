@@ -374,7 +374,7 @@ Before a lesson ships, someone checks:
 
 - [ ] The objective is one sentence from the learner's side, and the defaults show it.
 - [ ] Every simplification and every illustrative number is in `assumptions`.
-- [ ] The check tests the claim, holds at every control's min and max, and would fail if the model were wrong.
+- [ ] The check tests the claim, holds at every control's min and max and at any mix of them (a learner can set several controls at once; `test/unit/specs.test.mjs` sweeps every gallery lesson), and would fail if the model were wrong.
 - [ ] No renderer computes a value the model could return.
 - [ ] No renderer creates inputs or runs its own clock for lesson progress.
 - [ ] `seek(t)` draws the same picture for the same `t`, and `seek(duration)` is a complete end state.
