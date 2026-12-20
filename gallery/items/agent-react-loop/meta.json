@@ -21,5 +21,14 @@
       "Node text is cut to two lines; the full thought, call or result appears in the panel when you click",
       "On a phone the diagram is scaled down and some edge labels are left out"
     ]
+  },
+  "c": {
+    "lib": "d3",
+    "form": "icicle",
+    "explanation": "The same run as a trace, drawn with D3's partition layout as an icicle: the run on top, its six turns below, and every thought, tool call, tool answer and approval under its turn, each as wide as the time it took. It answers a question the story and the loop diagram cannot: where did the time go? Almost all of it is waiting, on a timed-out tool and on a person, while the thinking and the working tool calls are slivers. Playback fills the bands in order. Narrow bands have no room for a label, so the quick steps are readable only from the caption as playback passes them.",
+    "caveats": [
+      "Step times are illustrative, chosen to be typical in proportion, not measured",
+      "Width is time, so the steps that matter most to the outcome (the policy check) are among the thinnest bands"
+    ]
   }
 }
