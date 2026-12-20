@@ -13,7 +13,8 @@ function el(tag, attrs, parent, textContent) {
 const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 function draw() {
   if (!svg || !M) return;
-  const W = rootEl.clientWidth, H = rootEl.clientHeight, narrow = W < 560, S = Object.fromEntries(M.steps.map(s => [s.id, s.t])), ov = M.overlap;
+  const W = rootEl.clientWidth, H = rootEl.clientHeight, narrow = W < 560, S = Object.fromEntries(M.steps.map(s => [s.id, s.t])), ov = M.overlap, slots = { both: [], onlyProfile: [], onlyTruth: [] };
+  ov.regionOf.forEach((name, i) => { if (slots[name]) slots[name].push(i); });
   svg.setAttribute('width', W); svg.setAttribute('height', H); svg.replaceChildren();
   const step = M.steps.filter(s => s.t <= T + 1e-6).pop() || M.steps[0];
   const ruleIn = ease((T - S.rule) / 2.2), gather = ease((T - S.match) / 3.2), truthIn = ease((T - S.reveal) / 1.6), done = T >= S.reveal + 1.6;
@@ -21,7 +22,7 @@ function draw() {
   el('text', { x: 12, y: 21, 'font-size': 14, 'font-weight': 600, fill: C.ink }, svg, step.title + ' · ' + M.ruleShort);
   const fo = el('foreignObject', { x: 12, y: 27, width: W - 24, height: narrow ? 52 : 36 });
   const note = document.createElement('div'); note.style.cssText = 'font:12.5px/1.35 system-ui,sans-serif;color:' + C.muted + ';overflow:hidden;max-height:' + (narrow ? 51 : 34) + 'px';
-  note.textContent = done ? ov.both.length + ' of Maria\'s ' + ov.truth.length + ' records are in her profile; ' + ov.onlyProfile.length + ' belong to someone else; ' + ov.onlyTruth.length + ' of hers were left out.' : step.note;
+  note.textContent = done ? ov.counts.both + ' of Maria\'s ' + ov.truth.length + ' records are in her profile; ' + ov.counts.onlyProfile + ' belong to someone else; ' + ov.counts.onlyTruth + ' of hers were left out.' : step.note;
   fo.appendChild(note);
   // geometry: two circles side by side, three chip columns (left crescent, overlap, right crescent)
   const top = narrow ? 88 : 72, bottom = H - 30, cy = (top + bottom) / 2, r = Math.max(40, Math.min((bottom - top) / 2, W * 0.3)), gap = r * 0.62;
@@ -37,8 +38,7 @@ function draw() {
   }
   // every record is a chip: it waits in a row at the bottom, joins the rule's circle if the rule took it, then settles
   // into its region when the truth appears. Records in neither set stay in the row.
-  const region = i => ov.both.includes(i) ? 'both' : ov.onlyProfile.includes(i) ? 'onlyProfile' : ov.onlyTruth.includes(i) ? 'onlyTruth' : null;
-  const slots = { both: ov.both, onlyProfile: ov.onlyProfile, onlyTruth: ov.onlyTruth };
+  const region = i => slots[ov.regionOf[i]] ? ov.regionOf[i] : null;
   const poolCols = Math.max(1, Math.floor((W - 24) / (chipW + 6))), poolRows = Math.ceil(M.records.length / poolCols), poolTop = H - 6 - poolRows * rowH;
   const arrived = ease((T - S.arrive) / 2.4);
   M.records.forEach(rec => {
@@ -56,9 +56,9 @@ function draw() {
   });
   if (done) {
     const lab = (x, s, col) => el('text', { x, y: bottom + 18 > poolTop - 4 ? cy + r + 14 : bottom + 18, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: col }, svg, s);
-    lab(colX.onlyProfile, ov.onlyProfile.length + (narrow ? ' wrong' : ' merged in wrongly'), ov.onlyProfile.length ? C.bad : C.muted);
-    lab(colX.both, ov.both.length + ' right', C.truth);
-    lab(colX.onlyTruth, ov.onlyTruth.length + (narrow ? ' missed' : ' left out (duplicates)'), ov.onlyTruth.length ? C.amber : C.muted);
+    lab(colX.onlyProfile, ov.counts.onlyProfile + (narrow ? ' wrong' : ' merged in wrongly'), ov.counts.onlyProfile ? C.bad : C.muted);
+    lab(colX.both, ov.counts.both + ' right', C.truth);
+    lab(colX.onlyTruth, ov.counts.onlyTruth + (narrow ? ' missed' : ' left out (duplicates)'), ov.counts.onlyTruth ? C.amber : C.muted);
   }
 }
 window.lab = {
