@@ -20,5 +20,14 @@
       "Edge reasons are labelled only on two-record profiles; larger groups use a caption (and solid or dashed lines for email or phone)",
       "Record details after grouping are in hover tooltips, which do not work on touch screens"
     ]
+  },
+  "c": {
+    "lib": "svg",
+    "form": "Venn diagram",
+    "explanation": "Two overlapping sets for Maria, drawn in plain SVG: the records the match rule put in the same profile as her portal record, and the records that really are hers. The overlap is what the rule got right; the left crescent is other people merged into her profile, and the right crescent is her own records left behind as duplicates. It turns the rule's two kinds of error into two places you can count, which the story and the graph only show as colours. It follows one person, so a false merge between the other two members does not appear here.",
+    "caveats": [
+      "Anchored on Maria Lopez's portal record (R1); the other two members have no diagram of their own",
+      "The circles are the same size whatever the counts: read the chips and the numbers, not the areas"
+    ]
   }
 }

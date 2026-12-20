@@ -9,7 +9,7 @@ export const BUILT_IN = ['projectile', 'rocket', 'pipeline', 'terms'];
 //   fromGallery:  <example name>: <gallery slug>, copied from gallery/items/<slug>/ at build time (one source, checked by the gallery tests)
 export const TOOLKIT_EXAMPLES = {
   fromExamples: ['flows'],
-  lessons: { delivery: 'provider-delivery', migration: 'migration-errors', regions: 'regional-rates', descent: 'descent-step' },
+  lessons: { delivery: 'provider-delivery', migration: 'migration-errors', regions: 'regional-rates', descent: 'descent-step', journey: 'ea-address-change', incident: 'agent-observability' },
   fromCharts: { weekly: 'examples/flows/weekly.chart.json' },
   fromGallery: { regions: 'regional-rates', migration: 'migration-errors', delivery: 'provider-delivery', oauth: 'oauth-sign-in', routes: 'fewest-hops', records: 'ea-record-flow', hires: 'regional-hires' }
 };

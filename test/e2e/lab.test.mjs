@@ -4,7 +4,7 @@
 // the gallery tab (load on demand, filters, surprise me, open, use this prompt, the replace guard); dark mode and phone width.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, labUrlForTests, launch, statuses, sleep, audit } from '../helpers.mjs';
+import { startServer, labUrlForTests, launch, statuses, problems, sleep, audit } from '../helpers.mjs';
 
 import fs from 'fs';
 import path from 'path';
@@ -51,7 +51,7 @@ test('a first visit opens on the gallery opener; built-in examples load, every v
     await loadExample(page, btn); await sleep(6000);
     const st = await statuses(page);
     assert.equal(st.length, versions, btn);
-    assert.ok(allPass(st), btn + ': ' + JSON.stringify(st));
+    assert.ok(allPass(st), btn + ': ' + JSON.stringify(st) + ' ' + JSON.stringify(await problems(page)));
     assert.ok((await page.$eval('#compareBanner', n => n.hidden)) === false);
     assert.match(await page.$eval('#compareBanner .learn', n => n.innerText), /A vs B/);
   }

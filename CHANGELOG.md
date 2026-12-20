@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.27.0 — six more forms, on lessons you already have
+
+- Added eight versions to seven gallery lessons, so the six chart forms still marked planned each have a working example. See [the guide](docs/v0.27.md).
+  - Cumulative flow on *Why a support backlog explodes*, in Vega-Lite and in Apache ECharts (the second gallery example for each).
+  - Voronoi on *How RAG finds the right policy passages* (D3).
+  - Venn diagram on *Who is Maria? Identity resolution* (plain SVG).
+  - Icicle on *Watch an agent resolve a billing dispute* (D3), with illustrative step times.
+  - Journey map on *One address change, eight systems* (SVG with Lucide icons, a composition).
+  - Fishbone on *Is the agent healthy?* (SVG with the sketch style, a composition).
+  - Word cloud on *Data governance terms and how they connect*, sized by how many terms each links to.
+- Each lesson's model returns what its new form draws, and each check holds the new fields to the rest of the model. No renderer computes.
+- The skill's examples gain `journey.lesson.json` and `incident.lesson.json` as worked composites.
+- Steadied two browser tests that failed at random on CI: the Hybrid score test now waits for the restored score, and the built-in examples test prints each version's problems when one fails.
+- Not included: a second D3 Sankey gallery lesson, and the new subjects in the backlog (vocabulary, medallion layers, MCP tool calling, evals).
+
 ## 0.26.0 — equations and illustrated steps
 
 - Added optional KaTeX and Rough.js components for equation and illustration work.

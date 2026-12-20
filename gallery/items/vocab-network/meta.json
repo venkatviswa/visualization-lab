@@ -20,5 +20,14 @@
       "On a phone the cards stack in one scrolling column; playback scrolls to the focus card, so related cards in other themes can be off screen.",
       "On wide screens the larger theme takes two columns, which can read as two separate groups."
     ]
+  },
+  "c": {
+    "lib": "wordcloud",
+    "form": "word cloud",
+    "explanation": "The same fourteen terms as a word cloud (D3 with d3-cloud): each term is sized by how many other terms it connects to, coloured by theme, and the focus term and its neighbours stay dark while the rest fade. It answers one question at a glance, which terms are the hubs of this vocabulary, and nothing else: the relations themselves, which the network draws as sentences, are gone. Set beside the network it shows what a word cloud is good for and where it stops.",
+    "caveats": [
+      "Degrees run only from 2 to 4, so the size differences are modest",
+      "Position in a word cloud means nothing; only size and colour carry information"
+    ]
   }
 }

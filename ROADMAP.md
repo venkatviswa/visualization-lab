@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.30
 
-**Updated December 19, 2026 · Working version 0.26 · Next planned milestone 0.27**
+**Updated December 19, 2026 · Working version 0.27 · Next planned milestone 0.28**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -21,12 +21,12 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.24 | Implemented | Apache ECharts and analytical exploration | [Guide](docs/v0.24.md) · [#13](https://github.com/venkatviswa/visualization-lab/pull/13) |
 | 0.25 | Implemented | Offline geography | [Guide](docs/v0.25.md) · [#14](https://github.com/venkatviswa/visualization-lab/pull/14) |
 | 0.26 | Implemented | KaTeX and optional Rough.js styling | [Guide](docs/v0.26.md) · [Tests](test/e2e/descent.test.mjs) |
-| 0.27 | Planned | Gallery coverage and skill examples | Open |
+| 0.27 | Implemented | Six missing forms, second examples and packaged composites | [Guide](docs/v0.27.md) · [Tests](test/unit/specs.test.mjs) |
 | 0.28 | Planned | Verification and comparative evaluation | Open |
 | 0.29 | Planned | Installable local MCP package | Open |
 | 0.30 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
 
-**Current coverage** includes 15 primary renderers, 16 recommendation intents, nine MCP tools and 42 gallery lessons with 100 implementations. ELK.js is an optional layout engine for React Flow. Mermaid and Cytoscape now each have a second gallery example.
+**Current coverage** includes 15 primary renderers, 16 recommendation intents, nine MCP tools and 42 gallery lessons with 108 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
 
 **Open verification** includes independent judging with real reviewers, live embedding comparisons, full gallery CI and release checks. The [Studio proposal](BACKLOG.md#visualization-studio) is tracked separately until it has a milestone.
 
@@ -140,6 +140,6 @@ Use the following cross-library trials to test whether learners can explain a re
 | Gradient descent • Why does the next step overshoot? | The [one-step lesson](docs/v0.26.md) compares a plain SVG curve and a KaTeX number line. Future contenders could add a Plotly surface or animated D3 trajectory. |
 | Retrieval • Why did this passage rank first? | Three.js with KaTeX, React Flow with ELK, Story with D3. Use identical vectors and scores. |
 
-Close the eight form gaps with a treemap and icicle of an agent trace, Voronoi regions for nearest neighbors, a Venn diagram for identity overlap, cumulative flow for a ticket queue, a fishbone for an incident, a journey map for an address change and a choropleth of provider coverage. Give Word Cloud a ranked-bar comparison and D3 Sankey a second flow lesson. Preserve the vocabulary priorities and physics pause in the backlog.
+The eight form gaps are closed: treemap (0.24), choropleth (0.25) and, in [0.27](docs/v0.27.md), an icicle of an agent trace, Voronoi regions for nearest neighbors, a Venn diagram for identity overlap, cumulative flow for a ticket queue, a fishbone for an incident and a journey map for an address change. Word Cloud has a second example on the vocabulary network. Still open: a second D3 Sankey flow lesson. Preserve the vocabulary priorities and physics pause in the backlog.
 
 **Evaluate only when a lesson requires it.** Consider bpmn-js and dmn-js for formal process and decision interchange after reviewing watermark obligations. Consider Observable Plot for statistical authoring, MapLibre and deck.gl for advanced maps, vis-timeline for scheduling, Sigma.js for large graphs, Excalidraw for editable whiteboards, Matter.js for collision physics, JSXGraph for interactive geometry and VexFlow for notation. Defer CAD and other specialized renderers until there is a concrete lesson and an export strategy.

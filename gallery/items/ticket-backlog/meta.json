@@ -19,5 +19,23 @@
     "caveats": [
       "Arrivals and backlog use different units, so they are drawn as two charts rather than on one shared axis"
     ]
+  },
+  "c": {
+    "lib": "vegalite",
+    "form": "cumulative flow",
+    "explanation": "A Vega-Lite cumulative flow diagram: everything that has arrived since Monday, stacked as resolved below and still waiting above, with a dashed line for the resolved total with one more agent. The height of the top band is the backlog, so a queue that never clears shows as a band that never closes, and one that clears every night pinches shut each morning. The whole chart is one declarative specification and playback only moves a signal. It shows totals well and the hourly rhythm poorly: the busy hours that cause the backlog are a change of slope, not a visible spike.",
+    "caveats": [
+      "The view is rebuilt when a control or the size changes; during playback only the time signal moves",
+      "Exact values for an hour are in the caption, not on hover"
+    ]
+  },
+  "d": {
+    "lib": "echarts",
+    "form": "cumulative flow",
+    "explanation": "The same cumulative flow in Apache ECharts, with the readings it adds for exploring: a crosshair tooltip that gives arrived, resolved and waiting for any hour, and a pin on the hour the backlog peaks. Beside the Vega-Lite version it shows what an options object buys over a declarative specification: more built-in interaction for less reasoning about the grammar. Like every cumulative chart it hides the hourly rhythm that the Chart.js version shows directly.",
+    "caveats": [
+      "The peak pin sits on the arrived line at the peak hour, and appears only once playback has passed it",
+      "Hover needs a pointer; on a touch screen tap the chart"
+    ]
   }
 }

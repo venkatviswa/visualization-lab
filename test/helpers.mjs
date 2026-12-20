@@ -57,6 +57,8 @@ export async function statuses(page, timeout = 30000) {
   return st;
 }
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+// What each version's Problems list says, for an assertion message: "2 errors" alone does not say which errors.
+export const problems = page => page.$$eval('.pane', ns => ns.map(n => [n.dataset.vid, [...n.querySelectorAll('[data-r=problems] li')].map(li => li.innerText.split('\n')[0].slice(0, 200))]).filter(([, list]) => list.length));
 
 // Accessibility audit with axe-core (WCAG 2.1 A and AA plus best practices) of the page as it is now; the sandboxed preview
 // frames are skipped (their content is the lesson's own drawing; the Text tab and the downloaded pages' text version cover it).
