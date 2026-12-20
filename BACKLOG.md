@@ -18,7 +18,8 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] Publish a [library selection guide](LIBRARIES.md) in the README and Lab Guide.
 - [x] 0.25 · Offline geography and ranked regional comparisons
 - [x] 0.26 · KaTeX and optional illustrated styling
-- [ ] 0.27 · Remaining gallery forms, library coverage and packaged examples
+- [x] 0.27 · Remaining gallery forms, library coverage and packaged examples
+  - [ ] A second D3 Sankey gallery lesson: *where the tokens go* on the context-window lesson (sources: system prompt, user turns, tool results, replies; fates: still verbatim, folded into the summary, gone). Left out of 0.27.
 - [ ] 0.28 · Full verification, teaching evaluation and retrieval benchmarks
 - [ ] 0.29 · Installable local MCP package
 - [ ] 0.30 · Remote planning pilot with local rendering
@@ -146,7 +147,7 @@ A pass over the common chart families against the lab's audiences (enterprise pr
 - [x] **Who talks to whom** (chord and arc diagrams; architecture). The integration dependencies of the spaghetti-hub lesson as a chord diagram and an arc diagram, before and after the hub, so a third renderer can be added to that lesson rather than a new one. Check: the chord count equals the integration count.
 - [x] **Where the minutes go, again** (waterfall). A waterfall version of the CI timeline and of the context-window budget, as a renderer added to those two lessons. Check: the bars sum to the total.
 - [x] **Which option?** (radar, parallel coordinates, bullet graph). Architecture options scored on cost, latency, compliance and effort as a radar and as parallel coordinates; KPIs against targets as bullet graphs beside the gauges executives ask for, from one spec, so the lesson teaches why the bullet is the better picture. The bake-off rubric could render the same way.
-- [ ] **Smaller forms for existing lessons (0.27)**: a treemap and icicle of an agent trace (agent loop), a Voronoi of nearest-neighbour retrieval (RAG), a Venn or Euler view of identity resolution, a cumulative-flow stacked area of the ticket backlog, a fishbone for an incident review, a journey map of Maria's day (address change).
+- [x] **Smaller forms for existing lessons (0.27)**: a treemap and icicle of an agent trace (agent loop), a Voronoi of nearest-neighbour retrieval (RAG), a Venn or Euler view of identity resolution, a cumulative-flow stacked area of the ticket backlog, a fishbone for an incident review, a journey map of Maria's day (address change).
 - [x] **Geospatial (0.25)**. Compare a bundled D3 map and a ranked table. The [Leaflet trial](docs/v0.25.md) favored keeping all six states visible.
 - [ ] Revisit Leaflet when a lesson needs county detail or switchable layers.
 - [x] **Poll charts**: a dot-and-range lesson in the newspaper style (estimate dot, margin-of-error bar, sample size as a control). Folded into *Before and after* above.

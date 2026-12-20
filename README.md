@@ -6,6 +6,8 @@ A browser workbench for building interactive visuals with JavaScript, and compar
 
 **Try [gradient descent in 0.26](docs/v0.26.md).** Search for **overshoot** in **Get inspired**. Compare rates 0.25 and 0.75. Why do two steps that land on opposite sides of zero produce the same loss? Switch between straight and sketched arrows to see which makes the step easier to follow.
 
+**See [six more forms in 0.27](docs/v0.27.md).** In **Get inspired**, search for “backlog”, “RAG”, “Maria”, “billing dispute”, “address change” or “healthy”. Each lesson has a new version in a form the gallery lacked: cumulative flow, Voronoi, Venn diagram, icicle, journey map and fishbone.
+
 **Explore [offline geography in 0.25](docs/v0.25.md).** In **Get inspired**, search for “rejection rate”. Compare a six-state map with a ranked table. Switch quarters and see why the state with the most rejected records can have a relatively low rate.
 
 **Try [migration errors in 0.24](docs/v0.24.md).** In **Get inspired**, search for “migration errors”. Select Contact and compare the leading failure reason with the full batch across Apache ECharts, D3 and Vega-Lite.

@@ -278,7 +278,7 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | Voronoi | nearest-neighbour regions around points | d3 | RAG retrieval |
 | Venn diagram | overlapping sets | d3, svg | identity resolution |
 | cumulative flow | stacked areas of work by state over time | vegalite, echarts, chartjs, plotly | ticket backlog |
-| fishbone | causes grouped by category leading to an effect | svg, reactflow | planned |
+| fishbone | causes grouped by category leading to an effect | svg, reactflow | is the agent healthy |
 | journey map | a person's steps, touchpoints and feelings along a timeline | story, svg | address change |
 | choropleth | areas shaded by a rate with a common denominator | d3 | regional rejections |
 | ranked table | compare exact rates and their underlying counts | svg | regional rejections |
