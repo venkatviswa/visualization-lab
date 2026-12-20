@@ -45,9 +45,17 @@ test('scripts/skill_files.mjs lists every file in kit/, and its examples exist w
   for (const slug of Object.values(TOOLKIT_EXAMPLES.fromGallery)) assert.ok(gal.order.includes(slug) && !gal.refs[slug], `${slug} is not a gallery lesson`);
 });
 
+test('skill folder: every path uses only the characters a saved skill may hold (letters, digits, space, _ . - / ( ) and the comma), or Claude refuses the archive', () => {
+  const odd = walk(folder).map(rel).filter(f => !/^[A-Za-z0-9 _.\-/(),]+$/.test(f));
+  assert.deepEqual(odd, [], 'a scoped package name such as @xyflow/react must be spelled without @ and + in a folder name');
+});
+
 test('skill folder: the skill text, the guide, the version, the whole kit and every example, and nothing the text names is missing', () => {
   assert.equal(read(`dist/skill/${SKILL_NAME}/SKILL.md`), read('docs/SKILL.lesson-visual-bakeoff.md'));
   assert.equal(read(`dist/skill/${SKILL_NAME}/AUTHORING.md`), read('AUTHORING.md'));
+  // the pages the skill builds load other people's libraries: the notices and the licence texts travel with it
+  assert.equal(read(`dist/skill/${SKILL_NAME}/THIRD-PARTY-NOTICES.md`), read('THIRD-PARTY-NOTICES.md'));
+  for (const n of Object.values(json('licenses/notices.json').packages)) for (const t of n.texts) assert.equal(read(`dist/skill/${SKILL_NAME}/licenses/${t}`), read('licenses/' + t), t);
   assert.ok(read(`dist/skill/${SKILL_NAME}/VERSION`).includes(json('package.json').version));
   assert.deepEqual(fs.readdirSync(path.join(folder, 'kit')).sort(), [...KIT_FILES].sort());
   assert.deepEqual(fs.readdirSync(path.join(folder, 'examples')).sort(), fs.readdirSync(path.join(root, 'dist/examples')).sort());

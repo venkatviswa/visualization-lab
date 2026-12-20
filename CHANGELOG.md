@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.1 — closing out what is built
+
+- **The page is a complete document.** Served on its own (GitHub Pages, a file), it used to open in quirks mode, lay out at desktop width on a phone, keep the browser's 8 px margin and show the controls panel after New lab, because it leaned on what the Claude viewer wraps around a page. It now has its own doctype, language, viewport and margin, and one rule that keeps anything marked `hidden` from being displayed.
+- **Third-party notices.** `THIRD-PARTY-NOTICES.md` lists every library file the project ships, with its version and licence, and the licence texts are under `licenses/`. Both travel with a hosted copy and with the skill. GSAP (free of charge, not open source), p5 (LGPL-2.1) and ELK (EPL-2.0) carry a plain-language note; read them before passing on a page that carries a library.
+- **Room in the page.** The single size ceiling (the page was 1,900 characters under it) is replaced by two budgets, one for the hand-written source and one for the built page, and the build reports what each inlined part adds.
+- Fixed the footer border of *Is the agent healthy?*, version A (`border-chTop` for `border-top`).
+- The roadmap now shows 0.18 to 0.27 as merged, as GitHub records it.
+
 ## 0.27.0 — six more forms, on lessons you already have
 
 - Added eight versions to seven gallery lessons, so the six chart forms still marked planned each have a working example. See [the guide](docs/v0.27.md).

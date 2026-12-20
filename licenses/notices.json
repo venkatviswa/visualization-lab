@@ -1,0 +1,177 @@
+{
+  "packages": {
+    "@xyflow/react": {
+      "version": "12.12.0",
+      "license": "MIT",
+      "repository": "https://github.com/xyflow/xyflow",
+      "texts": [
+        "xyflow-react/LICENSE"
+      ]
+    },
+    "chart.js": {
+      "version": "4.6.1",
+      "license": "MIT",
+      "repository": "https://github.com/chartjs/Chart.js",
+      "texts": [
+        "chart.js/LICENSE.md"
+      ]
+    },
+    "codemirror": {
+      "version": "6.0.1",
+      "license": "MIT",
+      "repository": "https://github.com/codemirror/basic-setup",
+      "texts": [
+        "codemirror/LICENSE"
+      ]
+    },
+    "cytoscape": {
+      "version": "3.34.4",
+      "license": "MIT",
+      "repository": "https://github.com/cytoscape/cytoscape.js",
+      "texts": [
+        "cytoscape/LICENSE"
+      ]
+    },
+    "d3": {
+      "version": "7.9.0",
+      "license": "ISC",
+      "repository": "https://github.com/d3/d3",
+      "texts": [
+        "d3/LICENSE"
+      ]
+    },
+    "d3-cloud": {
+      "version": "1.2.9",
+      "license": "BSD-3-Clause",
+      "repository": "https://github.com/jasondavies/d3-cloud",
+      "texts": [
+        "d3-cloud/LICENSE"
+      ]
+    },
+    "d3-sankey": {
+      "version": "0.12.3",
+      "license": "BSD-3-Clause",
+      "repository": "https://github.com/d3/d3-sankey",
+      "texts": [
+        "d3-sankey/LICENSE"
+      ]
+    },
+    "echarts": {
+      "version": "6.1.0",
+      "license": "Apache-2.0",
+      "repository": "https://github.com/apache/echarts",
+      "texts": [
+        "echarts/LICENSE",
+        "echarts/NOTICE",
+        "echarts/licenses/LICENSE-d3"
+      ],
+      "note": "Apache-2.0: its NOTICE file travels with it, and is kept beside the licence here."
+    },
+    "elkjs": {
+      "version": "0.12.2",
+      "license": "EPL-2.0 OR GPL-3.0-or-later",
+      "repository": "https://github.com/kieler/elkjs",
+      "texts": [
+        "elkjs/LICENSE.md"
+      ],
+      "note": "Dual licensed; used here under EPL-2.0. Weak copyleft: changes to ELK’s own files stay under the EPL."
+    },
+    "gsap": {
+      "version": "3.15.0",
+      "license": "GSAP Standard License",
+      "repository": "https://github.com/greensock/GSAP",
+      "texts": [],
+      "licenseUrl": "https://gsap.com/standard-license",
+      "note": "Not open source. Free of charge, commercial use included, under the GSAP Standard License, which does not allow use in tools that compete with Webflow’s visual animation builder. The package carries no licence text: read the terms at the link before passing GSAP on inside a product."
+    },
+    "katex": {
+      "version": "0.19.1",
+      "license": "MIT",
+      "repository": "https://github.com/KaTeX/KaTeX",
+      "texts": [
+        "katex/LICENSE"
+      ]
+    },
+    "lucide": {
+      "version": "1.61.0",
+      "license": "ISC",
+      "repository": "https://github.com/lucide-icons/lucide",
+      "texts": [
+        "lucide/LICENSE"
+      ]
+    },
+    "mermaid": {
+      "version": "12.2.0",
+      "license": "MIT",
+      "repository": "https://github.com/mermaid-js/mermaid",
+      "texts": [
+        "mermaid/LICENSE"
+      ]
+    },
+    "p5": {
+      "version": "1.9.4",
+      "license": "LGPL-2.1",
+      "repository": "https://github.com/processing/p5.js",
+      "texts": [
+        "p5/license.txt"
+      ],
+      "note": "Weak copyleft. The file ships unchanged. Changes to p5 itself, and copies of it passed on to others, stay under the LGPL."
+    },
+    "plotly.js-dist-min": {
+      "version": "2.35.2",
+      "license": "MIT",
+      "repository": "https://github.com/plotly/plotly.js",
+      "texts": [
+        "plotly.js-dist-min/LICENSE"
+      ]
+    },
+    "react": {
+      "version": "18.3.1",
+      "license": "MIT",
+      "repository": "https://github.com/facebook/react",
+      "texts": [
+        "react/LICENSE"
+      ]
+    },
+    "react-dom": {
+      "version": "18.3.1",
+      "license": "MIT",
+      "repository": "https://github.com/facebook/react",
+      "texts": [
+        "react-dom/LICENSE"
+      ]
+    },
+    "roughjs": {
+      "version": "4.6.6",
+      "license": "MIT",
+      "repository": "https://github.com/pshihn/rough",
+      "texts": [
+        "roughjs/LICENSE"
+      ]
+    },
+    "three": {
+      "version": "0.186.1",
+      "license": "MIT",
+      "repository": "https://github.com/mrdoob/three.js",
+      "texts": [
+        "three/LICENSE"
+      ]
+    },
+    "vega": {
+      "version": "6.4.3",
+      "license": "BSD-3-Clause",
+      "repository": "https://github.com/vega/vega",
+      "texts": [
+        "vega/LICENSE"
+      ]
+    },
+    "vega-lite": {
+      "version": "6.5.0",
+      "license": "BSD-3-Clause",
+      "repository": "https://github.com/vega/vega-lite",
+      "texts": [
+        "vega-lite/LICENSE"
+      ]
+    }
+  }
+}

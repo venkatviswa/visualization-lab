@@ -9,6 +9,7 @@ import { chartLesson } from '../kit/declarative.mjs';
 import { createPlanner, inputSchema } from '../kit/composition.mjs';
 import { libraryFiles } from './libfiles.mjs';
 import { BUILT_IN, TOOLKIT_EXAMPLES, KIT_FILES } from './skill_files.mjs';
+import { noticesMarkdown } from './notices.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
@@ -99,7 +100,9 @@ const renderContract = 'Contract (mandatory, from the lesson authoring guide):\n
   + '\n\nChart form names (use one of these for "form" when it fits, otherwise two to four plain words): ' + forms.map(f => f.name).join(', ') + '.';
 
 let page = read('src/vislab.html');
-const fill = (ph, val) => { if (!page.includes(ph)) throw new Error('src/vislab.html is missing ' + ph); page = page.replace(ph, () => val); };
+// What each placeholder adds to the page, written to dist/page-parts.json so the size test can say which part grew.
+const parts = { source: page.length, page: 0, inlined: {} };
+const fill = (ph, val) => { if (!page.includes(ph)) throw new Error('src/vislab.html is missing ' + ph); parts.inlined[ph.replace(/[^A-Z0-9_]/g, '')] = val.length; page = page.replace(ph, () => val); };
 fill('/*@RFCSS@*/', read('kit/reactflow.css').replace(/<\/script/gi, '<\\/script'));
 fill('/*@LIBS@*/\n', LIBS);
 fill('/*@STORY3D_KIT@*/\n', KIT + '\n');
@@ -145,6 +148,8 @@ const dist = path.join(root, 'dist');
 fs.mkdirSync(path.join(dist, 'vendor'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'kit'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'vislab.html'), page);
+parts.page = page.length;
+fs.writeFileSync(path.join(dist, 'page-parts.json'), JSON.stringify(parts, null, 2) + '\n');
 for (const [name, data] of [['composition-catalog', catalog], ['composition-schema', inputSchema(catalog)]]) {
   fs.writeFileSync(path.join(dist, name + '.json'), JSON.stringify(data, null, 2) + '\n');
 }
@@ -161,7 +166,11 @@ if (haveMirror) for (const f of libFiles) {
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
 fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
-for (const f of ["README.md", "AUTHORING.md", "LIBRARIES.md", "ROADMAP.md", "BACKLOG.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => /^v[0-9.]+\.md$/.test(f)).map(f => "docs/" + f)]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+// The libraries under dist/lib/ and dist/vendor/ keep their own licences: the notices page and the licence texts ship beside them.
+fs.writeFileSync(path.join(root, "THIRD-PARTY-NOTICES.md"), noticesMarkdown());
+fs.rmSync(path.join(dist, "licenses"), { recursive: true, force: true });
+fs.cpSync(path.join(root, "licenses"), path.join(dist, "licenses"), { recursive: true });
+for (const f of ["README.md", "AUTHORING.md", "LIBRARIES.md", "THIRD-PARTY-NOTICES.md", "ROADMAP.md", "BACKLOG.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => /^v[0-9.]+\.md$/.test(f)).map(f => "docs/" + f)]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 // examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
 // lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
 // the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.
