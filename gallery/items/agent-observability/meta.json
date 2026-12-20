@@ -32,5 +32,19 @@
       "Ridges overlap by design, so a short ridge below a tall one can be partly hidden",
       "Phone width keeps only the start time of each window and drops the p95 labels"
     ]
+  },
+  "d": {
+    "lib": "svg",
+    "form": "fishbone",
+    "composition": {
+      "id": "incident-fishbone",
+      "primary": "svg",
+      "style": "rough"
+    },
+    "explanation": "An incident review drawn as a fishbone in plain SVG with a hand-sketched line style: the breach at the head, and four bones of candidate causes (the change, load, alerting, measurement). Until the breach the causes are open questions; after it each one is marked as the cause, a contributor or ruled out, with the number from the day that settles it. It teaches the habit the charts cannot: listing what else it could have been and ruling it out with evidence. It shows no data over time, so it only makes sense beside one of the charts.",
+    "caveats": [
+      "The six causes are fixed; a real review would add its own",
+      "The sketched lines are a style choice and carry no meaning"
+    ]
   }
 }
