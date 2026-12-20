@@ -13,10 +13,32 @@ test('build runs and is deterministic', () => {
   build(); const a = read('dist/vislab.html');
   build(); const b = read('dist/vislab.html');
   assert.equal(a, b, 'two builds produced different pages');
-  assert.ok(a.length > 150000 && a.length < 450000, 'unexpected page size ' + a.length);
+});
+
+// Two budgets instead of one ceiling, so a failure says which half grew. The hand-written page is src/vislab.html; the
+// build then inlines the kit, the built-in examples and the opener lesson (dist/page-parts.json lists each part's size).
+// Both budgets are tripwires against accidental bloat, not hard limits: raise one on purpose, with the reason in the commit.
+const SOURCE_BUDGET = 175000, PAGE_BUDGET = 520000;
+test('page size: the hand-written source and the built page stay inside their budgets, and the build reports every inlined part', () => {
+  const src = read('src/vislab.html').length, built = read('dist/vislab.html').length, parts = json('dist/page-parts.json');
+  const biggest = Object.entries(parts.inlined).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${v}`).join(', ');
+  assert.equal(parts.source, src, 'page-parts.json: source size');
+  assert.equal(parts.page, built, 'page-parts.json: page size');
+  assert.ok(Object.keys(parts.inlined).length >= 15 && parts.inlined.EXAMPLES > 0 && parts.inlined.OPENER > 0, 'every placeholder is reported');
+  assert.ok(src > 100000 && src < SOURCE_BUDGET, `src/vislab.html is ${src} characters (budget ${SOURCE_BUDGET})`);
+  assert.ok(built > 150000 && built < PAGE_BUDGET, `the built page is ${built} characters (budget ${PAGE_BUDGET}); the largest inlined parts are ${biggest}`);
 });
 
 const page = () => read('dist/vislab.html');
+
+test('built page: a complete document on its own (doctype, language, viewport, no body margin, hidden parts stay hidden), not a fragment that relies on the Claude viewer', () => {
+  const src = page();
+  assert.match(src, /^<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n/);
+  assert.match(src, /<\/head>\n<body>\n/);
+  assert.match(src, /<\/script>\n<\/body>\n<\/html>\n$/);
+  assert.match(src, /\nbody\{margin:0;/, 'the page resets the body margin itself');
+  assert.match(src, /\n\[hidden\]:not\(\.frame\)\{display:none!important\}/, 'a class that sets display must not un-hide a hidden element');
+});
 const scripts = () => [...page().matchAll(/<script(?![^>]*(type="text\/plain"|importmap|type="module"))[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[2]);
 
 test('built page: declares UTF-8 within its first 1024 bytes, so a file or a static host (GitHub Pages) shows no garbled characters', () => {

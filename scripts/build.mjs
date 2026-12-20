@@ -100,7 +100,9 @@ const renderContract = 'Contract (mandatory, from the lesson authoring guide):\n
   + '\n\nChart form names (use one of these for "form" when it fits, otherwise two to four plain words): ' + forms.map(f => f.name).join(', ') + '.';
 
 let page = read('src/vislab.html');
-const fill = (ph, val) => { if (!page.includes(ph)) throw new Error('src/vislab.html is missing ' + ph); page = page.replace(ph, () => val); };
+// What each placeholder adds to the page, written to dist/page-parts.json so the size test can say which part grew.
+const parts = { source: page.length, page: 0, inlined: {} };
+const fill = (ph, val) => { if (!page.includes(ph)) throw new Error('src/vislab.html is missing ' + ph); parts.inlined[ph.replace(/[^A-Z0-9_]/g, '')] = val.length; page = page.replace(ph, () => val); };
 fill('/*@RFCSS@*/', read('kit/reactflow.css').replace(/<\/script/gi, '<\\/script'));
 fill('/*@LIBS@*/\n', LIBS);
 fill('/*@STORY3D_KIT@*/\n', KIT + '\n');
@@ -146,6 +148,8 @@ const dist = path.join(root, 'dist');
 fs.mkdirSync(path.join(dist, 'vendor'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'kit'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'vislab.html'), page);
+parts.page = page.length;
+fs.writeFileSync(path.join(dist, 'page-parts.json'), JSON.stringify(parts, null, 2) + '\n');
 for (const [name, data] of [['composition-catalog', catalog], ['composition-schema', inputSchema(catalog)]]) {
   fs.writeFileSync(path.join(dist, name + '.json'), JSON.stringify(data, null, 2) + '\n');
 }

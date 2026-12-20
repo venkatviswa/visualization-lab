@@ -252,6 +252,24 @@ test('empty state offers the examples; the header shows the current lesson; typi
   await ctx.close();
 });
 
+test('served on its own the page is a complete document: standards mode, a viewport, no body margin, and nothing marked hidden is displayed', async () => {
+  const { ctx, page, errors } = await fresh();
+  assert.equal(await page.evaluate(() => document.compatMode), 'CSS1Compat', 'no doctype means quirks mode');
+  assert.equal(await page.$eval('meta[name=viewport]', m => m.content), 'width=device-width,initial-scale=1');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).margin), '0px');
+  // The tests elsewhere read the hidden attribute, which is true either way; what a person sees is the computed display.
+  // Preview frames are the one exception: a hidden frame stays laid out so its version keeps drawing.
+  const shown = () => page.$$eval('[hidden]', ns => ns.filter(n => !n.classList.contains('frame') && getComputedStyle(n).display !== 'none').map(n => n.id || n.className));
+  assert.deepEqual(await shown(), [], 'with a lesson open');
+  await page.click('#btnNew'); await sleep(400);
+  assert.equal(await page.$eval('#controlsPanel', n => n.hidden), true);
+  assert.deepEqual(await shown(), [], 'after New lab');
+  await page.click('#pageSeg [data-page="inspire"]'); await sleep(1500);
+  assert.deepEqual(await shown(), [], 'in Get inspired');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('gallery failure path shows a message instead of a blank tab', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
   const page = await ctx.newPage(); await page.route('**/gallery/data.js', r => r.abort());

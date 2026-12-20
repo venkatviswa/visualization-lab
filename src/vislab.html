@@ -1,5 +1,8 @@
+<!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<script>document.documentElement.lang = document.documentElement.lang || "en";</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Visualization Lab</title>
 <meta name="claude:search" content="Visualization Lab is a browser workbench for building interactive teaching visuals. You describe a concept, review a spec with a small model and a check, generate the same lesson with several JavaScript libraries (p5.js, three.js, D3, Chart.js, Plotly, React Flow and others) and compare the versions side by side with shared controls and play bars. A Get inspired gallery holds finished lessons on enterprise architecture, processes, data stories, vocabulary, ML and LLMs. Also a visualization playground or lesson visual bake-off.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +27,9 @@
   --accent:#7ea2ff; --accent-ink:#0b1020; --a:#7ea2ff; --b:#f0a35e; --c:#4fd1c5; --d:#c4a6ff; --e:#f48fb1; --f:#a3e635; --good:#5cc28d; --bad:#ff8a80; --warn:#f2b54f; --focus:#9db8ff; color-scheme:dark;
   --hl-kw:#c9a7ff; --hl-str:#f2a98c; --hl-num:#7fd1e8; --hl-com:#8b93a7; --hl-fn:#9db8ff; --hl-def:#e5e8ee}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);padding-inline:16px;padding-block:0 32px}
+/* A class that sets display must not un-hide a hidden element. A hidden preview frame stays laid out (see .frame[hidden]). */
+[hidden]:not(.frame){display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);padding-inline:16px;padding-block:0 32px}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 h1,h2,h3{margin:0;text-wrap:balance}
@@ -278,7 +283,8 @@ table.rubric td.win{color:var(--good)}
 details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-
+</head>
+<body>
 <a class="skip" href="#versions">Skip to the versions</a>
 <p class="sr" id="announce" aria-live="polite"></p>
 <header class="top">
@@ -2019,3 +2025,5 @@ $("galSearch").placeholder = "Search " + GALLERY_COUNT + " lessons\u2026";
 })();
 })();
 </script>
+</body>
+</html>
