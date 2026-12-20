@@ -49,3 +49,15 @@ test('resolved assets include modules, local kit files and CSS without sending e
   assert.ok(validate({ composition: 'reactflow' }).assets.includes('kit/reactflow.css'));
   assert.ok(!JSON.stringify(story).includes('<script'));
 });
+
+test('gradient descent offers optional math and sketch components and a hybrid example', async () => {
+  const result = await propose(keyword, {goal:'Show how gradient descent changes with learning rate'});
+  assert.equal(result.intent,'math');
+  assert.ok(result.recommendations.some(c => c.composition.supporting.includes('katex')));
+  const example = examples({components:['rough','katex']}).examples[0];
+  assert.equal(example.slug,'descent-step');
+  const { contenders } = plan(read('dist/examples/descent.lesson.json'),'hybrid');
+  assert.deepEqual(contenders.map(c => c.id),['loss-curve','signed-step']);
+  assert.deepEqual(contenders[0].scripts,[]);
+  assert.deepEqual(contenders[1].scripts.map(f => f.split('@')[0]),['katex','roughjs']);
+});

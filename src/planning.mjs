@@ -58,10 +58,10 @@ export async function propose(advise, { goal, audience, constraints = {}, intent
   const response = await advise({ goal: objective, intent, dimension: constraints.dimension ?? 'any' });
   const focus = response.intent;
   const pool = [];
-  function add(primary, form, strategy, supporting, layout) {
+  function add(primary, form, strategy, supporting, layout, style) {
     if (constraints.allowedLibraries && !constraints.allowedLibraries.includes(primary)) return;
     const dimension = constraints.dimension ?? (catalog.libraries.find(l => l.id === primary).dim === '3D' ? '3D' : '2D');
-    const c = { primary, id: [primary,layout,supporting].filter(Boolean).join('-'), layout, form, strategy,
+    const c = { primary, id: [primary,layout,supporting,style].filter(Boolean).join('-'), layout, style, form, strategy,
       constraints: { dimension, offline: constraints.offline, accessible: constraints.accessible },
       ...(supporting ? { supporting: [supporting] } : {}) };
     const result = resolve(c);
@@ -81,6 +81,10 @@ export async function propose(advise, { goal, audience, constraints = {}, intent
     add(pick.id, pick.form, pick.why + detail);
   }
   if (picks.length && constraints.dimension !== '3D') {
+    if (focus === 'math') {
+      add('svg', 'number line', 'Render the equation with KaTeX and relate each substituted value to the signed step.', 'katex');
+      add('svg', 'number line', 'Sketch the step with Rough.js. Keep exact endpoints and typeset labels. Compare with plain strokes.', 'katex', undefined, 'rough');
+    }
     if (focus === 'architecture') add('reactflow', 'architecture diagram',
       'Use ELK to route each integration through a named input or output port. Trace the normal path and the retry path.', undefined, 'elkjs');
     const paired = diagrams.has(focus) ? diagramsPaired : measuresPaired;

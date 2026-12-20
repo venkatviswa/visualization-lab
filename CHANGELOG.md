@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0 — equations and illustrated steps
+
+- Added optional KaTeX and Rough.js components for equation and illustration work.
+- Added [gradient descent](docs/v0.26.md) with a plain loss curve, an interactive number line and an offline MathML equation.
+- Included both SVG contenders in one packaged lesson and added math recommendations to the composition planner.
+
 ## 0.25.0 — offline geography
 
 - Added [regional rejection rates](docs/v0.25.md) with bundled outlines, a ranked table and two synthetic quarters.

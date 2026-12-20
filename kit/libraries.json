@@ -13,11 +13,13 @@
         "gsap": { "source": "story", "for": ["story", "svg", "d3", "d3sankey", "reactflow"] }
       },
       "supporting": {
+        "katex": { "asset": "katex@0.19.1/dist/katex.min.js", "for": ["svg", "d3", "p5", "plotly", "three"] },
         "lucide": { "source": "story", "for": ["story", "story3d", "svg", "d3", "reactflow"] },
         "chartjs": { "package": "chart.js", "source": "chartjs", "for": ["story", "svg", "d3", "p5", "reactflow"] },
         "d3": { "source": "d3", "for": ["story", "svg", "reactflow"] }
       },
       "style": {
+        "rough": { "asset": "roughjs@4.6.6/bundled/rough.js", "for": ["svg", "d3"] },
         "default": { "for": "*" }
       }
     },

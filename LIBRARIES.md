@@ -58,11 +58,15 @@ The primary renderer draws the lesson. A helper handles a smaller job. For examp
 
 | Helper | Job in the Lab |
 | --- | --- |
+| [KaTeX](https://katex.org/) `katex` | Typesets a formula with the current numbers. Try it when a reader needs to connect the calculation to a moving point. |
+| [Rough.js](https://roughjs.com/) `rough` | Draws an arrow or outline with a hand-drawn feel. Keep tick marks and labels precise so the sketch stays easy to read. |
 | [ELK.js](https://github.com/kieler/elkjs) | Routes lines between named inputs and outputs, especially useful when a diagram has several paths. |
 | [GSAP](https://gsap.com/) | Coordinates motion so a multi-step story can pause, resume and replay. |
 | [Lucide](https://lucide.dev/) | Supplies consistent icons for people, documents and systems. |
 | [React and React DOM](https://react.dev/) | Build and update the interactive boxes used by React Flow. |
 | [Vega](https://vega.github.io/vega/) | Runs the detailed drawing instructions that Vega-Lite creates. |
 | D3, Chart.js and built-in layouts | D3 draws the output of the cloud and Sankey layouts. Chart.js can add a small chart to a story. Cytoscape can arrange its own network. |
+
+**Try the helpers together.** Search for **overshoot** in the gallery. The formula shows the exact update while the arrow shows which way the point moves. Clear **Sketch the step** to compare the same arrow drawn with straight lines. The equation uses the browser’s native MathML support and needs no separate font download.
 
 Use the [authoring guide](AUTHORING.md) for compatible combinations and the [roadmap](ROADMAP.md) for planned additions.

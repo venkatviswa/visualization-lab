@@ -1,0 +1,53 @@
+{
+  "title": "When does gradient descent overshoot?",
+  "objective": "Take one gradient descent step on a quadratic loss. Can a step cross the minimum and still reduce the loss?",
+  "view": "2D",
+  "recommended": {
+    "library": "svg",
+    "why": "Compare heights on the loss curve. A lower point means less loss, even when the step crosses zero."
+  },
+  "params": [
+    {
+      "id": "rate",
+      "label": "Learning rate",
+      "min": 0.25,
+      "max": 1.25,
+      "step": 0.25,
+      "value": 0.75,
+      "labels": [
+        "0.25",
+        "0.5",
+        "0.75",
+        "1",
+        "1.25"
+      ]
+    },
+    {
+      "id": "start",
+      "label": "Start x",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "value": 2
+    }
+  ],
+  "ui": {
+    "choiceButtons": true,
+    "stepChips": true,
+    "startPaused": true
+  },
+  "assumptions": [
+    "One update on L(x) = x² with gradient 2x and positive starting x.",
+    "The thresholds apply to this quadratic. The rate control selects quarter steps."
+  ],
+  "units": [
+    "unitless"
+  ],
+  "learnerPrompts": {
+    "predict": "At rate 0.75, will crossing zero raise the loss?",
+    "explain": "Why do rates 0.25 and 0.75 give the same final loss?"
+  },
+  "modelCode": "function model(p, seconds = 0) {\n  const phase = seconds < 3 ? 0 : seconds < 6 ? 1 : 2;\n  const x = p.start, rate = p.rate, slope = 2*x;\n  const step = -rate*slope, next = x+step;\n  const before = x*x, after = next*next;\n  const delta = after-before;\n  const result = next === 0 ? 'Reached the minimum.' :\n    next > 0 ? 'Closer to zero.' : 'Crossed zero.';\n  const summary = result+' Loss '+before+' → '+after+\n    (delta < 0 ? ' (lower).' : delta > 0 ? ' (higher).' : ' (unchanged).');\n  const captions = ['Start at x = '+x+'. Loss is '+before+'.',\n    'Slope '+slope+' × rate '+rate+' gives a move of '+(-step)+' to the left.',summary];\n  return { phase, x, rate, slope, step, next, before, after, delta, summary, caption:captions[phase] };\n}",
+  "checkCode": "function check(p) {\n  const m = model(p);\n  const pass = m.next === m.x*(1-2*m.rate) &&\n    m.after === m.before*(1-2*m.rate)**2 &&\n    (m.next < 0) === (m.rate > 0.5) &&\n    Math.sign(m.delta) === Math.sign(m.rate-1);\n  return { pass, detail:m.summary };\n}",
+  "expectAtDefaults": "m.next === -1 && m.before === 4 && m.after === 1"
+}

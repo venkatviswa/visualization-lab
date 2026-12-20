@@ -22,7 +22,7 @@ const rules = [
     'Show the changing state after each operation and mark the next choice.'],
   ['physics', 'Physics', /\b(physics|motion|forces?|gravity|projectiles?|pendulum|orbits?|velocity|acceleration|simulation)\b/g,
     'Change one physical parameter and predict how the trajectory changes.'],
-  ['math', 'Math', /\b(math\w*|geometry|equations?|functions?|derivatives?|integrals?|calculus|vectors?|trigonometry|parabola)\b/g,
+  ['math', 'Math', /\b(math\w*|gradient descent|learning rates?|geometry|equations?|functions?|derivatives?|integrals?|calculus|vectors?|trigonometry|parabola)\b/g,
     'Vary a parameter and connect the equation to the change in shape.'],
   ['terms', 'Vocabulary', /\b(vocabulary|terms?|buzzwords?|keywords?|word cloud|word frequencies|glossary|topics?)\b/g,
     'Show which terms dominate. Use bars when exact comparisons matter.'],

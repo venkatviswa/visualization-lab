@@ -4,6 +4,8 @@ A browser workbench for building interactive visuals with JavaScript, and compar
 
 [Which library should I choose?](LIBRARIES.md) · [Roadmap and release status](ROADMAP.md) · [Task backlog](BACKLOG.md) · [Changelog](CHANGELOG.md)
 
+**Try [gradient descent in 0.26](docs/v0.26.md).** Search for **overshoot** in **Get inspired**. Compare rates 0.25 and 0.75. Why do two steps that land on opposite sides of zero produce the same loss? Switch between straight and sketched arrows to see which makes the step easier to follow.
+
 **Explore [offline geography in 0.25](docs/v0.25.md).** In **Get inspired**, search for “rejection rate”. Compare a six-state map with a ranked table. Switch quarters and see why the state with the most rejected records can have a relatively low rate.
 
 **Try [migration errors in 0.24](docs/v0.24.md).** In **Get inspired**, search for “migration errors”. Select Contact and compare the leading failure reason with the full batch across Apache ECharts, D3 and Vega-Lite.
@@ -94,7 +96,7 @@ Start from: *Agentic delivery pipeline* for the method overview, *Watch an agent
 
 ## Get inspired
 
-Switch to **Get inspired** (top right) to browse 41 finished lessons:
+Switch to **Get inspired** (top right) to browse 42 finished lessons:
 
 | Subject | Lessons | Chart forms |
 | --- | --- | --- |
@@ -105,7 +107,7 @@ Switch to **Get inspired** (top right) to browse 41 finished lessons:
 | Data stories | Which state has the highest rejection rate? · Which migration errors should we fix first? · Which region is hiring fastest? · Simpson’s paradox in win rates · Before and after: did the new way of working work? (slope, dot plot with ranges, cohorts) · Why a support backlog explodes | choropleth, ranked table, treemap, linked bar charts, line chart, annotated bar chart, grouped bar chart, slope chart, dot plot with ranges, cohort chart, queue simulation |
 | ML and LLM | How a model learns: nudging two dials · Attention: what does "it" refer to? · The context window is the model's desk · Watch an agent resolve a billing dispute · Is the agent healthy? (latency drift on a control chart, violins and ridges) · Choosing a fraud threshold · How an LLM picks the next word · How RAG finds the right policy passages | scatter with fit line, line chart, arc diagram, heatmap, stacked blocks, stacked bar chart, waterfall, loop diagram, control chart, distribution plot, strip plot, probability bars, 3D scatter, scatter map |
 | Physics | Launch angle and projectile range · Rocket liftoff and escape · Pendulum and resonance · Orbits and escape (Newton's cannon) · Collisions: momentum balances, energy leaks | 2D simulation, 3D simulation, line chart |
-| Math | How one outlier pulls a least-squares line | scatter with fit line |
+| Math | When does gradient descent overshoot? · How one outlier pulls a least-squares line · Fewest hops | loss curve, number line, scatter with fit line, layered graph, network map |
 
 Each card shows the prompt, the library and **chart form** of each version (a Gantt timeline, a swimlane, a heatmap), and what comparing them teaches. The **Chart form** filter finds every lesson that uses a form, so "show me a heatmap" or "what does a swimlane look like here" is one click. The vocabulary of forms, what each fits, which libraries draw it and which forms are still planned, is the *Chart forms* table in the authoring guide; the code generator uses the same names, so a version you generate in the lab names its form too (in the Explain tab and the pane header).
 
@@ -337,7 +339,7 @@ All libraries load at fixed versions: from `lib/` beside the page on a hosted co
 - **The editor loads the first time you open Edit code.** If it can't load, you get a plain text box that still supports Run, Undo and line jumps.
 
 **Previews and delivery**
-- **The gallery loads separately.** The lab page is small; the 41 lessons and their thumbnails load the first time you open Get inspired, so that tab takes a moment on first use.
+- **The gallery loads separately.** The lab page is small; the 42 lessons and their thumbnails load the first time you open Get inspired, so that tab takes a moment on first use.
 - **Libraries come from a library server.** On a hosted copy (GitHub Pages) the previews load them from the `lib/` folder beside the page; inside Claude, from jsDelivr. Either way they move on to the next server (jsDelivr, then unpkg) for the rest of the session if one can't be reached, and the console says so. If none can be reached, each version says *Couldn't load p5.js* (or whichever library) in plain words with a **Retry** button; nothing is wrong with the lesson, so Fix errors is not offered. Downloaded pages load from jsDelivr unless **Works offline** was ticked.
 - **3D needs WebGL.** On machines without a capable graphics card (some virtual desktops), 3D versions can be slow or blank. Keep a 2D version as a fallback.
 - **"Reduce motion" changes playback.** With the operating system's reduce-motion setting on, animations open at their final state instead of playing. Press Play to watch them.

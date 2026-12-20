@@ -199,3 +199,9 @@ The catalog declares ECharts as a primary renderer. The mirror, offline export a
 ## Offline regional comparisons
 
 The regional lesson keeps the synthetic record counts and shared rate calculations in the model. Only the map renderer carries the simplified boundaries. It joins state names to the model, projects the polygons with D3 and includes the original license in the exported script. The table uses native HTML controls with SVG bars. No background tiles or geography services are required.
+
+## Equations and illustrated strokes
+
+KaTeX is a supporting component and Rough.js is a style. Each is an optional pinned script in the composition catalog. The standard resolver, mirror and offline exporter supply them only to contenders that request them. The gradient descent lesson uses native MathML output so the offline file needs no additional font or stylesheet assets.
+
+The packaged comparison preserves two SVG versions with unique composition IDs in one lesson file. This avoids overwriting one renderer with another when their primary library names match.

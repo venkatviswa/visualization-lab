@@ -177,8 +177,9 @@ for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.fromGallery)) {
   fs.copyFileSync(path.join(root, d + 'spec.json'), path.join(exd, name + '.spec.json'));
   for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) fs.copyFileSync(path.join(root, d + k + '.js'), path.join(exd, `${name}_${meta[k].lib}.js`));
 }
-for (const name of ['delivery', 'migration', 'regions']) {
-  const lesson = galleryLesson(TOOLKIT_EXAMPLES.fromGallery[name]);
+// Package same-primary contenders together so their code and component IDs stay distinct.
+for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.lessons)) {
+  const lesson = galleryLesson(slug);
   fs.writeFileSync(path.join(exd, name + '.lesson.json'), JSON.stringify({ visualizationLab: 1, lesson }, null, 2));
 }
 // One importable, runnable example for both the browser and the packaged skill.

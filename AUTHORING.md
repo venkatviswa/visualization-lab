@@ -245,6 +245,8 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | annotated bar chart | bars that split, move and get captions as a story unfolds | d3 | Simpson's paradox |
 | stacked bar chart | parts of a total per category | chartjs, plotly | context window |
 | probability bars | one bar per candidate, the bars summing to one | chartjs | next token |
+| loss curve | how an update changes the objective | svg, d3 | gradient descent |
+| number line | direction and size of a change | svg | gradient descent |
 | scatter with fit line | points, a fitted line and the residuals | svg, chartjs, p5 | model learning, regression outlier |
 | strip plot | every case as a dot along one axis, split by class, with a threshold line | d3 | fraud threshold |
 | scatter map | vectors flattened to a 2D map with distances drawn | d3 | RAG retrieval |
@@ -289,6 +291,12 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 Run `node kit/compose.mjs --catalog` to check the allowed roles. Use `node kit/compose.mjs --file handoffs.json` to validate a separate design plan. The primary is a registered library ID. The optional layout, animation, supporting and style fields describe additional parts. Give contenders distinct IDs even when they use the same primary. For example, `{"id":"provider","primary":"story"}` selects the existing story preset.
 
 Keep the composition on the lesson version alongside `lib` and `code`. Its primary must match the library. Use `--composition handoffs.json` when building with the toolkit. An existing output directory gives each contender its own file named by composition ID. In a composite, `window.lab = labViews(model, views)` provides an optional shared lifecycle. Each view mounts into a separate slot, draws from the shared snapshot, time and selection, and releases its resources on destroy. Run `node kit/build.mjs --lesson examples/flows-paired.lesson.json A paired.html` from the packaged skill folder to try it.
+
+### Equations and illustrated steps
+
+Use `{"id":"signed-step","primary":"svg","supporting":["katex"],"style":"rough"}` for a typeset equation and optional sketch. These entries load scripts. The renderer decides what to draw. Call `katex.render(tex, node, {output:"mathml", trust:false})` on model changes. This uses browser math layout without external styles or fonts. Provide a readable text summary as well.
+
+Use `rough.svg(svg).path(pathData, {seed:26})` for a repeatable stroke. Use standard SVG for exact positions and tick labels. In the packaged `examples/descent.lesson.json`, compare the same arrow with the sketch enabled and disabled.
 
 ## 7. Build, check and verify
 

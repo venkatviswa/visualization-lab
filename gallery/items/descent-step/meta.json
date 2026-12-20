@@ -1,0 +1,28 @@
+{
+  "slug": "descent-step",
+  "title": "When does gradient descent overshoot?",
+  "goal": "Take one gradient descent step on a quadratic loss. Can a step cross the minimum and still reduce the loss?",
+  "category": "Math",
+  "a": {
+    "lib": "svg",
+    "form": "loss curve",
+    "composition": {
+      "id": "loss-curve",
+      "primary": "svg"
+    },
+    "explanation": "Compare heights on the loss curve. A lower point means less loss, even when the step crosses zero."
+  },
+  "b": {
+    "lib": "svg",
+    "form": "number line",
+    "composition": {
+      "id": "signed-step",
+      "primary": "svg",
+      "supporting": [
+        "katex"
+      ],
+      "style": "rough"
+    },
+    "explanation": "Substitute the learning rate into the equation. Compare distances from zero on a number line. Toggle the sketch to check the same step with straight strokes."
+  }
+}
