@@ -311,6 +311,8 @@ All libraries load at fixed versions: from `lib/` beside the page on a hosted co
 | React Flow 12 (React 18.3) | 2D | Interactive process, workflow and architecture diagrams |
 | Cytoscape.js 3.34 | 2D | Network graphs laid out automatically (routing, dependencies), with algorithm state on nodes and edges |
 | Mermaid 12.2 | 2D | Sequence diagrams of messages between people and systems, one message at a time |
+| Vega-Lite 6.5 (on Vega 6.4) | 2D | Declarative charts from inline data: the same data as bars, lines or a heatmap by changing the specification |
+| Apache ECharts 6.1 | 2D | Drill-down and linked analytical charts: treemaps, and views that filter each other |
 | Story (SVG + GSAP 3.15 + Lucide icons) | 2D | Animated explainers with people, agents, code windows and documents |
 | 3D story (Story3D kit on three.js) | 3D | The same kind of story told in a 3D scene with props, camera moves and themes |
 | Plain SVG | 2D | Hand-built drawings with no library |
@@ -328,7 +330,7 @@ All libraries load at fixed versions: from `lib/` beside the page on a hosted co
 
 **While building**
 - **Drafting a new spec, opening a gallery lesson or clicking New lab replaces the current lesson**, including all its versions. When the lesson holds your own work (anything you drafted, generated or edited), these buttons ask you to click again. Download anything you want to keep first.
-- **The default comparisons apply to new specs only.** The three built-in examples keep their own comparisons.
+- **The default comparisons apply to new specs only.** The built-in examples keep their own comparisons.
 - **The view/library warning doesn't block you.** If you generate with a mismatch, the code follows the library, not the view.
 - **A passing check validates the model, not the picture.** The check proves the numbers are right; it can't tell if a label is misplaced or an animation misleads. Always look at the result.
 - **Generated code is a draft.** Review it, especially numbers marked as illustrative, before it goes in a course.
