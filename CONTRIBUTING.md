@@ -36,6 +36,8 @@ Never edit `dist/`, the generated tables, or the prompt text inside the page: th
 
 ### Composition changes
 
+The [0.19 guide](docs/v0.19.md) covers the resolver, shared views and `--lesson` builds. Run `node --test test/e2e/composite.test.mjs` after building with mirrored assets. Keep the sample renderer in `examples/flows/paired.js` synchronized with its generated lesson in `scripts/build.mjs`.
+
 Edit roles and presets in `kit/libraries.json`. Keep renderer asset pins in the existing library entries. The planner in `kit/composition.mjs` is shared by the CLI and the metadata build. Run `npm run build:skill` after catalog edits and include the generated skill table. Run `npm run test:lab` and add positive and negative cases to `test/unit/composition.test.mjs`. See [the composition guide](docs/v0.18.md).
 
 ## Setup

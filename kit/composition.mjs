@@ -77,7 +77,7 @@ export function createPlanner({ libraries, composition }) {
     // Only the exact built-in component set can use the single-ID builder unchanged.
     const presetOnly = ['layout','animation','style'].every(k => spec[k] === (defaults[k] ?? (k === 'style' ? 'default' : undefined)))
       && spec.supporting.length === (defaults.supporting || []).length;
-    return { lib: primary, composition: spec, buildMode: presetOnly ? 'preset' : 'plan-only' };
+    return { lib: primary, composition: spec, buildMode: presetOnly ? 'preset' : 'composite' };
   }
   const primary = libraries.map(({ id, name, dim }) => ({ id, name, dim, preset: plan(id).composition }));
   const catalog = { schemaVersion, primary, roles: parts };
@@ -113,4 +113,98 @@ export function inputSchema({ schemaVersion, primary, roles }) {
   });
   return { $schema: 'https://json-schema.org/draft/2020-12/schema', title: 'Visualization Lab composition',
     oneOf: [names, { type: 'object', required: ['primary'], additionalProperties: false, properties, allOf: restrictions }] };
+}
+
+// The primary head already owns its CSS, module map and inline setup. Only add
+// scripts for explicitly requested roles. Never accept a URL from lesson JSON.
+export function createResolver(source) {
+  const { plan, catalog } = createPlanner(source);
+  const components = new Map(Object.values(catalog.roles).flatMap(group => Object.entries(group)));
+  const scripts = new Map(source.libraries.map(l => {
+    const paths = [...l.head.matchAll(/<script src="\{\{CDN\}\}([^"]+)">/g)].map(m => m[1]);
+    return [l.id, paths];
+  }));
+  function resolve(input, expected) {
+    const result = plan(input);
+    const { composition: c, lib } = result;
+    if (expected && expected !== lib) fail('primary', 'expected ' + expected + ', received ' + lib);
+    const pins = new Map(), paths = new Set(), active = new Set(), done = new Set();
+    function add(path) {
+      const match = path.match(/^((?:@[^/]+\/)?[^@/]+)@([^/]+)\//);
+      if (!match) fail('asset', 'missing catalog version on ' + path);
+      const [, name, version] = match;
+      if (pins.has(name) && pins.get(name) !== version) fail('asset', 'conflicting versions for ' + name);
+      pins.set(name, version);
+      paths.add(path);
+    }
+    for (const path of scripts.get(lib)) add(path);
+    const primaryCount = paths.size;
+    function visit(name) {
+      if (!name || done.has(name)) return;
+      if (active.has(name)) fail('dependency', 'cycle at ' + name);
+      const part = components.get(name);
+      if (!part) fail('dependency', 'unknown component ' + name);
+      active.add(name);
+      for (const dep of part.requires || []) visit(dep);
+      if (part.source) {
+        const pkg = part.package || name;
+        const matched = scripts.get(part.source).filter(p => p.startsWith(pkg + '@'));
+        if (matched.length !== 1) fail('asset', 'expected one pinned script for ' + name);
+        add(matched[0]);
+      }
+      done.add(name);
+      active.delete(name);
+    }
+    for (const id of [c.layout, c.animation, ...c.supporting, c.style]) visit(id);
+    return { ...result, scripts: [...paths], extraScripts: [...paths].slice(primaryCount) };
+  }
+  return resolve;
+}
+
+// Caller supplies the expanded primary head, including any local CSS and import map.
+export function composedHead(head, resolved, cdn) {
+  const extra = resolved.extraScripts.map(path => '<script src="' + cdn + path + '"></script>').join('');
+  return head + extra + '<script>window.labViews=' + labViews.toString() + ';</script>';
+}
+
+// One host renderer controls named, independently owned child surfaces.
+// Renderers receive the same model snapshot, clock and selection on every draw.
+function labViews(modelFn, views) {
+  const entries = Object.entries(views);
+  if (!entries.length || new Set(Object.values(views)).size !== entries.length) throw new Error('Assign each surface its own view');
+  let root, snapshot, time = 0, selected = null, mounted = [];
+  function paint() {
+    for (const view of mounted) view.draw(snapshot, time, selected);
+  }
+  function select(value) { selected = value; paint(); }
+  function destroy() {
+    for (const view of mounted.splice(0).reverse()) view.destroy?.();
+    root?.replaceChildren();
+    root = null;
+    snapshot = selected = null;
+    time = 0;
+  }
+  return {
+    mount(target, params) {
+      if (root) destroy();
+      root = target;
+      snapshot = modelFn(params);
+      try {
+        for (const [name, view] of entries) {
+          const slot = document.createElement('div');
+          slot.dataset.surface = name;
+          root.append(slot);
+          mounted.push(view);
+          view.mount(slot, select);
+        }
+        paint();
+      } catch (error) { destroy(); throw error; }
+    },
+    update(params) { snapshot = modelFn(params); time = 0; selected = null; paint(); },
+    get duration() { return snapshot?.duration; },
+    get markers() { return snapshot?.markers; },
+    get markerLabels() { return snapshot?.markerLabels; },
+    seek(seconds) { time = seconds; paint(); },
+    destroy
+  };
 }

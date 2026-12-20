@@ -2,7 +2,7 @@
 
 A browser workbench for building interactive visuals with JavaScript, and comparing how different libraries explain the same idea.
 
-**Plan a visualization.** Run `npm run --silent compose -- story` to see the parts included in a preset. Add a supporting chart with `node kit/compose.mjs --json '{"primary":"story","supporting":["chartjs"]}'`. A **preset** works with the current builder. A **plan-only** result describes a combination for future rendering. See the [composition guide](docs/v0.18.md) for the schema, examples and compatibility rules.
+**Build a composite visualization.** Run `npm run build:skill` and import `dist/examples/flows-paired.lesson.json` into the lab. Follow 1,000 conversations through an SVG summary and interactive Chart.js bars. Both views share playback and controls. Download the result as HTML or a course page, with an offline option. The [0.19 guide](docs/v0.19.md) includes the CLI commands and a worked example.
 
 **Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. The five read-only tools recommend visualizations, list and compare libraries, retrieve notes and search the gallery. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md).
 

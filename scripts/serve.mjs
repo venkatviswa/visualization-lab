@@ -21,4 +21,8 @@ const server = http.createServer((req, res) => {
     fs.createReadStream(file).pipe(res);
   });
 });
-server.listen(port, () => console.log(`serving ${root} at http://localhost:${port}/  (lab: /dist/vislab.html)`));
+server.listen(port, () => {
+  const actual = server.address().port;
+  console.log(`serving ${root} at http://localhost:${actual}/  (lab: /dist/vislab.html)`);
+  process.send?.({ port: actual });
+});

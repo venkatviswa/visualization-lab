@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { createPlanner, inputSchema } from '../../kit/composition.mjs';
+import { createPlanner, createResolver, inputSchema } from '../../kit/composition.mjs';
 
 const read = path => JSON.parse(readFileSync(new URL('../../' + path, import.meta.url), 'utf8'));
 const source = read('kit/libraries.json');
@@ -46,10 +46,10 @@ test('separate contender IDs, implicit parts and explicit requirements survive s
   assert.deepEqual(a.composition.supporting, ['lucide', 'chartjs']);
   assert.deepEqual(b.composition.supporting, ['lucide']);
   assert.equal(a.composition.animation, 'gsap');
-  assert.equal(a.buildMode, 'plan-only');
+  assert.equal(a.buildMode, 'composite');
   assert.equal(b.buildMode, 'preset');
   assert.deepEqual(plan(JSON.parse(JSON.stringify(a.composition))), a);
-  assert.equal(plan({ primary: 'd3', layout: 'd3-sankey' }).buildMode, 'plan-only');
+  assert.equal(plan({ primary: 'd3', layout: 'd3-sankey' }).buildMode, 'composite');
   assert.equal(plan({ primary: 'plotly', constraints: { dimension: '3D' } }).buildMode, 'preset');
 });
 
@@ -83,7 +83,7 @@ test('CLI works outside the checkout and exports matching metadata and schema', 
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: tmpdir(), encoding: 'utf8' });
   assert.deepEqual(JSON.parse(run('--catalog').stdout), catalog);
   assert.deepEqual(JSON.parse(run('--schema').stdout), inputSchema(catalog));
-  assert.deepEqual(JSON.parse(run('--json', '{"primary":"story"}').stdout), plan('story'));
+  assert.deepEqual(JSON.parse(run('--json', '{"primary":"story"}').stdout), createResolver(source)('story'));
   const error = run('--json', '{"primary":"svg","layout":"unknown"}');
   assert.equal(error.status, 1);
   assert.match(error.stderr, /layout/);

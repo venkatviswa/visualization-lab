@@ -10,14 +10,19 @@ export const json = p => JSON.parse(read(p));
 export const exists = p => fs.existsSync(path.join(root, p));
 
 export function startServer() {
-  const port = 8800 + Math.floor(Math.random() * 100);
-  const proc = spawn(process.execPath, [path.join(root, 'scripts/serve.mjs'), String(port)], { stdio: 'ignore' });
-  const base = `http://localhost:${port}`;
+  // Each suite owns its server. A successful fetch on a random port could belong to another suite.
+  const proc = spawn(process.execPath, [path.join(root, 'scripts/serve.mjs'), '0'],
+    { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
   return new Promise((resolve, reject) => {
-    const t0 = Date.now();
-    const tryOnce = () => fetch(base + '/package.json').then(() => resolve({ base, cdn: base + '/.cdn/', close: () => proc.kill() }))
-      .catch(() => Date.now() - t0 > 5000 ? reject(new Error('server did not start')) : setTimeout(tryOnce, 100));
-    tryOnce();
+    const timer = setTimeout(() => { proc.kill(); reject(new Error('server did not start')); }, 10000);
+    const fail = error => { clearTimeout(timer); reject(error); };
+    proc.once('error', fail);
+    proc.once('exit', code => fail(new Error('server exited with code ' + code)));
+    proc.once('message', ({ port }) => {
+      clearTimeout(timer);
+      const base = 'http://localhost:' + port;
+      resolve({ base, cdn: base + '/.cdn/', close: () => proc.kill() });
+    });
   });
 }
 
