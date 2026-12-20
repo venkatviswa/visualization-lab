@@ -30,5 +30,21 @@
       "Edge labels are hidden on phones",
       "Long Salesforce names make some boxes taller, so a few edges bend"
     ]
+  },
+  "d": {
+    "lib": "svg",
+    "form": "journey map",
+    "composition": {
+      "id": "maria-journey",
+      "primary": "svg",
+      "supporting": [
+        "lucide"
+      ]
+    },
+    "explanation": "A journey map in plain SVG with Lucide icons: the same scenes from Maria's side. Each stage shows what she sees, which systems are busy behind the scenes, and a line for how it feels. Stages she never witnesses are faded, which is the point of the lesson told from the outside in: with events her experience ends at \"Saved\" in under a second while the systems carry on, and with point-to-point calls she sits through every system's wait and can be left with a failure she cannot explain. It leaves out how the systems connect, which the architecture diagram shows.",
+    "caveats": [
+      "The feeling score is a rule in the model (waits, the message she sees, where her next letter goes), not research data",
+      "On a phone the stages run down the page, not across"
+    ]
   }
 }
