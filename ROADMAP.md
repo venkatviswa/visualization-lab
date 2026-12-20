@@ -1,4 +1,4 @@
-# Visualization Lab roadmap · 0.16–0.30
+# Visualization Lab roadmap · 0.16–0.31
 
 **Updated December 20, 2026 · Working version 0.27 · Next planned milestone 0.28**
 
@@ -23,14 +23,15 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.26 | Merged | KaTeX and optional Rough.js styling | [Guide](docs/v0.26.md) · [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
 | 0.27 | Merged | Six missing forms, second examples and packaged composites | [Guide](docs/v0.27.md) · [#16](https://github.com/venkatviswa/visualization-lab/pull/16) |
 | 0.28 | Planned | Verification and comparative evaluation | Open |
-| 0.29 | Planned | Installable local MCP package | Open |
-| 0.30 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
+| 0.29 | Planned | Visualization Studio, run from a checkout | [Tasks](BACKLOG.md#visualization-studio) |
+| 0.30 | Planned | Installable local package: the MCP server and the Studio | Open |
+| 0.31 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
 
 Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25 were reviewed as their own pull requests (#7 and #9 to #14); those were closed when the whole stack reached `main` in #15.
 
 **Current coverage** includes 15 primary renderers, 16 recommendation intents, nine MCP tools and 42 gallery lessons with 108 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
 
-**Open verification** includes independent judging with real reviewers, live embedding comparisons, full gallery CI and release checks. The [Studio proposal](BACKLOG.md#visualization-studio) is tracked separately until it has a milestone.
+**Open verification** includes independent judging with real reviewers, live embedding comparisons, full gallery CI and release checks. The [Studio](BACKLOG.md#visualization-studio) is 0.29; its tasks and open decisions are in the backlog.
 
 ## Acceptance criteria
 
@@ -47,10 +48,11 @@ Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25
 | 0.26 | Render an equation with KaTeX and keep values synchronized with controls. Test Rough.js as an optional style against plain SVG. Ship the style only if legibility holds. |
 | 0.27 | Demonstrate the eight missing forms below, give each underrepresented option a second example and include worked composite examples in the standalone archive. |
 | 0.28 | Run the legacy gallery, offline archive, browser accessibility checks, generation checks and expanded retrieval benchmark. Publish measured trade-offs and list unavailable runs. |
-| 0.29 | Test a packed tarball in a clean directory without a checkout. Verify stdio, all tools, bundled catalog and gallery metadata, optional model fallback and documented client configurations before npm publication. |
-| 0.30 | A remote client obtains a validated plan over Streamable HTTP. A local host builds, verifies and scores the lesson and returns a course-ready artifact. Confirm parity with local planning and document access controls and costs. |
+| 0.29 | From a checkout, one command opens the Studio in a browser. A user gives a goal, an audience and constraints, asks for one to five alternatives and gets that many comparable previews, each built, verified and scored by the code the CLI and the skill already use. The user refines one, picks a winner and saves it as interactive HTML or an image. It runs in two modes, chosen up front: **Claude**, which drafts the spec and writes the versions, and **Direct**, which calls the MCP planning tools with no model and builds only what needs none (verified gallery matches and declarative charts from the user's data). No other model is wired in for now. Browser tests cover both paths and the accessibility audit passes. |
+| 0.30 | Test a packed tarball in a clean directory without a checkout. Verify stdio, all tools, bundled catalog and gallery metadata, optional model fallback and documented client configurations before npm publication. The same package starts the Studio. |
+| 0.31 | A remote client obtains a validated plan over Streamable HTTP. A local host builds, verifies and scores the lesson and returns a course-ready artifact. Confirm parity with local planning and document access controls and costs. |
 
-Packaging is scheduled for 0.29 after the schema and tool contracts settle. Local checkout installation remains usable throughout. A release candidate can be packed and tested earlier.
+Packaging is scheduled for 0.30, after the Studio (0.29), so that one package carries the server and the Studio and the schema and tool contracts have settled. Local checkout installation remains usable throughout. A release candidate can be packed and tested earlier.
 
 ## How compositions work
 
@@ -115,7 +117,7 @@ Version 0.21 retains the original five tools and adds four read-only tools.
 | `plan_bakeoff` | Teaching spec, mode and constraints → distinct contender briefs, common checks and judging criteria |
 | `get_composition_examples` | Form or component IDs → verified gallery examples and source references |
 
-The assistant or standalone skill coordinates builders and the judge. Keep arbitrary code execution, filesystem writes and publication outside the planning tools. For 0.30, use bounded validated data and an isolated local build. Do not forward prompts to a private Ollama endpoint from a remote service.
+The assistant or standalone skill coordinates builders and the judge. Keep arbitrary code execution, filesystem writes and publication outside the planning tools. For 0.31, use bounded validated data and an isolated local build. Do not forward prompts to a private Ollama endpoint from a remote service.
 
 Keep the eight existing intents (process, protocol, physics, math, algorithm, trend, volume and terms). The following eight also have explicit overrides, keyword rules, semantic descriptions and labeled evaluation prompts. Prefer an available fallback while an optional integration is pending.
 
