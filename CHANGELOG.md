@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.28.0 — measured, not assumed
+
+- **Fixed: dark text on a dark accent in the Studio and Paper looks.** The play button, a pressed choice button, the current step chip and the *Text version* skip link had near-black text on the look's accent colour, which is dark blue in Studio and brown in Paper, so they failed contrast (about 3:1). Every gallery lesson and every download in those two looks was affected. Each look now names the text colour that reads on its accent (`--on-accent`).
+- **Fixed: two lessons.** *Regional rates* A: each state on the map is a button, and its spoken name ("Nevada 6.2%") did not contain the text drawn on it ("NV 6.2%"), which breaks voice control; the name is now "NV 6.2%, Nevada". *The context window* B: an empty table header cell is now a plain cell.
+- **Fixed: the React Flow attribution link** was light grey (#999) on a light canvas. `kit/reactflow.css` darkens it; that is the one local edit to the library's stylesheet.
+- **An accessibility audit for lesson pages.** `node kit/verify.mjs <shots> <pages> --audit` adds to each page's line: axe-core's findings on the finished picture, whether the first Tab stop is the text version, whether the text version has content, whether every control is a Tab stop, and whether the page starts paused and still passes its check under reduced motion. It reports and does not change `pass`. The gallery sweep runs it on every version (`GALLERY_AUDIT=1`, set in CI) and fails a lesson whose version is not ok; the toolkit tests run it on the built-in examples and on all seven looks.
+- **Every gallery version is opened offline.** `npm run test:gallery` now also builds each version with its libraries inside the page and opens it from disk with the network switched off. Until now that was tested once per library family, which could not catch a lesson that fetches something of its own.
+- **Check a lesson you built in the lab.** `npm run verify-lesson -- your.lesson.json` builds each version of an exported lesson and checks it the way gallery lessons are checked, with the audit, and prints one line per version.
+- **A generation check.** `npm run check:generation` runs goals through the page's own Draft spec and Generate and counts how often a first answer passes, per library and by kind of failure. It needs a model key, so no figure is published yet; a browser test replays an example through the same path, which is the first test of Draft spec and Generate.
+- **A release report.** `npm run report:release` gathers what the slow checks measured (pass rates, page size and load time by library, audit findings, offline results) and the retrieval benchmark into `.work/release/report.md`. `npm run check:release` runs everything first.
+- **What it measured** is in the [0.28 guide](docs/v0.28.md): 98 of 98 gallery versions pass at their defaults and extremes, offline, and under the audit; a page that works offline is 47 KB in plain SVG and about 5 MB in Mermaid or Plotly; the keyword recommender reads a request that names its form (38 of 40) and misses one that describes it in other words (0 of 80).
+- **Roadmap.** The order from 0.28 to 0.35 is written into `ROADMAP.md` with a section on what gates each release. The parts of 0.28 that need people move to 0.32.
+
 ## 0.27.2 — a version that comes back from the Code tab
 
 - **Fixed: inside Claude, a version could come back from its Code tab as "Preview looks empty".** The viewer hides every element marked `hidden`, and that beat the lab's rule that keeps a hidden preview frame laid out, so the frame lost its size while the code was open. The lab's rule now wins whichever comes first. The published copy also carried the viewer's rule inside the page itself; it has been removed there.

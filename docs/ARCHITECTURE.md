@@ -170,7 +170,8 @@ The skill is packed from the same sources, so it cannot drift from the lab: `npm
 | --- | --- | --- |
 | Unit | `test/unit/` | sources, specs, the build, the toolkit (every library family built, verified and run offline), add-lesson, workflow files |
 | End to end | `test/e2e/lab.test.mjs` | everything a person clicks, against the built page and the mirror, including accessibility (axe-core) and library failures |
-| Gallery | `test/gallery/` | every gallery lesson at its defaults, minimums and maximums |
+| Gallery | `test/gallery/` | every gallery lesson at its defaults, minimums and maximums, with an accessibility audit of each version (`GALLERY_AUDIT=1`), and every version built offline and opened with the network off |
+| Release report | `scripts/release_report.mjs` | nothing: it gathers what the gallery tests measured (pass rates, page size and load time by library, audit findings, offline results) and the retrieval benchmark into `.work/release/report.md` |
 
 `.github/workflows/test.yml` runs the unit and e2e tests on every push and the gallery sweep on main and pull requests. Both remember each lesson that passed by a fingerprint of its inputs (`scripts/lesson_hash.mjs`: the lesson's files, the kit, the checking script), so only changed lessons are built and checked again, several at a time; a lesson that fails under that load gets a second attempt on its own. `.github/workflows/pages.yml` publishes `dist/` to GitHub Pages after a green run on main. Tests never use the network: libraries come from the mirror in `.cdn/`.
 

@@ -305,7 +305,7 @@ The toolkit (published as `kit/` beside the lab, and packed into the bake-off sk
 ```
 node kit/check_spec.mjs spec.json
 node kit/build.mjs spec.json a.js p5 studio a.html [--kit kit/story3d_kit.js] [--rfcss kit/reactflow.css] [--cdn URL]
-node kit/verify.mjs shots/ a.html b.html
+node kit/verify.mjs shots/ a.html b.html [--audit]
 ```
 
 **check_spec** compiles the model and check, runs them at the defaults and at every control's min and max, and exits 1 on any issue: a failing check anywhere, empty, single-entry or NaN data at the defaults, NaN or no data at an extreme, or `expectAtDefaults` false. Empty or single-entry data at an extreme is a `warning` (an edge value may legitimately produce none); read the warnings and decide. Never hand a failing spec to a renderer, human or agent.

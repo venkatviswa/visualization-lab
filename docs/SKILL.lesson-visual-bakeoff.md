@@ -175,6 +175,8 @@ Library notes (paste the matching row into the brief):
 
 A candidate is disqualified if `pass` is false (verify.mjs then also exits 1): it didn't load or mount, threw errors (including with a control at its min or max, or a choice button group at its first or last button), failed the model check, drew a blank, overflowed sideways at 420 px, scrolled inside the course's embed frame (`embedClipped`: a phone at 390 px, and a 560 px slide column), or showed a play bar with nothing to play (`deadBar`: the page has no `seek`, so the bar must stay hidden; with the shipped template that only happens if the template was changed). The embed check uses exactly the iframe rule in section 7. If two or more fail, send each failing builder its verify output with SendMessage for one more round. Never judge a failing page.
 
+Optional evidence for the Accessibility criterion: add `--audit` to the command. Each line then carries an `audit` object: axe-core's findings (when `axe-core` is installed; `npm i axe-core`), whether the first Tab stop is the text version, whether the text version has content, whether every control is a Tab stop, and whether the page starts paused under reduced motion. `audit.ok` false does not disqualify a candidate; give the judge the object.
+
 ## 5. Judge (a fresh sub-agent)
 
 Review all PNGs (phone, desktop, embeds, timeline and control extremes). Check keyboard operation, text equivalents, reduced motion, synchronization, fidelity and requested offline use with network disabled. Record only observed passes in `reviews.json`, keyed by contender ID. Example for one entry:
