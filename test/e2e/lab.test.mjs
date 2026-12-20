@@ -270,6 +270,30 @@ test('served on its own the page is a complete document: standards mode, a viewp
   await ctx.close();
 });
 
+test('a viewer that hides every hidden element does not stop a version: after Code and back to Preview its check still passes', async () => {
+  // Claude's viewer has wrapped the page in a base style with this rule, and a published copy carried it: it beat .frame[hidden],
+  // so the preview frame lost its size while the Code tab was open and the version came back as "Preview looks empty".
+  const { ctx, page, errors } = await fresh();
+  await loadExample(page, '#btnTerms'); await sleep(1000);
+  assert.ok(allPass(await statuses(page)), 'before');
+  for (const where of ['head-first', 'body-last']) {   // before the page's own styles, as a wrapper puts it, and after them
+    await page.evaluate(w => {
+      const st = document.createElement('style'); st.dataset.viewer = w;
+      st.textContent = '[hidden]:not([hidden=until-found i]){display:none!important}';
+      if (w === 'head-first') document.head.prepend(st); else document.body.append(st);
+    }, where);
+    const A = '.pane[data-vid="A"]';
+    await page.click(`${A} [data-tab="source"]`); await sleep(800);
+    const f = await page.$eval(`${A} iframe.frame`, n => ({ hidden: n.hidden, display: getComputedStyle(n).display, w: Math.round(n.getBoundingClientRect().width) }));
+    assert.equal(f.hidden, true); assert.equal(f.display, 'block', where + ': the hidden frame is not laid out'); assert.ok(f.w > 100, where + ': the hidden frame has no width');
+    await page.click(`${A} [data-tab="preview"]`); await sleep(1500);
+    assert.ok(allPass(await statuses(page)), where + ': ' + JSON.stringify(await statuses(page)));
+    await page.evaluate(() => document.querySelectorAll('style[data-viewer]').forEach(n => n.remove()));
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('gallery failure path shows a message instead of a blank tab', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
   const page = await ctx.newPage(); await page.route('**/gallery/data.js', r => r.abort());

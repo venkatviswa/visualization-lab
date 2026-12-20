@@ -97,6 +97,8 @@ Keep the workflow files' `with:` blocks in block style. A one-line `{ ... }` map
 
 The published artifact is `dist/vislab.html` plus `dist/vendor/`, `dist/gallery/`, `dist/kit/`, `dist/examples/`, `dist/README.md`, `dist/AUTHORING.md`, `dist/THIRD-PARTY-NOTICES.md` and `dist/licenses/`. Publish all of them together; the page loads `vendor/codemirror.min.js` and `gallery/data.js` by relative path.
 
+After publishing, read the first lines of the stored page. The artifact service can put the page inside a small outer document with a base style of its own (a font, a body margin and `[hidden]{display:none!important}`); it says so in a warning. The page needs none of it: delete that first `<style>` element from the stored page. The lab's own rules hold either way (a browser test adds the viewer's rule before and after the page's styles), so this is tidiness, not a fix.
+
 ## Before you start a change
 
 Read `CLAUDE.md`: it states the rule that every feature lands with its tests and its doc updates, and `BACKLOG.md` is the list of open items.
