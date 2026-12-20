@@ -33,8 +33,13 @@ dist/                  build output (ignored by git); publish from here
 | What the toolkit and the bake-off skill carry (the kit's files, the worked examples) | `scripts/skill_files.mjs`; a toolkit-only example is an `examples/<name>/` folder without a `constant`, a gallery lesson is named there by its slug | `npm run build` |
 | The bake-off skill's text | `docs/SKILL.lesson-visual-bakeoff.md` | `npm run build:skill` writes the folder and the archive to `dist/skill/` |
 | A gallery lesson | `gallery/items/<slug>/` (+ `gallery/gallery.json` for a new one) | `npm run build:gallery` |
+| A library's licence record (after adding a library or changing its version) | fetch the package and run `node scripts/notices.mjs --from <dir>` (the script's first lines say how); it updates `licenses/` | `npm run build` regenerates `THIRD-PARTY-NOTICES.md` |
 
-Never edit `dist/`, the generated tables, or the prompt text inside the page: the next build overwrites them.
+Never edit `dist/`, the generated tables, `THIRD-PARTY-NOTICES.md`, or the prompt text inside the page: the next build overwrites them.
+
+### Page size
+
+The built page is the hand-written `src/vislab.html` plus what the build inlines (the kit, the built-in examples, the opener lesson). A unit test holds two budgets, 175,000 characters for the source and 520,000 for the built page, and `dist/page-parts.json` lists what each inlined part adds, so a failure names the part that grew. At 0.27.1 the source is about 153,000 and the page about 448,000; the built-in examples (92,000) and the opener (42,000) are the largest parts. The budgets are tripwires against accidental bloat. Raise one on purpose, in the test, and say why in the commit.
 
 ### Composition changes
 
@@ -90,7 +95,7 @@ Keep the workflow files' `with:` blocks in block style. A one-line `{ ... }` map
 
 ## Publishing
 
-The published artifact is `dist/vislab.html` plus `dist/vendor/`, `dist/gallery/`, `dist/kit/`, `dist/examples/`, `dist/README.md` and `dist/AUTHORING.md`. Publish all of them together; the page loads `vendor/codemirror.min.js` and `gallery/data.js` by relative path.
+The published artifact is `dist/vislab.html` plus `dist/vendor/`, `dist/gallery/`, `dist/kit/`, `dist/examples/`, `dist/README.md`, `dist/AUTHORING.md`, `dist/THIRD-PARTY-NOTICES.md` and `dist/licenses/`. Publish all of them together; the page loads `vendor/codemirror.min.js` and `gallery/data.js` by relative path.
 
 ## Before you start a change
 

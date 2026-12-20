@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.30
 
-**Updated December 19, 2026 · Working version 0.27 · Next planned milestone 0.28**
+**Updated December 20, 2026 · Working version 0.27 · Next planned milestone 0.28**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -12,19 +12,21 @@ The goal is to turn a learning objective into comparable, working visualizations
 | --- | --- | --- | --- |
 | 0.16 | Merged | Offline recommender | [Guide](docs/v0.16.md) · [#4](https://github.com/venkatviswa/visualization-lab/pull/4) |
 | 0.17 | Merged | Local MCP, optional Ollama and hybrid retrieval through 0.17.2 | [Guide](docs/v0.17.md) · [#5](https://github.com/venkatviswa/visualization-lab/pull/5) |
-| 0.18 | Implemented | Composition schema and capability catalog | [Guide](docs/v0.18.md) · [#7](https://github.com/venkatviswa/visualization-lab/pull/7) |
-| 0.19 | Implemented | Dependency resolution and rendering | [Guide](docs/v0.19.md) · [#8](https://github.com/venkatviswa/visualization-lab/pull/8) |
-| 0.20 | Implemented | Composite bake-off and shared scoring | [Guide](docs/v0.20.md) · [#9](https://github.com/venkatviswa/visualization-lab/pull/9) |
-| 0.21 | Implemented | Read-only MCP planning and intent expansion | [Guide](docs/v0.21.md) · [#10](https://github.com/venkatviswa/visualization-lab/pull/10) |
-| 0.22 | Implemented | Vega-Lite and declarative specifications | [Guide](docs/v0.22.md) · [#11](https://github.com/venkatviswa/visualization-lab/pull/11) |
-| 0.23 | Implemented | ELK.js layouts and diagram coverage | [Guide](docs/v0.23.md) · [#12](https://github.com/venkatviswa/visualization-lab/pull/12) |
-| 0.24 | Implemented | Apache ECharts and analytical exploration | [Guide](docs/v0.24.md) · [#13](https://github.com/venkatviswa/visualization-lab/pull/13) |
-| 0.25 | Implemented | Offline geography | [Guide](docs/v0.25.md) · [#14](https://github.com/venkatviswa/visualization-lab/pull/14) |
-| 0.26 | Implemented | KaTeX and optional Rough.js styling | [Guide](docs/v0.26.md) · [Tests](test/e2e/descent.test.mjs) |
-| 0.27 | Implemented | Six missing forms, second examples and packaged composites | [Guide](docs/v0.27.md) · [Tests](test/unit/specs.test.mjs) |
+| 0.18 | Merged | Composition schema and capability catalog | [Guide](docs/v0.18.md) · [#7](https://github.com/venkatviswa/visualization-lab/pull/7), merged with [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
+| 0.19 | Merged | Dependency resolution and rendering | [Guide](docs/v0.19.md) · [#8](https://github.com/venkatviswa/visualization-lab/pull/8) |
+| 0.20 | Merged | Composite bake-off and shared scoring | [Guide](docs/v0.20.md) · [#9](https://github.com/venkatviswa/visualization-lab/pull/9), merged with [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
+| 0.21 | Merged | Read-only MCP planning and intent expansion | [Guide](docs/v0.21.md) · [#10](https://github.com/venkatviswa/visualization-lab/pull/10), merged with [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
+| 0.22 | Merged | Vega-Lite and declarative specifications | [Guide](docs/v0.22.md) · [#11](https://github.com/venkatviswa/visualization-lab/pull/11), merged with [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
+| 0.23 | Merged | ELK.js layouts and diagram coverage | [Guide](docs/v0.23.md) · [#12](https://github.com/venkatviswa/visualization-lab/pull/12), merged with [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
+| 0.24 | Merged | Apache ECharts and analytical exploration | [Guide](docs/v0.24.md) · [#13](https://github.com/venkatviswa/visualization-lab/pull/13), merged with [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
+| 0.25 | Merged | Offline geography | [Guide](docs/v0.25.md) · [#14](https://github.com/venkatviswa/visualization-lab/pull/14), merged with [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
+| 0.26 | Merged | KaTeX and optional Rough.js styling | [Guide](docs/v0.26.md) · [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
+| 0.27 | Merged | Six missing forms, second examples and packaged composites | [Guide](docs/v0.27.md) · [#16](https://github.com/venkatviswa/visualization-lab/pull/16) |
 | 0.28 | Planned | Verification and comparative evaluation | Open |
 | 0.29 | Planned | Installable local MCP package | Open |
 | 0.30 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
+
+Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25 were reviewed as their own pull requests (#7 and #9 to #14); those were closed when the whole stack reached `main` in #15.
 
 **Current coverage** includes 15 primary renderers, 16 recommendation intents, nine MCP tools and 42 gallery lessons with 108 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
 

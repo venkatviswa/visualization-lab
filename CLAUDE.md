@@ -21,13 +21,14 @@ The one idea everything rests on: **one spec, many renderers**. The model owns e
 | `examples/<name>/` | the 4 original built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…), and `flows` (toolkit examples plus `weekly.chart.json`, built into the example picker) | yes |
 | `gallery/items/<slug>/` + `gallery/gallery.json` | gallery lessons, their order, and the `opener` a first visit shows (inlined by the build) | yes |
 | `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery), `skill_files.mjs` (the one list of kit files and worked examples the toolkit and the skill carry), `build_skill.mjs` (packs the skill) | yes |
+| `licenses/` + `THIRD-PARTY-NOTICES.md` | what each shipped library declares (`licenses/notices.json`), its licence texts, and the generated page; `scripts/notices.mjs` refreshes the record from an unpacked package | the record through the script; the page never |
 | `test/` | `unit/`, `e2e/`, `gallery/` | yes |
 | `docs/ARCHITECTURE.md` | how the pieces fit, with diagrams; names every preview-frame message (a unit test keeps it in step with the harness) | yes |
 | `docs/SKILL.lesson-visual-bakeoff.md` | the bake-off skill's text (agent version of the lab); `npm run build:skill` packs it with `kit/`, the examples and the guide into one folder and archive | yes |
 | `dist/` | build output, published as the artifact | **never**: regenerate with `npm run build` |
 | `.cdn/`, `.work/` | package mirror and scratch | ignored |
 
-Generated and never hand-edited: the prompt text inside the page, the `LIBS`/`RUNTIME`/`PAIRS` constants, the library and comparison tables in `AUTHORING.md` and `README.md`, the trio table in `docs/SKILL.lesson-visual-bakeoff.md`, everything in `dist/`.
+Generated and never hand-edited: the prompt text inside the page, the `LIBS`/`RUNTIME`/`PAIRS` constants, the library and comparison tables in `AUTHORING.md` and `README.md`, the trio table in `docs/SKILL.lesson-visual-bakeoff.md`, `THIRD-PARTY-NOTICES.md`, everything in `dist/`.
 
 ## Commands
 
@@ -58,9 +59,10 @@ The planner and resolver live in `kit/composition.mjs`. Keep CLI, preview and ex
 
 ## Conventions
 
+- The page is a complete HTML document that must look right without the Claude viewer around it; it has two size budgets (source and built page, `test/unit/build.test.mjs`), and `dist/page-parts.json` says what each inlined part adds.
 - Plain modern JavaScript, no framework, no bundler for the page; ES modules for scripts and tests; `node --test` for tests; Playwright for the browser.
 - Lesson contract: see `AUTHORING.md` sections 2–6. Renderers never compute, never create inputs, never run their own clock; `seek(t)` is exact and cheap; `destroy()` leaves `root` empty.
-- Libraries load from jsDelivr at pinned versions; adding one means `kit/libraries.json` (+ a head), `scripts/mirror.mjs` picks it up, a toolkit test case in `test/unit/toolkit.test.mjs`, a contender row and a notes row in `docs/SKILL.lesson-visual-bakeoff.md` (a unit test checks this), a worked example for it in the skill (`TOOLKIT_EXAMPLES` in `scripts/skill_files.mjs`; a unit test checks this too), and a row appears in the guide automatically.
+- Libraries load from jsDelivr at pinned versions; adding one means `kit/libraries.json` (+ a head), `scripts/mirror.mjs` picks it up, a toolkit test case in `test/unit/toolkit.test.mjs`, a contender row and a notes row in `docs/SKILL.lesson-visual-bakeoff.md` (a unit test checks this), a worked example for it in the skill (`TOOLKIT_EXAMPLES` in `scripts/skill_files.mjs`; a unit test checks this too), its licence recorded with `scripts/notices.mjs` (a unit test fails until the record matches the pinned version), and a row appears in the guide automatically.
 - The skill's folder is built, never hand-assembled: its text may only name `kit/` and `examples/` files that `scripts/skill_files.mjs` puts in the folder, and never `gallery/items/…` or a published artifact (`test/unit/skill.test.mjs`). A new file in `kit/` goes in `KIT_FILES` there.
 - Every version names its chart form (`form` in `meta.json` and `examples/*/lesson.json`); the names come from the *Chart forms* table in `AUTHORING.md` (`<!-- lab:forms -->`), which also feeds both generator prompts. Add a row before using a new name; a unit test checks.
 - The compare step's rubric (`kit/scoring.mjs`, inlined into the page) must match the judge table in `docs/SKILL.lesson-visual-bakeoff.md`; a unit test checks it, so change both together.
@@ -76,7 +78,7 @@ The planner and resolver live in `kit/composition.mjs`. Keep CLI, preview and ex
 
 ## Publishing
 
-The artifact is `dist/vislab.html` plus `dist/vendor/`, `dist/gallery/`, `dist/kit/`, `dist/examples/`, `dist/lib/` (the library files, for offline downloads), `dist/README.md`, `dist/AUTHORING.md`, published together (relative paths; the in-app Guide fetches the two .md files from beside the page). Bump `version` in `package.json` and add a `CHANGELOG.md` entry when publishing.
+The artifact is `dist/vislab.html` plus `dist/vendor/`, `dist/gallery/`, `dist/kit/`, `dist/examples/`, `dist/lib/` (the library files, for offline downloads), `dist/README.md`, `dist/AUTHORING.md`, `dist/THIRD-PARTY-NOTICES.md`, `dist/licenses/`, published together (relative paths; the in-app Guide fetches the two .md files from beside the page). Bump `version` in `package.json` and add a `CHANGELOG.md` entry when publishing.
 
 ## Known rough spots
 
