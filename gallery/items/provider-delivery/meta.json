@@ -1,0 +1,24 @@
+{
+  "slug": "provider-delivery",
+  "category": "Enterprise architecture",
+  "title": "A saved address is not yet a published address",
+  "goal": "Follow a provider address update from Salesforce through MuleSoft. Which system holds the change when the directory cannot accept it, and what changes after recovery?",
+  "a": {
+    "lib": "reactflow",
+    "composition": { "id": "delivery-ports", "primary": "reactflow", "layout": "elkjs" },
+    "form": "architecture diagram",
+    "explanation": "Trace the address through named ports. ELK routes direct delivery and replay to separate inputs on the directory. The highlighted path shows what happened to this update."
+  },
+  "b": {
+    "lib": "mermaid",
+    "composition": { "id": "delivery-states", "primary": "mermaid" },
+    "form": "state diagram",
+    "explanation": "Follow the lifecycle of one update. The queued state distinguishes a durable handoff from confirmation that the new address is visible."
+  },
+  "c": {
+    "lib": "cytoscape",
+    "composition": { "id": "delivery-dependencies", "primary": "cytoscape" },
+    "form": "dependency graph",
+    "explanation": "Trace the dependencies of the publication path. Select a service to see which immediate upstream callers depend on it."
+  }
+}

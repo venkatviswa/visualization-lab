@@ -71,8 +71,7 @@ textarea{resize:vertical;min-height:84px}
 .inspire-head .note{max-width:760px;font-size:13px}
 .inspire-filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.chip .n{opacity:.7;margin-left:4px;font-family:var(--mono);font-size:11px}
-.chip[aria-pressed=true] .n{opacity:1}
+.chip .n{margin-left:4px;font-family:var(--mono);font-size:11px}
 .ggrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 .gcard{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden;min-width:0;transition:box-shadow .2s,border-color .2s}
 .gcard:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
@@ -301,9 +300,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
       <option value="rocket">Rocket liftoff and escape</option>
       <option value="pipeline">Agentic delivery pipeline</option>
       <option value="terms">Key terms of agentic AI</option>
+      <option value="weekly">Weekly handoffs · Chart.js, Vega-Lite and D3</option>
     </select>
     <button class="btn" id="btnExport" type="button" title="Save this lesson (spec, versions and chat) as a .lesson.json file. Import it in another browser (temporary, that browser only), or publish it to the gallery for everyone with npm run add-lesson and a push (permanent)">Export lesson</button>
-    <button class="btn" id="btnImport" type="button" title="Open a .lesson.json file in this browser. It stays in this browser only: it is not uploaded, shared or added to the gallery">Import lesson</button>
+    <button class="btn" id="btnImport" type="button" title="Open a .lesson.json or inline .chart.json file in this browser. It stays in this browser only: it is not uploaded, shared or added to the gallery">Import lesson</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <button class="btn" id="btnNew" type="button">New lab</button>
   </div>
@@ -403,6 +403,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
     <div class="seg" role="tablist" aria-label="Guide section" id="guideTabs">
       <button type="button" role="tab" data-doc="README.md" aria-selected="true">Using the lab</button>
       <button type="button" role="tab" data-doc="AUTHORING.md" aria-selected="false">Writing lessons</button>
+      <button type="button" role="tab" data-doc="LIBRARIES.md" aria-selected="false">Libraries</button>
     </div>
     <button class="btn small" type="button" id="btnGuideClose" aria-label="Close the guide">Close</button>
   </div>
@@ -426,6 +427,9 @@ const JSD = "https://cdn.jsdelivr.net/npm/";
 /*@TRANSPORT@*/
 /*@TEMPLATE@*/
 /*@LIBS_STORY3D_AND_RUNTIME@*/
+/*@CHART@*/
+/*@SCORING@*/
+/*@COMPOSITION@*/
 const LIB_IDS = Object.keys(LIBS);
 // Library servers for the previews, tried in order: when a library fails to load from one, the previews move to the next for the rest of the session
 // A hosted copy (GitHub Pages, any web server) carries the library files in lib/ beside the page (scripts/build.mjs); outside Claude
@@ -470,7 +474,7 @@ function el(tag, attrs, ...kids) {
 function slug(s) { return String(s || "lab").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "lab"; }
 function libName(id) { return LIBS[id] ? LIBS[id].name : id; }
 /*@PAIRS@*/
-const TRAITS = { p5: "a hand-drawn 2D sketch", three: "a free-camera 3D scene", chartjs: "a standard chart set up by configuration", plotly: "declarative scientific plots",
+const TRAITS = { echarts: "linked charts with interactive drill-down", vegalite: "a chart described by field encodings", p5: "a hand-drawn 2D sketch", three: "a free-camera 3D scene", chartjs: "a standard chart set up by configuration", plotly: "declarative scientific plots",
   reactflow: "ready-made interactive diagram components", wordcloud: "a word cloud with size for importance", d3sankey: "a flow diagram with width for volume", svg: "hand-built SVG with full flexibility", d3: "custom data graphics with full control",
   story: "an authored animated 2D story", story3d: "a guided 3D story" };
 function lessonFor(a, b) {
@@ -552,12 +556,16 @@ const HARNESS = `(function(){
 
 function esc(code) { return String(code || "").replace(/<\/script/gi, "<\\/script"); }
 
-function buildDoc(lib, code, spec, p) {
+function renderHead(lib, composition) {
+  const head = (LIBS[lib] || LIBS.svg).head;
+  return composition ? compositionKit.composedHead(head, compositionKit.resolve(composition, lib), JSD) : head;
+}
+function buildDoc(lib, code, spec, p, composition) {
   const L = LIBS[lib] || LIBS.svg;
   const type = L.module ? "module" : "text/javascript";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(spec.title)} — ${L.name}</title>
 <style>html,body{margin:0;height:100%;background:#fff;color:#1d2433;font:13px/1.4 system-ui,sans-serif}#root{position:relative;width:100%;height:100%;overflow:hidden}</style>
-<script>window.LAB_THEME=${JSON.stringify(state.theme || "night")};window.LAB_UI=${JSON.stringify(specUi(spec))};<\/script><script>${TEXTVIEW_SRC}<\/script><script>${TRANSPORT_SRC}<\/script><script>${HARNESS}<\/script>${L.head}${lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : ""}${lib === "story" ? "<style id=\"look2d\">" + look2dCss(code, state.theme || "night") + "</style>" : ""}
+<script>window.LAB_THEME=${JSON.stringify(state.theme || "night")};window.LAB_UI=${JSON.stringify(specUi(spec))};<\/script><script>${TEXTVIEW_SRC}<\/script><script>${TRANSPORT_SRC}<\/script><script>${HARNESS}<\/script>${renderHead(lib, composition)}${lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : ""}${lib === "story" ? "<style id=\"look2d\">" + look2dCss(code, state.theme || "night") + "</style>" : ""}
 </head><body><div id="root" role="figure" aria-label="${escHtml(spec.title)}, drawn with ${escHtml(L.name)}"></div>
 <script>${esc(spec.modelCode)}\n${esc(spec.checkCode || "")}<\/script>
 <script type="${type}">${esc(code)}<\/script>
@@ -570,7 +578,7 @@ const UI_KEYS = ["choiceButtons", "stepChips", "startPaused", "hideScrub"];
 const UI_NAMES = { choiceButtons: "choice buttons for named values", stepChips: "a button per step", startPaused: "opens paused", hideScrub: "no scrub bar, time or speed" };
 function specUi(spec) { const ui = (spec && spec.ui) || {}; return Object.fromEntries(UI_KEYS.filter(k => ui[k] === true).map(k => [k, true])); }
 // What a preview was built from: when any of it changes, the preview is rebuilt
-function previewKey(v) { return v.code + "|" + v.lib + "|" + state.spec.modelCode + "|" + JSON.stringify(specUi(state.spec)); }
+function previewKey(v) { return v.code + "|" + v.lib + "|" + JSON.stringify(v.composition) + "|" + state.spec.modelCode + "|" + JSON.stringify(specUi(state.spec)); }
 function escHtml(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
 /* ---------- Messages from previews ---------- */
@@ -984,7 +992,7 @@ function renderVersions() {
       el("b", { text: state.spec ? "Spec ready" : "No versions yet" }),
       el("span", { text: state.spec ? "Choose a library under step 4 and generate version A." : "Describe a goal and draft a spec, try a built-in example, or browse the gallery." }),
       state.spec ? null : el("div", { class: "chips", style: "justify-content:center" },
-        ...Object.entries({ projectile: "Projectile", rocket: "Rocket", pipeline: "Agentic pipeline", terms: "Key terms" }).map(([k, label]) => el("button", { class: "chip", type: "button", "data-example": k, text: label, onclick: e => loadExample(k, e.currentTarget) })),
+        ...Object.entries({ projectile: "Projectile", rocket: "Rocket", pipeline: "Agentic pipeline", terms: "Key terms", weekly: "Weekly handoffs" }).map(([k, label]) => el("button", { class: "chip", type: "button", "data-example": k, text: label, onclick: e => loadExample(k, e.currentTarget) })),
         el("button", { class: "chip", type: "button", text: "Get inspired: " + GALLERY_COUNT + " lessons →", onclick: () => showPage("inspire") }))));
     return;
   }
@@ -1063,7 +1071,7 @@ function loadPreview(id) {
   pn.errors = []; pn.check = null; pn.booted = false; pn.hasContent = null; pn.timeline = false; pn.time = null; pn.markers = []; pn.labels = []; pn.libFail = null; pn.cdnAt = cdnAt;
   const trn = pn.node && pn.node.querySelector("[data-r=transport]"); if (trn) trn.hidden = true;
   pn.renderedCode = previewKey(v);
-  const doc = buildDoc(v.lib, v.code, state.spec, Object.assign({}, params), false);
+  const doc = buildDoc(v.lib, v.code, state.spec, Object.assign({}, params), v.composition);
   const at = doc.indexOf(esc(v.code));
   pn.codeStart = at >= 0 ? doc.slice(0, at).split("\n").length : 0; pn.codeLines = v.code.split("\n").length;
   pn.errLine = {}; pn.logs = []; renderConsole(id);
@@ -1088,7 +1096,7 @@ function renderPaneBody(id) {
   if (!node) return;
   node.querySelector("[data-r=title]").textContent = v ? libName(v.lib) : "Generating…";
   if (v) pn.iframe.title = "Version " + id + " preview: " + (state.spec.title || "lesson") + ", " + libName(v.lib) + (v.form ? " " + v.form : "") + ". The Text tab has the same content as text.";
-  node.querySelector("[data-r=sub]").textContent = v ? (LIBS[v.lib]?.dim || "") + (v.form ? " · " + v.form : "") + (v.history?.length ? " · revision " + (v.history.length + 1) : "") : "";
+  node.querySelector("[data-r=sub]").textContent = v ? (v.composition ? v.composition.id + " · " : "") + (LIBS[v.lib]?.dim || "") + (v.form ? " · " + v.form : "") + (v.history?.length ? " · revision " + (v.history.length + 1) : "") : "";
   for (const b of node.querySelectorAll(".tabs button")) { const on = b.dataset.tab === pn.tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
   node.querySelector("[data-r=view]").setAttribute("aria-labelledby", "tab-" + id + "-" + pn.tab);
   markSourceTab(id);
@@ -1321,7 +1329,7 @@ function renderCompare() {
 }
 
 /* ---------- Scoring rubric (the bake-off skill's judge rubric) ---------- */
-const RUBRIC = [
+const legacyRubric = [
   { id: "teach", label: "Teaches the objective", weight: 30, q: "Could a learner answer the predict and explain prompts from what they see?" },
   { id: "faithful", label: "Faithful to the model", weight: 20, q: "Are the numbers and states visibly from model()? Are units and assumptions shown? Is nothing invented?" },
   { id: "clarity", label: "Clear at a glance", weight: 15, q: "Clear hierarchy, readable labels, no overlaps or clipping, obvious focus" },
@@ -1329,18 +1337,17 @@ const RUBRIC = [
   { id: "visual", label: "Visual quality", weight: 10, q: "Polished and consistent with the theme, not cluttered" },
   { id: "robustness", label: "Robustness", weight: 10, q: "Works at phone width, small file, no GPU needed (3D loses points here)" }
 ];
-function weightedScore(sc) {
-  let t = 0;
-  for (const r of RUBRIC) { const v = Number(sc && sc[r.id]); if (!(v >= 1 && v <= 5)) return null; t += v * r.weight; }
-  return Math.round(t / 5);                       // 1..5 per criterion, weights sum to 100 → 20..100
+function currentRubric() {
+  return state.scores && (!state.rubricVersion || state.rubricVersion === 'legacy') ? legacyRubric : scoring.rubric;
 }
+function contenderId(v) { return v.composition?.id || v.id; }
 function dropScore(id) { if (state.scores && state.scores[id]) { delete state.scores[id]; if (!Object.keys(state.scores).length) delete state.scores; } }
-function cleanScores(raw, ids) {
+function cleanScores(raw, ids, RUBRIC) {
   const out = {};
   for (const id of ids) {
     const sc = raw && raw[id]; if (!sc || typeof sc !== "object") continue;
     const o = {}; let any = false;
-    for (const r of RUBRIC) { const v = Math.round(Number(sc[r.id])); if (v >= 1 && v <= 5) { o[r.id] = v; any = true; } }
+    for (const r of RUBRIC) { const v = sc[r.id]; if (Number.isInteger(v) && v >= 1 && v <= 5) { o[r.id] = v; any = true; } }
     if (typeof sc.why === "string" && sc.why.trim()) o.why = sc.why.trim().slice(0, 300);
     if (sc.by === "claude" || sc.by === "designer") o.by = sc.by;
     if (any || o.why) out[id] = o;
@@ -1350,40 +1357,52 @@ function cleanScores(raw, ids) {
 function refreshRubric(vs) { const old = $("rubric"); if (old) old.replaceWith(renderRubric(vs)); else renderCompare(); }
 function renderRubric(vs) {
   const sc = state.scores || {};
-  const totals = vs.map(v => weightedScore(sc[v.id]));
-  const best = Math.max(...totals.map(t => t == null ? -1 : t));
-  const winners = vs.filter((v, i) => totals[i] != null && totals[i] === best);
+  const RUBRIC = currentRubric();
+  const legacy = RUBRIC === legacyRubric;
+  const version = legacy ? 'legacy' : scoring.rubricVersion;
+  const totals = vs.map(v => scoring.total(sc[v.id], RUBRIC));
+  const ranked = vs.map((v, i) => ({ v, weighted: totals[i], simplicity: sc[v.id]?.simplicity || 0,
+    dimension: v.composition?.constraints?.dimension || LIBS[v.lib]?.dim })).filter(c => c.weighted != null);
+  const compare = legacy ? (a,b) => b.weighted - a.weighted : scoring.compare;
+  ranked.sort(compare);
+  const winners = ranked.filter(c => !compare(c, ranked[0])).map(c => c.v);
   const table = el("table", { class: "rubric", "aria-label": "Scoring rubric" },
     el("thead", {}, el("tr", {}, el("th", { text: "Criterion (weight)" }), vs.map(v => el("th", { class: "n" }, el("span", { class: "tag " + v.id, text: v.id }))))),
     el("tbody", {},
       RUBRIC.map(r => el("tr", {}, el("td", { class: "crit" }, r.label + " (" + r.weight + "%)", el("small", { text: r.q })),
         vs.map(v => el("td", { class: "n" }, el("select", { "aria-label": r.label + " for version " + v.id, "data-score": v.id + ":" + r.id,
-          onchange: e => { state.scores = state.scores || {}; state.scores[v.id] = Object.assign({}, state.scores[v.id], { [r.id]: Number(e.target.value), by: "designer" }); save(); refreshRubric(vs); } },
+          onchange: e => { state.rubricVersion = version; state.scores = state.scores || {}; state.scores[v.id] = Object.assign({}, state.scores[v.id], { [r.id]: Number(e.target.value), by: "designer" }); save(); refreshRubric(vs); } },
           el("option", { value: "", text: "\u2013" }), [1, 2, 3, 4, 5].map(n => el("option", { value: String(n), text: String(n), selected: sc[v.id] && sc[v.id][r.id] === n ? "selected" : null }))))))),
       el("tr", { class: "total" }, el("td", { text: "Weighted score (of 100)" }),
-        vs.map((v, i) => el("td", { class: "n" + (totals[i] != null && totals[i] === best && winners.length === 1 ? " win" : ""), "data-total": v.id, text: totals[i] == null ? "\u2013" : String(totals[i]) + (totals[i] === best && winners.length === 1 ? " \u2713" : "") })))));
+        vs.map((v, i) => el("td", { class: "n" + (totals[i] != null && winners.length === 1 && winners[0] === v ? " win" : ""), "data-total": v.id, text: totals[i] == null ? "\u2013" : String(totals[i]) + (winners.length === 1 && winners[0] === v ? " \u2713" : "") })))));
   const bar = el("div", { class: "row", style: "margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap" },
     el("button", { class: "btn small", type: "button", id: "btnRubricClaude", "data-claude": "1", text: "Ask Claude for a first pass", disabled: sample ? null : "disabled", onclick: scoreWithClaude }),
     Object.keys(sc).length ? el("button", { class: "btn small", type: "button", id: "btnRubricClear", text: "Clear scores", onclick: () => { delete state.scores; save(); refreshRubric(vs); } }) : null,
-    el("span", { class: "note", id: "rubricVerdict", text: winners.length === 1 ? "Winner so far: " + winners[0].id + " (" + libName(winners[0].lib) + ")." : winners.length > 1 ? "Tie between " + winners.map(w => w.id).join(" and ") + "; the rubric prefers the simpler or 2D version." : "Score each version 1 to 5, or let Claude fill a first pass and adjust it." }));
+    el("span", { class: "note", id: "rubricVerdict", text: winners.length === 1 ? "Winner so far: " + winners[0].id + " (" + libName(winners[0].lib) + ")." : winners.length > 1 ? "Tie between " + winners.map(w => w.id).join(" and ") + "." : "Score each version 1 to 5, or let Claude fill a first pass and adjust it." }));
   const why = vs.filter(v => sc[v.id] && sc[v.id].why);
-  return el("div", { id: "rubric" }, el("div", { class: "rubric-wrap" }, table), bar, why.length ? el("ul", { class: "rubric-why" }, why.map(v => el("li", {}, el("span", { class: "tag " + v.id, text: v.id }), sc[v.id].why + (sc[v.id].by === "claude" ? " (Claude's first pass)" : "")))) : null);
+  return el("div", { id: "rubric" },
+    el("p", { class: "note", text: (legacy ? "Historical rubric · Clear scores to use 0.20." : "Rubric 0.20 · Draft scores. Verify eligibility in the skill before declaring a winner.") }),
+    el("div", { class: "note", text: vs.map(v => v.id + " · " + (v.composition ? contenderId(v) : libName(v.lib))).join("  /  ") }), el("div", { class: "rubric-wrap" }, table), bar, why.length ? el("ul", { class: "rubric-why" }, why.map(v => el("li", {}, el("span", { class: "tag " + v.id, text: v.id }), sc[v.id].why + (sc[v.id].by === "claude" ? " (Claude's first pass)" : "")))) : null);
 }
 async function scoreWithClaude() {
   if (!sample) return;
   const vs = VIDS.map(i => state.versions.find(v => v.id === i)).filter(Boolean);
   if (vs.length < 2) return;
   const btn = $("btnRubricClaude"); btn.disabled = true; btn.textContent = "Scoring\u2026";
-  const prompt = `You are the judge in a lesson visual bake-off. Score each version of the same lesson on this rubric, 1 (poor) to 5 (excellent) per criterion. You cannot see the pixels: judge from the code, the errors, the console, the check results and what the code evidently draws. Be strict and discriminating; identical scores for every version are a failure.
+  const RUBRIC = currentRubric();
+  const snapshot = JSON.stringify(lessonExport().lesson);
+  const prompt = `Provide provisional scores for a lesson visual bake-off. Score each version of the same lesson on this rubric, 1 (poor) to 5 (excellent) per criterion. You cannot see the pixels: judge from the code, the errors, the console, the check results and what the code evidently draws. State evidence gaps in why. Allow honest ties.
 Rubric: ${RUBRIC.map(r => r.id + " (" + r.weight + "%): " + r.label + ". " + r.q).join(" | ")}
 Return JSON only, no prose: {${vs.map(v => '"' + v.id + '": {' + RUBRIC.map(r => '"' + r.id + '": n').join(", ") + ', "why": "one sentence on this version\'s main strength and weakness"}').join(", ")}}
 
 ${chatContext()}`;
   try {
     const raw = await sample.json(prompt, { cache: false });
-    const clean = cleanScores(raw, vs.map(v => v.id));
+    if (snapshot !== JSON.stringify(lessonExport().lesson)) return;
+    const clean = cleanScores(raw, vs.map(v => v.id), RUBRIC);
     if (!clean) throw new Error("The reply held no scores.");
     for (const id in clean) clean[id].by = "claude";
+    state.rubricVersion = RUBRIC === legacyRubric ? "legacy" : scoring.rubricVersion;
     state.scores = Object.assign({}, state.scores, clean); save(); refreshRubric(vs);
   } catch (e) {
     btn.disabled = false; btn.textContent = "Ask Claude for a first pass";
@@ -1499,7 +1518,8 @@ async function callRenderer(id, lib, mode, extra, busyText) {
     const out = await sample.json(renderPrompt(prev, lib, mode, extra), { signal: pn.ctl.signal, cache: false });
     if (!out || typeof out.code !== "string" || !/window\.lab\s*=/.test(out.code)) throw new Error("The reply didn't include code that defines window.lab.");
     const v = { id, lib, code: out.code, form: String(out.form || "").trim().slice(0, 40), explanation: String(out.explanation || ""), caveats: Array.isArray(out.caveats) ? out.caveats.map(String) : [], history: [] };
-    if (prev && mode !== "fresh") v.history = (prev.history || []).concat([{ lib: prev.lib, code: prev.code, explanation: prev.explanation, caveats: prev.caveats }]).slice(-5);
+    if (prev?.composition && prev.lib === lib && mode !== "fresh") v.composition = prev.composition;
+    if (prev && mode !== "fresh") v.history = (prev.history || []).concat([{ lib: prev.lib, composition: prev.composition, code: prev.code, explanation: prev.explanation, caveats: prev.caveats }]).slice(-5);
     state.versions = state.versions.filter(x => x.id !== id).concat(v).sort((a, b) => a.id.localeCompare(b.id));
     pn.draft = null; state.source = null; dropScore(id);
     save();
@@ -1538,7 +1558,7 @@ function buildStandalone(v, course) {
   const specLite = Object.assign({}, s); delete specLite.modelCode; delete specLite.checkCode;
   // the template's own controls use the spec's defaults; start from the current slider values instead
   specLite.params = s.params.map(q => Object.assign({}, q, { value: params[q.id] != null ? params[q.id] : q.value }));
-  const head = L.head + (v.lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : "") + (v.lib === "story" && theme !== "studio" ? '<style id="look2d">' + look2dCss(v.code, theme) + "</style>" : "");
+  const head = renderHead(v.lib, v.composition) + (v.lib === "reactflow" ? "<style>" + RF_CSS + "</style>" : "") + (v.lib === "story" && theme !== "studio" ? '<style id="look2d">' + look2dCss(v.code, theme) + "</style>" : "");
   const courseJson = course ? { title: s.title, objective: s.objective || "", predict: s.learnerPrompts && s.learnerPrompts.predict || "", explain: s.learnerPrompts && s.learnerPrompts.explain || "", assumptions: s.assumptions || [], units: s.units || [], library: L.name } : null;
   return KIT_TEMPLATE
     .replaceAll("{{TITLE}}", () => escHtml(s.title || "Lesson visual"))
@@ -1563,16 +1583,22 @@ async function fetchLibText(path) {
 }
 async function download(id, course) {
   const v = state.versions.find(x => x.id === id); if (!v) return;
-  const btn = panes[id].node.querySelector(course ? "[data-r=course]" : "[data-r=dl]"), label = btn.textContent, offline = !!state.offlineDl;
+  const btn = panes[id].node.querySelector(course ? "[data-r=course]" : "[data-r=dl]"), label = btn.textContent, offline = !!state.offlineDl || !!v.composition?.constraints?.offline;
   let html = buildStandalone(v, !!course), missing = [];
   if (offline) {
     btn.textContent = "Preparing…"; btn.disabled = true;
     try { const r = await labOffline.inline(html, { cdn: JSD, fetchText: fetchLibText }); html = r.html; missing = r.missing; }
     catch (e) { missing = ["(all libraries)"]; }
     btn.disabled = false;
+    if (missing.length && v.composition) {
+      btn.textContent = "Missing offline assets";
+      pushLog(id, "error", "Offline export stopped. Missing " + missing.join(", "));
+      setTimeout(() => { btn.textContent = label; }, 2500);
+      return;
+    }
     if (missing.length) pushLog(id, "warn", "Offline copy: " + missing.join(", ") + " could not be fetched, so the file loads " + (missing.length === 1 ? "it" : "them") + " from the internet.");
   }
-  const name = slug(state.spec.title) + (course ? "" : "-" + id + "-" + v.lib) + (offline ? ".offline" : "") + (course ? ".course.html" : ".html");
+  const name = slug(state.spec.title) + (v.composition ? "-" + v.composition.id : course ? "" : "-" + id + "-" + v.lib) + (offline ? ".offline" : "") + (course ? ".course.html" : ".html");
   try { const r = await saveTextFile(name, html, "text/html"); btn.textContent = (r === "saved" ? "Saved" : "Exported") + (missing.length ? " (needs internet)" : ""); }
   catch (e) { btn.textContent = "Export failed"; }
   setTimeout(() => { btn.textContent = label; }, 2500);
@@ -1649,7 +1675,7 @@ async function askChat(text) {
 }
 
 /* ---------- Top actions ---------- */
-const EXAMPLES = { projectile: () => EXAMPLE, rocket: () => ROCKET, pipeline: () => PIPELINE, terms: () => TERMS };
+const EXAMPLES = { projectile: () => EXAMPLE, rocket: () => ROCKET, pipeline: () => PIPELINE, terms: () => TERMS, weekly: () => chartLesson(WEEKLY).lesson };
 function loadExample(key, btn) {
   const get = EXAMPLES[key]; if (!get) return;
   const run = () => resetLab(Object.assign(clone(get()), { source: "example" }));
@@ -1813,7 +1839,9 @@ const LESSON_FORMAT = 1;
 function lessonExport() {
   const { goal, view, libChoice, spec, versions, chat, theme, sync, scores } = state;
   return { visualizationLab: LESSON_FORMAT, exportedAt: new Date().toISOString(), title: spec ? spec.title : (goal || "Untitled lesson"),
-    lesson: { goal: goal || "", view: view || "Auto", libChoice: libChoice || "recommend", spec: spec || null, versions: (versions || []).map(v => ({ id: v.id, lib: v.lib, form: v.form || "", code: v.code, explanation: v.explanation || "", caveats: v.caveats || [], handEdited: !!v.handEdited })), chat: chat || [], theme: theme || "night", sync: sync !== false, scores: scores || null } };
+    lesson: { goal: goal || "", view: view || "Auto", libChoice: libChoice || "recommend", spec: spec || null, versions: (versions || []).map(v => ({ id: v.id, lib: v.lib, composition: v.composition, form: v.form || "", code: v.code, explanation: v.explanation || "", caveats: v.caveats || [], handEdited: !!v.handEdited })), chat: chat || [], theme: theme || "night", sync: sync !== false, scores: scores || null,
+      rubricVersion: currentRubric() === legacyRubric ? "legacy" : scoring.rubricVersion,
+      contenderScores: scores ? Object.fromEntries(versions.filter(v => scores[v.id]).map(v => [contenderId(v), scores[v.id]])) : null } };
 }
 async function saveTextFile(name, text, mime) {
   if (downloads) { try { const r = await downloads.save({ filename: name, data: text }); return r && r.status === "saved" ? "saved" : "done"; } catch (e) { if (!(e && e.code === "unavailable")) throw e; } }
@@ -1829,8 +1857,12 @@ async function exportLesson() {
   catch (e) { btn.textContent = "Export failed"; }
   setTimeout(() => { btn.textContent = "Export lesson"; }, 2000);
 }
-function parseLesson(text) {
+function parseLesson(text, chartOnly = false) {
   let d; try { d = JSON.parse(text); } catch (e) { throw new Error("That file isn't JSON."); }
+  if (chartOnly || (d && typeof d === "object" && ("mark" in d || "encoding" in d || "data" in d))) {
+    if (new TextEncoder().encode(text).length > 65536) throw Error("Chart input exceeds 64 KiB");
+    d = chartLesson(d);
+  }
   const L = d && d.visualizationLab ? d.lesson : (d && d.spec && d.versions ? d : null);   // also accept a bare lab state
   if (!L || typeof L !== "object") throw new Error("That file isn't a Visualization Lab lesson (no \"lesson\" with a spec and versions).");
   const out = { goal: String(L.goal || ""), view: ["Auto", "2D", "3D"].includes(L.view) ? L.view : "Auto", libChoice: typeof L.libChoice === "string" ? L.libChoice : "recommend",
@@ -1840,19 +1872,28 @@ function parseLesson(text) {
   if (Array.isArray(L.versions)) for (const v of L.versions) {
     if (!v || !/^[A-F]$/.test(v.id) || typeof v.code !== "string") continue;
     if (!LIB_IDS.includes(v.lib)) throw new Error("Version " + v.id + " uses a library this lab doesn't have: " + v.lib + ".");
-    out.versions.push({ id: v.id, lib: v.lib, form: String(v.form || "").slice(0, 40), code: v.code, explanation: String(v.explanation || ""), caveats: Array.isArray(v.caveats) ? v.caveats.map(String) : [], handEdited: !!v.handEdited, history: [] });
+    if (out.versions.some(x => x.id === v.id)) throw new Error("Duplicate version slot " + v.id);
+    const composition = v.composition === undefined ? undefined : compositionKit.resolve(v.composition, v.lib).composition;
+    if (composition && out.versions.some(x => x.composition?.id === composition.id))
+      throw new Error("Duplicate contender ID " + composition.id);
+    out.versions.push({ id: v.id, lib: v.lib, composition, form: String(v.form || "").slice(0, 40), code: v.code, explanation: String(v.explanation || ""), caveats: Array.isArray(v.caveats) ? v.caveats.map(String) : [], handEdited: !!v.handEdited, history: [] });
   }
   if (out.versions.length && !out.spec) throw new Error("The file has versions but no spec; the versions need the spec's model to run.");
   out.versions.sort((a, b) => a.id.localeCompare(b.id));
-  const scores = cleanScores(L.scores, out.versions.map(v => v.id));
+  out.rubricVersion = L.rubricVersion || "legacy";
+  if (!["legacy", scoring.rubricVersion].includes(out.rubricVersion)) throw Error("Unsupported rubric version");
+  const raw = L.contenderScores ? Object.fromEntries(out.versions.map(v => [v.id, L.contenderScores[contenderId(v)]])) : L.scores;
+  const scores = cleanScores(raw, out.versions.map(v => v.id), out.rubricVersion === "legacy" ? legacyRubric : scoring.rubric);
   if (scores) { out.scores = scores; out.showRubric = true; }
   return out;
 }
 function importLessonFile(file) {
+  const chartOnly = file.name.toLowerCase().endsWith(".chart.json");
+  if (chartOnly && file.size > 65536) { showPage("lab"); flashSpecError("Chart input exceeds 64 KiB"); return; }
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const lesson = parseLesson(String(reader.result));
+      const lesson = parseLesson(String(reader.result), chartOnly);
       showPage("lab");
       resetLab(Object.assign(lesson, { source: null, imported: true }));      // an imported lesson is someone's work: protect it with the replace guard; it lives in this browser only
       window.scrollTo(0, 0);

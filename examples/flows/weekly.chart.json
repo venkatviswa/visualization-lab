@@ -1,0 +1,16 @@
+{
+  "title": "How many conversations reached a human each week?",
+  "mark": "bar",
+  "data": { "values": [
+    {"week":"W1","handoffs":420},
+    {"week":"W2","handoffs":375},
+    {"week":"W3","handoffs":390},
+    {"week":"W4","handoffs":315},
+    {"week":"W5","handoffs":280},
+    {"week":"W6","handoffs":245}
+  ] },
+  "encoding": {
+    "x": {"field":"week","type":"nominal"},
+    "y": {"field":"handoffs","type":"quantitative"}
+  }
+}

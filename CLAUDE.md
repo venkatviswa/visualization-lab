@@ -1,10 +1,12 @@
 # CLAUDE.md
 
+For each milestone, update [ROADMAP.md](ROADMAP.md) and [BACKLOG.md](BACKLOG.md) with the implementation, tests and documentation. Keep unfinished follow-ups unchecked. Verify GitHub merge status before marking a milestone merged. Record the actual changes in [CHANGELOG.md](CHANGELOG.md).
+
 Project context for Claude Code and other agents working in this repository. Keep it short and current; it is read at the start of every session.
 
 ## What this is
 
-Visualization Lab: a single-page browser workbench where educators and L&D designers describe a teaching concept, let Claude draft a **spec** (objective, a pure `model(p)`, learner controls, a `check(p)`), then generate the same lesson with two to six different JavaScript libraries (versions A to F) and compare them side by side. A **Get inspired** gallery holds 38 finished lessons. A **toolkit** (`kit/`) builds and verifies standalone lesson pages, and a bake-off skill uses it from agents.
+Visualization Lab: a single-page browser workbench where educators and L&D designers describe a teaching concept, let Claude draft a **spec** (objective, a pure `model(p)`, learner controls, a `check(p)`), then generate the same lesson with two to six different JavaScript libraries (versions A to F) and compare them side by side. A **Get inspired** gallery holds 42 finished lessons. A **toolkit** (`kit/`) builds and verifies standalone lesson pages, and a bake-off skill uses it from agents.
 
 The one idea everything rests on: **one spec, many renderers**. The model owns every number; renderers only draw; the host page owns the controls and the playback clock. Comparing two versions compares libraries, not two AI interpretations.
 
@@ -15,8 +17,8 @@ The one idea everything rests on: **one spec, many renderers**. The model owns e
 | `src/vislab.html` | the page, with `/*@…@*/` and `@@…@@` build placeholders | yes |
 | `kit/libraries.json` | **single source** for libraries (versions, load order, generator notes), default comparisons and the bake-off skill's default trios | yes |
 | `AUTHORING.md` | lesson rules; the `<!-- lab:… -->` blocks become the generator prompts; also the human guide | yes |
-| `kit/` | `template.html`, `build.mjs`, `verify.mjs`, `check_spec.mjs`, `story3d_kit.js`, `look2d.js` (2D story looks), `reactflow.css`, `offline.js` (libraries inlined into a page), `textview.js` (a lesson's text version, from the model), `transport.js` (play-bar rules: start state, step targets, step chips; shared by the template, the preview frames and the lab's play bars) | yes |
-| `examples/<name>/` | the 4 built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…), and toolkit-only examples (`flows`: no `constant`, so not in the page) | yes |
+| `kit/` | `chart.mjs` and `declarative.mjs` (bounded chart input), `template.html`, `build.mjs`, `verify.mjs`, `check_spec.mjs`, `story3d_kit.js`, `look2d.js` (2D story looks), `reactflow.css`, `offline.js` (libraries inlined into a page), `textview.js` (a lesson's text version, from the model), `transport.js` (play-bar rules: start state, step targets, step chips; shared by the template, the preview frames and the lab's play bars) | yes |
+| `examples/<name>/` | the 4 original built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…), and `flows` (toolkit examples plus `weekly.chart.json`, built into the example picker) | yes |
 | `gallery/items/<slug>/` + `gallery/gallery.json` | gallery lessons, their order, and the `opener` a first visit shows (inlined by the build) | yes |
 | `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery), `skill_files.mjs` (the one list of kit files and worked examples the toolkit and the skill carry), `build_skill.mjs` (packs the skill) | yes |
 | `test/` | `unit/`, `e2e/`, `gallery/` | yes |
@@ -52,6 +54,8 @@ Chromium: `/opt/pw-browsers/chromium` or `$CHROMIUM_PATH`, else `npx playwright 
 
 Do not add a feature without a test, and do not change a prompt rule without updating the guide block it comes from.
 
+The planner and resolver live in `kit/composition.mjs`. Keep CLI, preview and export on this shared resolver. Edit `kit/libraries.json` and regenerate the skill table with `npm run build:skill`. Run `npm run test:lab` and the composite browser test. List every new kit and example filename in the skill setup section.
+
 ## Conventions
 
 - Plain modern JavaScript, no framework, no bundler for the page; ES modules for scripts and tests; `node --test` for tests; Playwright for the browser.
@@ -59,7 +63,7 @@ Do not add a feature without a test, and do not change a prompt rule without upd
 - Libraries load from jsDelivr at pinned versions; adding one means `kit/libraries.json` (+ a head), `scripts/mirror.mjs` picks it up, a toolkit test case in `test/unit/toolkit.test.mjs`, a contender row and a notes row in `docs/SKILL.lesson-visual-bakeoff.md` (a unit test checks this), a worked example for it in the skill (`TOOLKIT_EXAMPLES` in `scripts/skill_files.mjs`; a unit test checks this too), and a row appears in the guide automatically.
 - The skill's folder is built, never hand-assembled: its text may only name `kit/` and `examples/` files that `scripts/skill_files.mjs` puts in the folder, and never `gallery/items/…` or a published artifact (`test/unit/skill.test.mjs`). A new file in `kit/` goes in `KIT_FILES` there.
 - Every version names its chart form (`form` in `meta.json` and `examples/*/lesson.json`); the names come from the *Chart forms* table in `AUTHORING.md` (`<!-- lab:forms -->`), which also feeds both generator prompts. Add a row before using a new name; a unit test checks.
-- The compare step's rubric (`RUBRIC` in the page) must match the judge table in `docs/SKILL.lesson-visual-bakeoff.md`; a unit test checks it, so change both together.
+- The compare step's rubric (`kit/scoring.mjs`, inlined into the page) must match the judge table in `docs/SKILL.lesson-visual-bakeoff.md`; a unit test checks it, so change both together.
 - Colours and layout conventions are in the guide's `look` block; white preview background; phone width 420 px must not overflow.
 - Everything in the gallery is illustrative data; say so in each lesson's assumptions. No real customer names.
 - A spec's `ui` options (`choiceButtons`, `stepChips`, `startPaused`, `hideScrub`) must look the same in the lab's preview and in a downloaded page: the rules live once in `kit/transport.js`, the lab reads the options through `specUi()`, and `test/e2e/lab.test.mjs` has one test per option. A new option goes in all of: `AUTHORING.md` (the `ui` row), `kit/template.html`, `UI_KEYS` in the page, and a test.

@@ -1,0 +1,29 @@
+[explicit]
+hierarchy|Show the reporting hierarchy|Compare categories with a treemap|Explore parent-child ownership
+geospatial|Map regional rates|Plot a choropleth by county|Compare service across counties
+statistics|Flag outliers in cycle time|Explain confidence intervals|Use a histogram of durations
+planning|Build a Gantt schedule|Find the critical path|Mark key milestones
+decision|Trace a decision tree|Explain if-then rules|Check eligibility at the boundary
+state|Explain a state machine|Show allowed transitions|Draw a finite state diagram
+multivariate|Brush parallel coordinates|Inspect a correlation matrix|Compare multiple variables
+architecture|Draw a deployment diagram|Walk through the application architecture|Locate service boundaries
+[implicit]
+hierarchy|Who reports to whom
+geospatial|Shade each district by the rate of enrollment
+statistics|Show how widely the measurements vary around the mean
+planning|Which tasks block the launch date
+decision|When should this claim be approved or declined
+state|Can a closed ticket reopen
+multivariate|Explore cost risk quality and speed together
+architecture|Which applications sit on each side of the trust boundary
+[competing]
+architecture+protocol|Trace API calls through microservices
+hierarchy+algorithm|Traversal of an org chart
+planning+process|Schedule a data migration
+geospatial+trend|Regional rates over time
+[incompatible]
+geospatial@3D|Choropleth of regional rates
+decision@3D|Show eligibility rules
+[abstain]
+none|Write a limerick
+none|What is for dinner

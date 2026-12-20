@@ -10,14 +10,19 @@ export const json = p => JSON.parse(read(p));
 export const exists = p => fs.existsSync(path.join(root, p));
 
 export function startServer() {
-  const port = 8800 + Math.floor(Math.random() * 100);
-  const proc = spawn(process.execPath, [path.join(root, 'scripts/serve.mjs'), String(port)], { stdio: 'ignore' });
-  const base = `http://localhost:${port}`;
+  // Each suite owns its server. A successful fetch on a random port could belong to another suite.
+  const proc = spawn(process.execPath, [path.join(root, 'scripts/serve.mjs'), '0'],
+    { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
   return new Promise((resolve, reject) => {
-    const t0 = Date.now();
-    const tryOnce = () => fetch(base + '/package.json').then(() => resolve({ base, cdn: base + '/.cdn/', close: () => proc.kill() }))
-      .catch(() => Date.now() - t0 > 5000 ? reject(new Error('server did not start')) : setTimeout(tryOnce, 100));
-    tryOnce();
+    const timer = setTimeout(() => { proc.kill(); reject(new Error('server did not start')); }, 10000);
+    const fail = error => { clearTimeout(timer); reject(error); };
+    proc.once('error', fail);
+    proc.once('exit', code => fail(new Error('server exited with code ' + code)));
+    proc.once('message', ({ port }) => {
+      clearTimeout(timer);
+      const base = 'http://localhost:' + port;
+      resolve({ base, cdn: base + '/.cdn/', close: () => proc.kill() });
+    });
   });
 }
 
@@ -29,8 +34,8 @@ export function labUrlForTests(server, { primary = server.cdn, fallback = server
   const src = read('dist/vislab.html').replaceAll('https://cdn.jsdelivr.net/npm/', primary).replaceAll('https://unpkg.com/', fallback);
   const sub = name ? 'lab-' + name : 'lab', dir = path.join(root, '.work', sub); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'vislab.test.html'), src);
-  // vendor/, gallery/, lib/ and the two guides are resolved relative to the page, so link them next to it
-  for (const d of ['vendor', 'gallery', 'lib', 'README.md', 'AUTHORING.md']) {
+  // vendor/, gallery/, lib/ and the guides are resolved relative to the page, so link them next to it
+  for (const d of ['vendor', 'gallery', 'lib', 'README.md', 'AUTHORING.md', 'LIBRARIES.md']) {
     const l = path.join(dir, d); try { fs.unlinkSync(l); } catch (e) {}
     if (d !== 'lib' || local) fs.symlinkSync(path.join(root, 'dist', d), l);
   }

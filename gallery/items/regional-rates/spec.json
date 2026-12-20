@@ -1,0 +1,48 @@
+{
+  "title": "Which state has the highest rejection rate?",
+  "objective": "Compare rejected records by state. Does the state with the most rejected records also have the highest rate? Find the regional rate using all submitted records.",
+  "view": "2D",
+  "recommended": {
+    "library": "d3",
+    "why": "Follow the geographic pattern. Select a state to see how many records were rejected for every 100 submitted. Both quarters use the same color scale."
+  },
+  "alternative": {
+    "library": "svg",
+    "why": "Compare the largest rate with the largest count. Each row shows the numerator and denominator, and the bars start at zero."
+  },
+  "params": [
+    {
+      "id": "quarter",
+      "label": "Quarter",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 0,
+      "labels": [
+        "Q1",
+        "Q2"
+      ]
+    }
+  ],
+  "ui": {
+    "choiceButtons": true,
+    "stepChips": true,
+    "startPaused": true
+  },
+  "assumptions": [
+    "Synthetic records in six western US states. Each record belongs to one state.",
+    "Rejection rate equals rejected divided by submitted, multiplied by 100. The regional rate pools all records.",
+    "Simplified 2017 Census state outlines via US Atlas. Offshore islands omitted."
+  ],
+  "units": [
+    "records",
+    "percent"
+  ],
+  "learnerPrompts": {
+    "predict": "Which state would you prioritize for reducing volume? Which for the highest failure rate?",
+    "explain": "Why does averaging the six percentages give the wrong regional rate?"
+  },
+  "modelCode": "function model(p, seconds = 0) {\n  const phase = seconds < 3 ? 0 : seconds < 6 ? 1 : 2;\n  const rows = [\n    ['CA','California',4000,120,100], ['NV','Nevada',600,48,24],\n    ['AZ','Arizona',1200,60,84], ['UT','Utah',800,32,28],\n    ['CO','Colorado',1500,30,45], ['NM','New Mexico',500,30,25]\n  ].map(([id,state,submitted,q1,q2]) => {\n    const rejected = p.quarter ? q2 : q1;\n    return { id, state, submitted, rejected, rate:100*rejected/submitted };\n  }).sort((a,b) => b.rate-a.rate || a.id.localeCompare(b.id));\n  const submitted = rows.reduce((n,r) => n+r.submitted,0);\n  const rejected = rows.reduce((n,r) => n+r.rejected,0);\n  const rate = 100*rejected/submitted;\n  const largest = rows.reduce((x,y) => x.rejected > y.rejected ? x : y);\n  const focus = [null, largest, rows[0]][phase];\n  const summary = 'Region · '+rejected+' of ' +submitted.toLocaleString('en-US')+' rejected ('+rate.toFixed(2)+'%)';\n  const prompt = ['Which state has the most rejections?', 'Most rejections · '+largest.state+' ('+largest.rejected+')',\n    'Highest rate · '+rows[0].state+' ('+rows[0].rate+'%)'][phase];\n  return { rows, submitted, rejected, rate, summary, prompt, phase, focus };\n}",
+  "checkCode": "function check(p) {\n  const m = model(p);\n  const pass = m.submitted === 8600 && m.rejected === (p.quarter ? 306 : 320) &&\n    m.rows.every((r,i) => r.rejected <= r.submitted && r.rate*r.submitted === 100*r.rejected &&\n      (!i || r.rate <= m.rows[i-1].rate)) &&\n    model(p,3).focus.id === 'CA' && model(p,6).focus.id === (p.quarter ? 'AZ' : 'NV');\n  return { pass, detail:m.summary };\n}",
+  "expectAtDefaults": "m.rows[0].id === 'NV' && m.rejected === 320 && m.submitted === 8600"
+}

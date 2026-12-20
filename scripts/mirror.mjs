@@ -10,8 +10,8 @@ import { libraryFiles } from './libfiles.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, '.cdn');
 const BASE = 'https://cdn.jsdelivr.net/npm/';
-const libs = JSON.parse(fs.readFileSync(path.join(root, 'kit/libraries.json'), 'utf8')).libraries;
-const files = libraryFiles(libs);
+const { libraries, composition } = JSON.parse(fs.readFileSync(path.join(root, 'kit/libraries.json'), 'utf8'));
+const files = libraryFiles(libraries, composition);
 
 let ok = 0, skipped = 0, failed = 0;
 for (const f of files) {

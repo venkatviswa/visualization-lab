@@ -158,6 +158,8 @@ An import is instant and private to that browser. A published lesson takes a tes
 
 ## 6. The toolkit and the bake-off skill
 
+The [composition resolver](v0.19.md) normalizes a preset or a version's composition and derives extra classic scripts from pinned catalog heads. The toolkit imports `kit/composition.mjs` directly. The site build inlines the same module into the lab. Primary CSS and module maps stay with the existing renderer. The preview and standalone builders append the ordered extra scripts and the optional shared-view helper before renderer execution. The offline pass runs last. Missing dependencies block composite downloads. The skill carries the same toolkit and a generated paired lesson.
+
 `kit/` is shared by everything that builds a lesson page: the lab's downloads (its code is inlined into the page), the gallery build, the tests and the lesson-visual-bakeoff skill (`docs/SKILL.lesson-visual-bakeoff.md`), which copies `kit/` and runs the same spec check, build and verify from an agent. `kit/check_spec.mjs` checks a spec before any visual is built; `kit/verify.mjs` checks built pages in Chromium and takes screenshots.
 
 The skill is packed from the same sources, so it cannot drift from the lab: `npm run build:skill` (`scripts/build_skill.mjs`) writes `dist/skill/lesson-visual-bakeoff/` with the skill text as `SKILL.md`, `AUTHORING.md`, a `VERSION` line, the whole of `kit/` and the worked examples from `dist/examples/`, and the same folder as a `.zip` and a `.skill` archive. `scripts/skill_files.mjs` is the one list of what that is: the kit's files, the four built-in lessons, and the examples added so every library has one (a toolkit-only folder in `examples/`, and gallery lessons copied by slug). `test/unit/skill.test.mjs` unpacks the archive and runs the spec check, the build and verify from the unpacked folder alone.
@@ -171,3 +173,35 @@ The skill is packed from the same sources, so it cannot drift from the lab: `npm
 | Gallery | `test/gallery/` | every gallery lesson at its defaults, minimums and maximums |
 
 `.github/workflows/test.yml` runs the unit and e2e tests on every push and the gallery sweep on main and pull requests. Both remember each lesson that passed by a fingerprint of its inputs (`scripts/lesson_hash.mjs`: the lesson's files, the kit, the checking script), so only changed lessons are built and checked again, several at a time; a lesson that fails under that load gets a second attempt on its own. `.github/workflows/pages.yml` publishes `dist/` to GitHub Pages after a green run on main. Tests never use the network: libraries come from the mirror in `.cdn/`.
+
+## Comparing designs
+
+The [0.20 workflow](v0.20.md) shares the pure rubric, totals and tie rules in `kit/scoring.mjs` between the editor and the Node CLI. The site build inlines that module. The editor retains its historical six-criterion reader and labels live scores as provisional. The standalone `kit/bakeoff.mjs` validates the mode and normalized plans, joins verifier receipts and reviewer checks on stable contender IDs, then emits a judge packet or a scorecard. An independent reviewer supplies ratings. No model, MCP session or network service is required for scoring.
+
+## Planning over MCP
+
+The [0.21 tools](v0.21.md) share the configured advisor and its cached examples. The server validates bounded input, then delegates to `src/planning.mjs`. Planning selects a single intent, resolves primary and supporting roles with the kit and returns briefs with the shared rubric. Gallery lookup reads repository sources and checks local verification cache keys using the gallery builder's input hash. An assistant or the standalone skill owns generation, verification and judging.
+
+## Declarative chart import
+
+The browser and `kit/chart.mjs` share `kit/declarative.mjs`. The build inlines that module and the Weekly handoffs input. The adapter validates fields, row counts, scalar values and mark type before creating a lesson. It normalizes the two input fields into category and value, serializes the rows as JSON and supplies fixed model, check and renderer functions. Only the generated encoding and normalized rows reach the Vega-Lite compiler. Each SVG renderer handles resize and teardown. Chart.js manages its own canvas size. The regular lesson loader continues to accept executable lesson code from trusted authors. See the [input contract](v0.22.md).
+
+## Optional layouts
+
+A layout may declare a pinned asset in the catalog without registering another primary renderer. The mirror and site build include these files. The resolver adds them to the selected composition only. The [provider delivery lesson](v0.23.md) uses ELK.js as the layout for React Flow. The gallery builder, gallery regression tests and skill lesson wrapper preserve the layout field. Mermaid and Cytoscape render the same scenario and timeline using their existing presets.
+
+## Linked analytical charts
+
+The migration lesson uses one model for the batch, per-object counts and playback focus. The Lab passes batch changes and playback time to all three contenders. Each renderer also holds a local selection so a reader can explore one view independently. Reset returns to the active batch. Changing the batch recalculates the totals. Each renderer rebuilds its linked detail from the same selected row that supplies the text summary.
+
+The catalog declares ECharts as a primary renderer. The mirror, offline export and packaged example use the same pinned script. The [library guide](../LIBRARIES.md) explains when to use each renderer.
+
+## Offline regional comparisons
+
+The regional lesson keeps the synthetic record counts and shared rate calculations in the model. Only the map renderer carries the simplified boundaries. It joins state names to the model, projects the polygons with D3 and includes the original license in the exported script. The table uses native HTML controls with SVG bars. No background tiles or geography services are required.
+
+## Equations and illustrated strokes
+
+KaTeX is a supporting component and Rough.js is a style. Each is an optional pinned script in the composition catalog. The standard resolver, mirror and offline exporter supply them only to contenders that request them. The gradient descent lesson uses native MathML output so the offline file needs no additional font or stylesheet assets.
+
+The packaged comparison preserves two SVG versions with unique composition IDs in one lesson file. This avoids overwriting one renderer with another when their primary library names match.

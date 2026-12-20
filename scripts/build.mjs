@@ -5,6 +5,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { chartLesson } from '../kit/declarative.mjs';
+import { createPlanner, inputSchema } from '../kit/composition.mjs';
 import { libraryFiles } from './libfiles.mjs';
 import { BUILT_IN, TOOLKIT_EXAMPLES, KIT_FILES } from './skill_files.mjs';
 
@@ -17,6 +19,7 @@ const tpl = s => '`' + s.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$
 const inLiteral = s => s.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
 
 const libj = JSON.parse(read('kit/libraries.json'));
+const { catalog } = createPlanner(libj);
 const libs = libj.libraries, comps = libj.comparisons;
 let doc = read('AUTHORING.md');
 let readme = read('README.md');
@@ -41,7 +44,11 @@ fs.writeFileSync(path.join(root, 'README.md'), readme);
 // The bake-off skill's default contenders (libraries.json "trios"), in docs/SKILL.lesson-visual-bakeoff.md section 2
 const pick = p => p.alt.map(a => { if (!names[a.id]) throw new Error('libraries.json trios: unknown library ' + a.id); return '`' + a.id + '`' + (a.as ? ' (' + a.as + ')' : ''); }).join(' or ');
 const trioTable = ['| Concept | Default trio |', '| --- | --- |', ...libj.trios.map(t => `| ${cell(t.concept)} | ${cell(t.picks.map(pick).join(', '))} |`)].join('\n');
-const skillDoc = read('docs/SKILL.lesson-visual-bakeoff.md');
+const roleTable = ['| Role | Component | Compatible primary IDs |', '| --- | --- | --- |',
+  ...Object.entries(catalog.roles).flatMap(([role, parts]) => Object.entries(parts).map(([name, part]) =>
+    '| ' + role + ' | ' + name + ' | ' + (part.for === '*' ? 'All' : part.for.join(', ')) + ' |'))].join('\n');
+const skillDoc = setBlock(read('docs/SKILL.lesson-visual-bakeoff.md'), 'composition', roleTable);
+if (!skillDoc.includes('<!-- lab:composition -->')) throw new Error('Missing skill composition table');
 if (!skillDoc.includes('<!-- lab:trios -->')) throw new Error('docs/SKILL.lesson-visual-bakeoff.md is missing the <!-- lab:trios --> block');
 fs.writeFileSync(path.join(root, 'docs/SKILL.lesson-visual-bakeoff.md'), setBlock(skillDoc, 'trios', trioTable));
 
@@ -71,12 +78,13 @@ const EXAMPLES = BUILT_IN.map(dir => {
 const gallery = JSON.parse(read('gallery/gallery.json'));
 const openerSlug = gallery.opener;
 if (!gallery.order.includes(openerSlug) || gallery.refs[openerSlug]) throw new Error('gallery.json "opener" must name a gallery lesson in "order" that is not a built-in example');
-const OPENER = (() => {
-  const d = 'gallery/items/' + openerSlug + '/';
+function galleryLesson(slug) {
+  const d = 'gallery/items/' + slug + '/';
   const meta = JSON.parse(read(d + 'meta.json')), { expectAtDefaults, ...spec } = JSON.parse(read(d + 'spec.json'));
-  const versions = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => meta[k]).map(k => ({ id: k.toUpperCase(), lib: meta[k].lib, code: read(d + k + '.js'), form: meta[k].form || '', explanation: meta[k].explanation, caveats: meta[k].caveats || [] }));
-  return `const OPENER_SLUG = ${js(openerSlug)};\nconst OPENER = ${js({ goal: meta.goal, view: 'Auto', libChoice: 'recommend', spec, versions, chat: [] })};\n`;
-})();
+  const versions = ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => meta[k]).map(k => ({ id: k.toUpperCase(), lib: meta[k].lib, composition: meta[k].composition, code: read(d + k + '.js'), form: meta[k].form || '', explanation: meta[k].explanation, caveats: meta[k].caveats || [] }));
+  return { goal: meta.goal, view: 'Auto', libChoice: 'recommend', spec, versions, chat: [] };
+}
+const OPENER = `const OPENER_SLUG = ${js(openerSlug)};\nconst OPENER = ${js(galleryLesson(openerSlug))};\n`;
 
 const specRules = 'Rules that matter most (from the lesson authoring guide):\n' + block('spec-rules') + '\n\nModel rules:\n' + block('model-rules') + '\n\nCheck rules:\n' + block('check-rules')
   + '\n\nLibrary ids: ' + libs.map(l => `${l.id} (${l.purpose})`).join('; ') + '.\n'
@@ -100,13 +108,31 @@ fill('/*@LOOK2D@*/\n', '// kit/look2d.js (inlined by scripts/build.mjs)\n' + rea
 // inlined kit code must not close the page's <script> element
 const inlineJs = f => read(f).replace(/<\/script/gi, '<\\/script');
 fill('/*@OFFLINE@*/\n', '// kit/offline.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/offline.js') + '\n');
-// kit/textview.js runs here (the Text tab, step announcements) and inside every preview frame and downloaded page, so it goes in twice: as code and as a string
-fill('/*@TEXTVIEW@*/\n', '// kit/textview.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/textview.js') + '\nconst TEXTVIEW_SRC = ' + js(read('kit/textview.js').replace(/<\/script/gi, '<\\/script')) + ';\n');
-// kit/transport.js likewise: the page's own play bars use it, and so does every preview frame and downloaded page
-fill('/*@TRANSPORT@*/\n', '// kit/transport.js (inlined by scripts/build.mjs)\n' + inlineJs('kit/transport.js') + '\nconst TRANSPORT_SRC = ' + js(read('kit/transport.js').replace(/<\/script/gi, '<\\/script')) + ';\n');
+// Share one script body between the Lab, preview frames and exported HTML.
+// These helpers install on window and depend on no enclosing variables.
+for (const name of ['textview', 'transport']) {
+  const id = name.toUpperCase();
+  fill('/*@' + id + '@*/\n', `function install_${name}() {
+${inlineJs('kit/' + name + '.js')}
+}
+install_${name}();
+const ${id}_SRC = '(' + install_${name}.toString() + ')();';
+`);
+}
 fill('/*@LIBS_STORY3D_AND_RUNTIME@*/\n', STORY3D);
+// Keep the browser on the same planner and dependency rules as the standalone kit.
+const registry = { composition: libj.composition, libraries: libs.map(({ id, name, dim, head }) => ({ id, name, dim, head })) };
+fill('/*@CHART@*/\n', 'const chartLesson = (() => {\n' +
+  inlineJs('kit/declarative.mjs').replaceAll('export function ', 'function ') +
+  '\nreturn chartLesson; })();\n');
+fill('/*@SCORING@*/\n', 'const scoring = (() => {\n' +
+  inlineJs('kit/scoring.mjs').replaceAll('export ', '') +
+  '\nreturn { rubric, rubricVersion, total, compare }; })();\n');
+fill('/*@COMPOSITION@*/\n', 'const compositionKit = (() => {\n' +
+  inlineJs('kit/composition.mjs').replaceAll('export function ', 'function ') +
+  '\nreturn { resolve: createResolver(' + js(registry) + '), composedHead }; })();\n');
 fill('/*@STARTERS@*/\n', STARTERS);
-fill('/*@EXAMPLES@*/\n', EXAMPLES);
+fill('/*@EXAMPLES@*/\n', EXAMPLES + 'const WEEKLY = ' + js(JSON.parse(read(TOOLKIT_EXAMPLES.fromCharts.weekly))) + ';\n');
 fill('/*@OPENER@*/\n', OPENER);
 fill('/*@GALLERY_COUNT@*/\n', `const GALLERY_COUNT = ${gallery.order.length}; // from gallery/gallery.json at build time\n`);
 fill('/*@PAIRS@*/\n', PAIRS);
@@ -119,11 +145,14 @@ const dist = path.join(root, 'dist');
 fs.mkdirSync(path.join(dist, 'vendor'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'kit'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'vislab.html'), page);
+for (const [name, data] of [['composition-catalog', catalog], ['composition-schema', inputSchema(catalog)]]) {
+  fs.writeFileSync(path.join(dist, name + '.json'), JSON.stringify(data, null, 2) + '\n');
+}
 fs.copyFileSync(path.join(root, 'vendor/codemirror.min.js'), path.join(dist, 'vendor/codemirror.min.js'));
 for (const f of KIT_FILES) fs.copyFileSync(path.join(root, 'kit', f), path.join(dist, 'kit', f));
 // The library files themselves, beside the page in dist/lib/ (from the mirror in .cdn/): a hosted copy loads its previews from
 // here first, and "Works offline" downloads inline them from here, so neither depends on a CDN. Skipped with a warning without a mirror.
-const libFiles = libraryFiles(libs), haveMirror = libFiles.every(f => fs.existsSync(path.join(root, '.cdn', f)));
+const libFiles = libraryFiles(libs, libj.composition), haveMirror = libFiles.every(f => fs.existsSync(path.join(root, '.cdn', f)));
 // Raw control characters and U+FFFD (Plotly carries both inside string literals) are written as \u escapes, which mean the
 // same in a JS string, so the files are plain text wherever they are published.
 if (haveMirror) for (const f of libFiles) {
@@ -132,7 +161,7 @@ if (haveMirror) for (const f of libFiles) {
 }
 else console.warn('warning: .cdn/ is incomplete (run npm run mirror), so dist/lib/ was not written; hosted previews and offline downloads will use the CDN');
 fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
-for (const f of ["README.md", "AUTHORING.md", "docs/v0.16.md", "docs/v0.17.md"]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+for (const f of ["README.md", "AUTHORING.md", "LIBRARIES.md", "ROADMAP.md", "BACKLOG.md", "CHANGELOG.md", ...fs.readdirSync(path.join(root, "docs")).filter(f => /^v[0-9.]+\.md$/.test(f)).map(f => "docs/" + f)]) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 // examples for the published toolkit and the bake-off skill, as <name>.spec.json and <name>_<library>.js: the four built-in
 // lessons, the toolkit-only examples (examples/<name>/ without a "constant", so not in the page), and the gallery lessons
 // the skill's library notes point to (TOOLKIT_EXAMPLES in scripts/skill_files.mjs), copied from the gallery so there is one source.
@@ -148,4 +177,28 @@ for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.fromGallery)) {
   fs.copyFileSync(path.join(root, d + 'spec.json'), path.join(exd, name + '.spec.json'));
   for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) fs.copyFileSync(path.join(root, d + k + '.js'), path.join(exd, `${name}_${meta[k].lib}.js`));
 }
+// Package same-primary contenders together so their code and component IDs stay distinct.
+for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.lessons)) {
+  const lesson = galleryLesson(slug);
+  fs.writeFileSync(path.join(exd, name + '.lesson.json'), JSON.stringify({ visualizationLab: 1, lesson }, null, 2));
+}
+// One importable, runnable example for both the browser and the packaged skill.
+for (const [name, source] of Object.entries(TOOLKIT_EXAMPLES.fromCharts)) {
+  const { spec, versions } = chartLesson(JSON.parse(read(source))).lesson;
+  fs.copyFileSync(path.join(root, source), path.join(exd, name + '.chart.json'));
+  fs.writeFileSync(path.join(exd, name + '.spec.json'), JSON.stringify(spec, null, 2));
+  for (const v of versions) fs.writeFileSync(path.join(exd, name + '_' + v.lib + '.js'), v.code);
+}
+const flowSpec = JSON.parse(read('dist/examples/flows.spec.json'));
+flowSpec.learnerPrompts.explain = 'As containment rises, how does the number of conversations reaching a human change?';
+const flowPair = { id: 'A', lib: 'svg', form: 'bar chart', code: read('examples/flows/paired.js'),
+  composition: { id: 'conversation-counts', primary: 'svg', supporting: ['chartjs'] },
+  explanation: 'Follow a single count through four stages. The label and the bars use the same model and playback clock.' };
+fs.writeFileSync(path.join(exd, 'flows-paired.lesson.json'), JSON.stringify({ visualizationLab: 1,
+  lesson: { goal: flowSpec.objective, theme: 'studio', spec: flowSpec, versions: [flowPair] } }, null, 2));
+const baselines = JSON.parse(read('examples/flows/lesson.json')).versions.map(v => ({
+  ...v, composition: { id: v.lib, primary: v.lib }, code: read('examples/flows/' + v.id.toLowerCase() + '.js')
+}));
+fs.writeFileSync(path.join(exd, 'flows-hybrid.lesson.json'), JSON.stringify({ visualizationLab: 1,
+  lesson: { goal: flowSpec.objective, theme: 'studio', spec: flowSpec, versions: [...baselines, { ...flowPair, id: 'C' }] } }, null, 2));
 console.log(`built dist/vislab.html (${Math.round(page.length / 1024)} KB), kit, examples and docs`);

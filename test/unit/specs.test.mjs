@@ -38,6 +38,37 @@ for (const slug of gal.order.filter(s => !gal.refs[s])) {
   });
 }
 
+// check_spec and verify move one control at a time away from the defaults, and the gallery sweep sets all of them to their
+// minimum or all to their maximum. A learner can set any mix, so the check has to hold there too (Orbits and escape called
+// an escaping launch a crash at a high speed with an upward angle, which none of those reached).
+test('gallery: every lesson\'s check holds at every combination of its controls\' minimum, default and maximum', () => {
+  const failures = [];
+  for (const slug of gal.order.filter(s => !gal.refs[s])) {
+    const spec = json(`gallery/items/${slug}/spec.json`), { check } = load(spec);
+    let combos = [{}];
+    for (const q of spec.params) combos = combos.flatMap(p => [...new Set([q.min, q.value, q.max])].map(v => ({ ...p, [q.id]: v })));
+    assert.ok(combos.length <= 3 ** 6, `${slug}: ${combos.length} combinations is too many to sweep here`);
+    for (const p of combos) {
+      let r; try { r = check(p); } catch (e) { r = { pass: false, detail: 'check threw: ' + e.message }; }
+      if (!r || r.pass !== true) failures.push(`${slug} ${JSON.stringify(p)}: ${String(r && r.detail).slice(0, 200)}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('lesson claims: Orbits and escape calls a launch a crash only when the path comes back down to the surface', () => {
+  const spec = json('gallery/items/orbits-escape/spec.json'), { model } = load(spec), P = defaults(spec);
+  const fate = p => { const m = model({ ...P, ...p }); return [m.outcome, !!m.impact]; };
+  // Above escape speed and pointing up, the body is already past the low point of its open path: it leaves, on any planet mass
+  for (const p of [{ speed: 12, angle: 45 }, { speed: 11.5, angle: 20 }, { speed: 12, angle: 45, planetMass: 0.5 }, { speed: 10, angle: 45, planetMass: 0.5 }])
+    assert.deepEqual(fate(p), ['escape', false], JSON.stringify(p));
+  // Below escape speed the same upward launch rises, falls back and hits the surface
+  assert.deepEqual(fate({ speed: 8.5, angle: 45 }), ['crash', true]);
+  assert.deepEqual(fate({ speed: 12, angle: 45, planetMass: 2 }), ['crash', true]);
+  // Level launches are unchanged: an ellipse at the defaults, an escape at 12 km/s, a crash at 5 km/s
+  assert.equal(fate({})[0], 'ellipse'); assert.equal(fate({ speed: 12 })[0], 'escape'); assert.deepEqual(fate({ speed: 5 }), ['crash', true]);
+});
+
 test('check_spec rejects a spec whose defaults show nothing', () => {
   const bad = { title: 'bad', objective: 'x', params: [{ id: 'n', label: 'n', min: 0, max: 10, step: 1, value: 0, unit: '' }],
     modelCode: 'function model(p) { return { points: [] }; }', checkCode: 'function check(p) { return { pass: true, detail: "ok" }; }', expectAtDefaults: 'm.points.length > 0' };

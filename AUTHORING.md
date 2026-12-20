@@ -187,6 +187,8 @@ This table is generated from `kit/libraries.json`, which is the single source fo
 | `mermaid` | Mermaid | 2D | mermaid | sequence diagrams of messages between people and systems (auth handshakes, API calls, events), stepped one message at a time | Mermaid 12.2.0 is loaded as the global mermaid. Call mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base', themeVariables: {...}, sequence: {mirrorActors: false, showSequenceNumbers: true, useMaxWidth: false}}) once. Build the diagram text from model(params): 'sequenceDiagram', one 'participant ID as Label' (or 'actor') line per participant, then one 'FROM->>TO: text' line per step ('-->>' for a reply, '-x' or '--x' for a rejected call). Strip ';' and '#' from message text: Mermaid reads them as a line break and an entity. mermaid.render(uniqueId, text) returns a Promise of {svg}: use a new id per render, ignore results from stale renders, and push failures to window.__errors. Put the svg in a div filling root; remove its inline style and set width and height 100% with preserveAspectRatio 'xMidYMin meet'. Each message renders as text.messageText, then its arrow (.messageLine0 solid, .messageLine1 dotted), then text.sequenceNumber, in step order, so index i of each list is step i. seek(t) stores t and restyles those elements (dim future steps, highlight the current one); it must also work before the first render resolves, so draw from the stored t once the svg arrives. Re-render on update() and only when the width crosses a narrow breakpoint (shorter participant labels below about 640 px), not on every resize. Put the current step's sentence in an HTML caption under the diagram. destroy() disconnects observers, invalidates pending renders and empties root. |
 | `story` | Story (SVG + GSAP + icons) | 2D | gsap, lucide, labIcon() | animated explainer with people, agents, code windows, documents and scores, built from SVG, GSAP and icons; best for pipelines and processes told as a story | An animated explainer drawn in one SVG. GSAP 3.15 (global gsap) and Lucide 1.61 icons are loaded. labIcon(name, attrs) returns an <svg> icon element for a kebab-case Lucide name, for example 'user', 'users', 'bot', 'code', 'test-tube', 'search', 'bug', 'package', 'server', 'lock', 'shield-check', 'gauge', 'database', 'file-text', 'git-branch', 'refresh-cw', 'user-check', 'ticket', 'brain', 'wrench'; attrs such as {x, y, width, height, stroke}; append it inside your SVG. Build one <svg viewBox='0 0 1000 545' width='100%' height='100%'> in root. Draw people, agents, devices, code windows, documents and scores with icons and SVG shapes; no external images. Build ONE paused gsap.timeline() from model data: one scene group per step, shown with tl.set(group, {opacity: 1}, start) and hidden at its end, with tweens inside each scene. The duration getter returns the model's total; seek(t) calls tl.seek(t, false) and also sets step titles and highlight states directly from the current step, because tl.call callbacks do not reverse when scrubbing back. Set initial states with gsap.set before adding tweens. update() kills the timeline and rebuilds it. Use the palette hex values from the look rules exactly (ink #1d2433, muted #5b6475, line #dbe0e8, accent #2b59c3, highlight #c2410c, good #1f7a4d, #0f766e, #b4530f, white cards, light tints): the viewer's Look (Night sky, Studio, Blueprint) re-colours those literals at display time, so other colours will not follow the look. |
 | `story3d` | 3D story (three.js) | 3D | Story3D | the same kind of story as a three.js scene with a camera that travels between steps; use when a spatial journey helps, otherwise prefer story | Build it with the Story3D kit, which is already loaded as the global Story3D (it brings three.js r186, props, camera flights, labels and exact seeking). Do not build your own three.js scene. Write a config(m) function that turns model(params) output into {title, summary, duration, stations, events, loops}. A station is {id, label, prop, icon?, values?, pages?, count?, locked?}; icon is an optional kebab-case Lucide icon name for the floating badge above the station (each prop has a sensible default). prop is one of: cards (tickets or items arrive), robot (an AI agent plans), monitor (a screen showing a title, typed code lines and a status sequence), magnifier (inspection that raises red flags or a green OK), servers (a package deploys to a target rack; a second rack is padlocked unless locked is false), chain (linked traceability), shield (governance; event mode observe or enforce), bars (scores from values 0-100, optional stacked pages), gate (approval gate with a person; event open true or false), pages (documents stack; count), database (a data store), people (a team; count), rocket (a launch). Pick the prop that best fits each step's meaning. An event is {station, start, dur, title, note, loop?, flags?, ok?, mode?, open?, screen?}, with start and dur in playback seconds, note one sentence under 110 characters, flags the number of red markers on a magnifier, ok true for a passing inspection, and screen {title, status: [{label, color}], typing, highlightLine} for a monitor. loops is [{from, to, label}] for rework arcs; set loop: true on events that travel them. Then: let story; window.lab = { get duration() { return story.duration; }, get markers() { return story.markers; }, seek(t) { story.seek(t); }, mount(root, p) { story = Story3D.mount(root, config(model(p))); }, update(p) { story.update(config(model(p))); }, destroy() { story.destroy(); } }. Colors, lighting and fonts come from the viewer's chosen look (Night sky, Studio or Blueprint), so never set colors or materials yourself. |
+| `vegalite` | Vega-Lite | 2D | vega, vegaLite | declarative charts from inline data | Use the bounded chart importer for inline data. In trusted renderers use vegaLite.compile with model rows, then vega.parse and new vega.View with the SVG renderer. Call finalize() before replacement or teardown. Never pass unvalidated JSON to the compiler. |
+| `echarts` | Apache ECharts | 2D | echarts | interactive drill-down and linked analytical charts | Initialize with the SVG renderer. Derive every view from the same selection, provide keyboard controls and reset, resize with the container and dispose on teardown. |
 | `svg` | Plain SVG | 2D | DOM APIs only | plain SVG, no library, hand-built for full flexibility | No library. Build an <svg> with document.createElementNS('http://www.w3.org/2000/svg', ...) sized to root, use requestAnimationFrame for animation and cancel it in destroy(). |
 <!-- /lab -->
 
@@ -198,6 +200,8 @@ When a drafted spec recommends the first library of a pair, the lab sets the sec
 | Concept | Version A | Version B | What it teaches |
 | --- | --- | --- | --- |
 | Physical motion or simulation | p5.js | three.js | Whether depth adds useful information. |
+| Hierarchy | Apache ECharts | D3 | Compare automatic treemap layout with custom subdivision and reconcile the same child totals. |
+| Declarative chart | Vega-Lite | Chart.js | Compare field encodings with direct chart configuration on the same rows. |
 | Business chart | Chart.js | D3 | Standard configuration versus custom control. |
 | Process walkthrough | React Flow | Plain SVG | Convenience versus flexibility. |
 | Vocabulary or key terms | Word cloud (D3 + d3-cloud) | Chart.js | Visual impact versus accurate comparison: can learners tell which term matters most? |
@@ -219,6 +223,8 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | 3D story | the same story as a camera journey between stations, when the spatial path helps | story3d | agent pipeline, lead to cash, address change, data platform |
 | flow chart | every possible route through a process, with the route taken lit up | reactflow, svg | claims lifecycle, agent pipeline, lead to cash, from the lab to the gallery |
 | swimlane | process steps in the lane of whoever acts, with hand-offs and waiting visible | svg, reactflow | claims lifecycle, one claim four desks, from the lab to the gallery |
+| state diagram | lifecycle states, events and recovery paths | mermaid | provider directory delivery |
+| dependency graph | upstream services and downstream dependencies | cytoscape | provider directory delivery |
 | architecture diagram | layered systems and their integrations, as a design review draws them | reactflow | address change, data platform |
 | loop diagram | a cycle with its gates and exits | reactflow | agent loop |
 | sequence diagram | messages between participants in time order, one numbered message lit per step | mermaid | OAuth sign-in |
@@ -239,6 +245,8 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | annotated bar chart | bars that split, move and get captions as a story unfolds | d3 | Simpson's paradox |
 | stacked bar chart | parts of a total per category | chartjs, plotly | context window |
 | probability bars | one bar per candidate, the bars summing to one | chartjs | next token |
+| loss curve | how an update changes the objective | svg, d3 | gradient descent |
+| number line | direction and size of a change | svg | gradient descent |
 | scatter with fit line | points, a fitted line and the residuals | svg, chartjs, p5 | model learning, regression outlier |
 | strip plot | every case as a dot along one axis, split by class, with a threshold line | d3 | fraud threshold |
 | scatter map | vectors flattened to a 2D map with distances drawn | d3 | RAG retrieval |
@@ -264,17 +272,31 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | radar | several items scored on the same axes | chartjs, plotly | which option |
 | parallel coordinates | items as lines across several axes | plotly, d3 | which option |
 | bullet graph | a measure against a target and bands | d3, svg | which option |
-| treemap | parts of a whole as nested rectangles | plotly, d3 | planned |
+| treemap | parts of a whole as nested rectangles | echarts, d3, plotly | migration errors |
+| linked bar charts | a selection filters another measure | vegalite, echarts | migration errors |
 | icicle | a hierarchy or trace as stacked bands | plotly, d3 | planned |
 | Voronoi | nearest-neighbour regions around points | d3 | planned |
 | Venn diagram | overlapping sets | d3, svg | planned |
 | cumulative flow | stacked areas of work by state over time | chartjs, plotly | planned |
 | fishbone | causes grouped by category leading to an effect | svg, reactflow | planned |
 | journey map | a person's steps, touchpoints and feelings along a timeline | story, svg | planned |
-| choropleth | regions coloured by value on a map | plotly | planned (needs a library decision) |
+| choropleth | areas shaded by a rate with a common denominator | d3 | regional rejections |
+| ranked table | compare exact rates and their underlying counts | svg | regional rejections |
 <!-- /lab -->
 
 ---
+
+### Plan a contender
+
+Run `node kit/compose.mjs --catalog` to check the allowed roles. Use `node kit/compose.mjs --file handoffs.json` to validate a separate design plan. The primary is a registered library ID. The optional layout, animation, supporting and style fields describe additional parts. Give contenders distinct IDs even when they use the same primary. For example, `{"id":"provider","primary":"story"}` selects the existing story preset.
+
+Keep the composition on the lesson version alongside `lib` and `code`. Its primary must match the library. Use `--composition handoffs.json` when building with the toolkit. An existing output directory gives each contender its own file named by composition ID. In a composite, `window.lab = labViews(model, views)` provides an optional shared lifecycle. Each view mounts into a separate slot, draws from the shared snapshot, time and selection, and releases its resources on destroy. Run `node kit/build.mjs --lesson examples/flows-paired.lesson.json A paired.html` from the packaged skill folder to try it.
+
+### Equations and illustrated steps
+
+Use `{"id":"signed-step","primary":"svg","supporting":["katex"],"style":"rough"}` for a typeset equation and optional sketch. These entries load scripts. The renderer decides what to draw. Call `katex.render(tex, node, {output:"mathml", trust:false})` on model changes. This uses browser math layout without external styles or fonts. Provide a readable text summary as well.
+
+Use `rough.svg(svg).path(pathData, {seed:26})` for a repeatable stroke. Use standard SVG for exact positions and tick labels. In the packaged `examples/descent.lesson.json`, compare the same arrow with the sketch enabled and disabled.
 
 ## 7. Build, check and verify
 
@@ -309,7 +331,7 @@ In a slide deck, mark every slide that holds a live visual: an "Interactive" bad
 
 ## 8. Lesson files
 
-The lab's **Export lesson** writes `{ visualizationLab: 1, exportedAt, title, lesson: { goal, view, libChoice, spec, versions, chat, theme, sync, scores } }`. `spec` is the section 2 object with `modelCode` and `checkCode` inline; each version is `{ id, lib, code, explanation, caveats, handEdited }` with `id` one of A to F; `scores` is `null` or `{ A: { teach, faithful, clarity, interaction, visual, robustness, why, by }, … }` with 1–5 per criterion, `why` one sentence and `by` either `claude` or `designer` (the bake-off judge's rubric; the lab drops a version's scores whenever its code changes). The same shape, minus the wrapper, is what the gallery stores per lesson, so a gallery item's `spec.json` plus its renderers can be assembled into an importable file, and an exported file can be split into an item folder.
+The lab's **Export lesson** writes `{ visualizationLab: 1, exportedAt, title, lesson: { goal, view, libChoice, spec, versions, chat, theme, sync, scores, rubricVersion, contenderScores } }`. `spec` is the section 2 object with `modelCode` and `checkCode` inline; each version is `{ id, lib, code, explanation, caveats, handEdited }` with `id` one of A to F; `scores` is `null` or `{ A: { teach, faithful, clarity, interaction, accessibility, visual, performance, simplicity, why, by }, … }` with 1–5 per criterion, `why` one sentence and `by` either `claude` or `designer` (the bake-off judge's rubric; the lab drops a version's scores whenever its code changes). Optional `composition.id` provides a stable key for `contenderScores`. Legacy entries use the slot ID. Older unversioned scores retain their six criteria. The same shape, minus the wrapper, is what the gallery stores per lesson, so a gallery item's `spec.json` plus its renderers can be assembled into an importable file, and an exported file can be split into an item folder.
 
 ## 9. Adding a lesson to the gallery
 
@@ -352,7 +374,7 @@ Before a lesson ships, someone checks:
 
 - [ ] The objective is one sentence from the learner's side, and the defaults show it.
 - [ ] Every simplification and every illustrative number is in `assumptions`.
-- [ ] The check tests the claim, holds at every control's min and max, and would fail if the model were wrong.
+- [ ] The check tests the claim, holds at every control's min and max and at any mix of them (a learner can set several controls at once; `test/unit/specs.test.mjs` sweeps every gallery lesson), and would fail if the model were wrong.
 - [ ] No renderer computes a value the model could return.
 - [ ] No renderer creates inputs or runs its own clock for lesson progress.
 - [ ] `seek(t)` draws the same picture for the same `t`, and `seek(duration)` is a complete end state.
@@ -389,3 +411,11 @@ Three renderers, one model, one check, and a comparison line that asks the only 
 | Default comparisons (pairs, what they teach, the form each side takes) | `kit/libraries.json` ("comparisons") | the lab's `PAIRS`, the spec prompt, the comparison banner, and the tables in README and section 6 |
 
 Rebuilding the page copies the marked blocks into the prompts and regenerates the section 6 table, so a rule changed here changes what the generator is told. Edit the rules in this file or the JSON, never in the page.
+
+## Declarative chart input
+
+For a single nominal category and quantitative measure, start with [the weekly handoffs example](examples/flows/weekly.chart.json). Save your data as a bounded `.chart.json` file. Run `node kit/chart.mjs input.chart.json > comparison.lesson.json` to generate three versions. Zero exit status indicates successful conversion. Build with `kit/build.mjs --lesson` using A for Chart.js, B for Vega-Lite or C for D3. See the [chart contract](docs/v0.22.md) for limits, verification and offline exports.
+
+## Routing a diagram with ELK.js
+
+For an architecture diagram use a composition with `primary: "reactflow"` and `layout: "elkjs"`. Assign stable identifiers to each port and use those identifiers on both ELK edges and React Flow handles. Draw the edge sections and bends returned by ELK. Use one coordinate system for nodes, ports and paths. Discard stale asynchronous layout results after teardown. See [provider delivery](docs/v0.23.md) for the comparison and offline commands.

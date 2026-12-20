@@ -1,6 +1,37 @@
 # Backlog
 
-Use [the 0.18–0.30 roadmap](ROADMAP.md) for release order, dependencies and acceptance criteria. Keep individual product tasks here. Tick an item in the commit that finishes it, with its test and documentation update (see CLAUDE.md).
+Use [the release roadmap](ROADMAP.md) for release order, dependencies and acceptance criteria. Keep individual product tasks here. Tick an item in the commit that finishes it, with its test and documentation update (see CLAUDE.md).
+
+## Milestone checklist
+
+Check a box when the implementation and its tests are in the branch. Use the [release tracker](ROADMAP.md#release-tracker) for merge status and acceptance criteria.
+
+- [x] 0.16 · Offline recommendations
+- [x] 0.17 · Local MCP, optional embeddings and hybrid retrieval
+- [x] 0.18 · Composition schema and presets
+- [x] 0.19 · Dependency resolution, browser preview and offline export
+- [x] 0.20 · Four bake-off modes, eligibility and shared scores
+- [x] 0.21 · Four planning tools and eight additional intents
+- [x] 0.22 · Vega-Lite, bounded chart input and three-way comparison
+- [x] 0.23 · ELK.js ports, Mermaid states and Cytoscape dependencies
+- [x] 0.24 · ECharts drill-down and linked analytical views
+- [x] Publish a [library selection guide](LIBRARIES.md) in the README and Lab Guide.
+- [x] 0.25 · Offline geography and ranked regional comparisons
+- [x] 0.26 · KaTeX and optional illustrated styling
+- [ ] 0.27 · Remaining gallery forms, library coverage and packaged examples
+- [ ] 0.28 · Full verification, teaching evaluation and retrieval benchmarks
+- [ ] 0.29 · Installable local MCP package
+- [ ] 0.30 · Remote planning pilot with local rendering
+
+## Visualization Studio
+
+Unscheduled. Reuse the same planning, build, verification and scoring logic.
+
+- [ ] Launch a local browser UI from a packaged server or a Node.js checkout.
+- [ ] Capture the goal, audience, constraints, optional data and desired output.
+- [ ] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.
+- [ ] Let the user refine a candidate, choose a winner and save interactive HTML or a static image.
+- [ ] Export to Google Slides with an image and a link to the interactive version.
 
 ## Product tasks by theme
 
@@ -13,7 +44,7 @@ The numbers below preserve existing task references. Work on publishing, generat
    - [ ] **The skill archive on the hosted copy** (small): have the Pages workflow run `npm run build:skill` and link `skill/lesson-visual-bakeoff.zip` from the README and the in-app Guide, so the skill can be downloaded without cloning.
    - [ ] **Republish the artifact's `examples/`** with the next publish: it still carries `flows_sankey.js` (now `flows_d3sankey.js`) and lacks `records` and `hires`.
 2. [ ] **The hosted copy leans on the Claude viewer's wrapper** (small, a bug): served on its own (GitHub Pages, a file) the page has no doctype (quirks mode), no viewport meta (a phone lays it out at desktop width), an 8 px body margin, and the Explore panel still shows while `hidden` (`#controlsPanel` after New lab). The Claude viewer adds a doctype, the viewport, the margin reset and a `[hidden]` rule around the page, which is why it looks right there. Make the page a complete document with its own `[hidden]` rule, and add an e2e check of computed display (the tests read the `hidden` attribute, so they pass either way).
-3. [ ] **Gallery as one file per lesson** (medium): `gallery/data.js` is a single 1.2 MB file, so adding two lessons means republishing all 38, and every publish of it has to be read in full first. Write a small index plus one file per lesson, loaded when a card is opened or the gallery is searched; a republish then sends only the lessons that changed. The published artifact carries the 0.14.0 file with all 38 lessons (republished whole on 2026-12-12). Its `lib/` folder still lacks the newer library bundles (9 MB of minified code, the same read-before-publish cost), so **Works offline** there falls back to "needs internet" for three.js, Chart.js, React Flow, Cytoscape, Mermaid and the story libraries; it works for p5, D3, Sankey, Plotly and the word cloud.
+3. [ ] **Gallery as one file per lesson** (medium): `gallery/data.js` is a single 1.2 MB file, so adding two lessons means republishing all 39, and every publish of it has to be read in full first. Write a small index plus one file per lesson, loaded when a card is opened or the gallery is searched; a republish then sends only the lessons that changed. The published artifact carries the 0.14.0 file with all 39 lessons (republished whole on 2026-12-12). Its `lib/` folder still lacks the newer library bundles (9 MB of minified code, the same read-before-publish cost), so **Works offline** there falls back to "needs internet" for three.js, Chart.js, React Flow, Cytoscape, Mermaid and the story libraries; it works for p5, D3, Sankey, Plotly and the word cloud.
 4. [ ] **Deep links** (small): a URL that opens one gallery lesson, and optionally one version of it full screen; a **Copy link** button per gallery card and per version. Inside Claude only a plain `#name` reaches the page (no query string, no `#key=value`), so the link is a hash of letters, digits and hyphens: `#ea-identity-resolution`, `#ea-identity-resolution-b`. The hosted copy takes the same hash, plus a query string for the look and control values (`?look=studio&matchRule=2`). Today no URL opens anything but the last lesson, so a slide, an article or a README cannot point at the view it is talking about. Test: a lesson, a lesson and version, an unknown name, `hashchange`, and the replace guard when the browser holds the designer's own work.
 5. [ ] **Image and video export from a version** (medium): **Save image** (PNG of the current frame, and the key frames `t35`, `t70`, `t100` that `kit/verify.mjs` already takes from the command line) and **Save clip** (GIF or WebM of one play-through, made by stepping the host's clock frame by frame so it is exact, not a screen recording). Inside Claude a page cannot start a download itself, so both save through the `downloads` capability the lesson export already uses. For decks, and for articles on platforms that take an image but not an embedded page. Decide first how frames are captured from a sandboxed preview (SVG serialisation and canvas `toDataURL` posted to the host cover most libraries; HTML overlays need another route) and say which libraries are covered.
 6. [ ] **A "My lessons" shelf** (medium): more than one lesson kept in the browser (IndexedDB), listed with title, date and thumbnail, with rename, duplicate and delete. Today the browser holds one lesson and drafting a new one replaces it. The step before *Save to gallery from the page*.
@@ -37,15 +68,15 @@ Track library and gallery work against the milestones below. The roadmap also co
 
 ## Libraries
 
-- [ ] **Vega-Lite (0.22)**. Validate JSON specs and compare the same lesson across Chart.js, Vega-Lite and D3. Revisit Observable Plot only for a distinct statistical authoring need.
-- [ ] **ELK.js (0.23)**. Add automatic layout to React Flow and extend Mermaid and Cytoscape examples.
-- [ ] **ECharts (0.24)**. Test a drill-down hierarchy and linked analytical views against D3 and Vega-Lite.
-- [ ] **KaTeX and optional Rough.js (0.26)**. Keep equation values synchronized with controls and compare hand-drawn styling with plain SVG.
+- [x] **Vega-Lite (0.22)**. Validate JSON specs and compare the same lesson across Chart.js, Vega-Lite and D3. Revisit Observable Plot only for a distinct statistical authoring need.
+- [x] **ELK.js (0.23)**. Add automatic layout to React Flow and extend Mermaid and Cytoscape examples.
+- [x] **ECharts (0.24)**. Test a drill-down hierarchy and linked analytical views against D3 and Vega-Lite.
+- [x] **KaTeX and optional Rough.js (0.26)**. The [gradient descent lesson](docs/v0.26.md) synchronizes the equation with both controls and compares straight and sketched arrows.
 - [ ] **Major-version upgrades**, one library at a time, each with its generator notes in `kit/libraries.json` re-read against the new API and a full gallery run. The pins are current within their major versions; newer majors on npm on 2026-12-12: p5 2.4 (pinned 1.9.4), Plotly 4.3 (2.35.2), React Flow 13.1 with React 19.3 (12.12 with 18.3), d3-cloud 2.0 (1.2.9). Not urgent; do p5 and Plotly first, since generated code for them is the most version-sensitive.
 
 ## Gallery balance
 
-38 lessons: Enterprise architecture 9, ML and LLM 8, Enterprise process 6, Physics 5, Data stories 4, Vocabulary 3, Math 2, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
+42 lessons. Enterprise architecture 10, ML and LLM 8, Enterprise process 6, Physics 5, Data stories 6, Vocabulary 3, Math 3, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
 
 - [ ] **Vocabulary first** (3 lessons, the thinnest of the four stated subjects, and the kind built most often): three more, each in a different form. Candidates: terms that get confused, side by side (PII and PHI, authentication and authorization, a model and an agent); the words of one method in the order a newcomer meets them (a term timeline); an acronym decoder for one domain.
 - [ ] **Topics with no lesson yet**, one lesson each of two or three versions: medallion layers (bronze, silver, gold: what each layer adds to one record); MCP tool calling (who asks, who answers, what the model sees); multi-agent hand-offs; embeddings (why near means similar); evals (a suite catching a regression); token cost (where the money goes in one request); intent → spec → plan → tasks (the spec-driven delivery flow). Medallion layers and the delivery flow also serve as course visuals.
@@ -116,10 +147,14 @@ A pass over the common chart families against the lab's audiences (enterprise pr
 - [x] **Where the minutes go, again** (waterfall). A waterfall version of the CI timeline and of the context-window budget, as a renderer added to those two lessons. Check: the bars sum to the total.
 - [x] **Which option?** (radar, parallel coordinates, bullet graph). Architecture options scored on cost, latency, compliance and effort as a radar and as parallel coordinates; KPIs against targets as bullet graphs beside the gauges executives ask for, from one spec, so the lesson teaches why the bullet is the better picture. The bake-off rubric could render the same way.
 - [ ] **Smaller forms for existing lessons (0.27)**: a treemap and icicle of an agent trace (agent loop), a Voronoi of nearest-neighbour retrieval (RAG), a Venn or Euler view of identity resolution, a cumulative-flow stacked area of the ticket backlog, a fishbone for an incident review, a journey map of Maria's day (address change).
-- [ ] **Geospatial (0.25)**. Bundle offline boundaries and compare an existing renderer with Leaflet. Require a lesson that benefits from map interaction before adopting another library.
+- [x] **Geospatial (0.25)**. Compare a bundled D3 map and a ranked table. The [Leaflet trial](docs/v0.25.md) favored keeping all six states visible.
+- [ ] Revisit Leaflet when a lesson needs county detail or switchable layers.
 - [x] **Poll charts**: a dot-and-range lesson in the newspaper style (estimate dot, margin-of-error bar, sample size as a control). Folded into *Before and after* above.
 
 ## Done
+
+- [x] 0.19 dependency resolution, shared view lifecycle, preview, HTML, course and offline builds, and contender-specific output names.
+- [x] 0.18 composition schema, capability catalog, preset normalization and planning CLI.
 
 - [x] Identity-resolution lesson as a second architecture story (shipped with the four enterprise architecture stories).
 - [x] Gallery split out of the page; loads on demand.

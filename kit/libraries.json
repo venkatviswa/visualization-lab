@@ -1,5 +1,36 @@
 {
   "_about": "Single source for the lab's libraries and default comparisons. The page (LIBS, RUNTIME), the toolkit (build.mjs) and AUTHORING.md section 6 are generated from it. {{CDN}} is the package CDN base; {{THREE_HEAD}} and {{STORY3D_KIT}} are filled in by the host. \"trios\" is the bake-off skill's default contender table (docs/SKILL.lesson-visual-bakeoff.md section 2).",
+  "composition": {
+    "schemaVersion": 1,
+    "roles": {
+      "layout": {
+        "elkjs": { "asset": "elkjs@0.12.2/lib/elk.bundled.js", "for": ["reactflow"] },
+        "d3-sankey": { "requires": ["d3"], "source": "d3sankey", "for": ["d3sankey", "d3"] },
+        "d3-cloud": { "requires": ["d3"], "source": "wordcloud", "for": ["wordcloud", "d3"] },
+        "cytoscape-native": { "package": "cytoscape", "source": "cytoscape", "for": ["cytoscape"] }
+      },
+      "animation": {
+        "gsap": { "source": "story", "for": ["story", "svg", "d3", "d3sankey", "reactflow"] }
+      },
+      "supporting": {
+        "katex": { "asset": "katex@0.19.1/dist/katex.min.js", "for": ["svg", "d3", "p5", "plotly", "three"] },
+        "lucide": { "source": "story", "for": ["story", "story3d", "svg", "d3", "reactflow"] },
+        "chartjs": { "package": "chart.js", "source": "chartjs", "for": ["story", "svg", "d3", "p5", "reactflow"] },
+        "d3": { "source": "d3", "for": ["story", "svg", "reactflow"] }
+      },
+      "style": {
+        "rough": { "asset": "roughjs@4.6.6/bundled/rough.js", "for": ["svg", "d3"] },
+        "default": { "for": "*" }
+      }
+    },
+    "presets": {
+      "story": { "animation": "gsap", "supporting": ["lucide"] },
+      "story3d": { "supporting": ["lucide"] },
+      "d3sankey": { "layout": "d3-sankey" },
+      "wordcloud": { "layout": "d3-cloud" },
+      "cytoscape": { "layout": "cytoscape-native" }
+    }
+  },
   "libraries": [
     {
       "id": "p5",
@@ -134,6 +165,28 @@
       "notes": "Build it with the Story3D kit, which is already loaded as the global Story3D (it brings three.js r186, props, camera flights, labels and exact seeking). Do not build your own three.js scene. Write a config(m) function that turns model(params) output into {title, summary, duration, stations, events, loops}. A station is {id, label, prop, icon?, values?, pages?, count?, locked?}; icon is an optional kebab-case Lucide icon name for the floating badge above the station (each prop has a sensible default). prop is one of: cards (tickets or items arrive), robot (an AI agent plans), monitor (a screen showing a title, typed code lines and a status sequence), magnifier (inspection that raises red flags or a green OK), servers (a package deploys to a target rack; a second rack is padlocked unless locked is false), chain (linked traceability), shield (governance; event mode observe or enforce), bars (scores from values 0-100, optional stacked pages), gate (approval gate with a person; event open true or false), pages (documents stack; count), database (a data store), people (a team; count), rocket (a launch). Pick the prop that best fits each step's meaning. An event is {station, start, dur, title, note, loop?, flags?, ok?, mode?, open?, screen?}, with start and dur in playback seconds, note one sentence under 110 characters, flags the number of red markers on a magnifier, ok true for a passing inspection, and screen {title, status: [{label, color}], typing, highlightLine} for a monitor. loops is [{from, to, label}] for rework arcs; set loop: true on events that travel them. Then: let story; window.lab = { get duration() { return story.duration; }, get markers() { return story.markers; }, seek(t) { story.seek(t); }, mount(root, p) { story = Story3D.mount(root, config(model(p))); }, update(p) { story.update(config(model(p))); }, destroy() { story.destroy(); } }. Colors, lighting and fonts come from the viewer's chosen look (Night sky, Studio or Blueprint), so never set colors or materials yourself."
     },
     {
+      "id": "vegalite",
+      "name": "Vega-Lite",
+      "dim": "2D",
+      "module": false,
+      "global": "vega, vegaLite",
+      "purpose": "declarative charts from inline data",
+      "head": "<script src=\"{{CDN}}vega@6.4.3/build/vega.min.js\"></script><script src=\"{{CDN}}vega-lite@6.5.0/build/vega-lite.min.js\"></script>",
+      "runtime": "Classic scripts load Vega 6.4.3 then Vega-Lite 6.5.0 as vega and vegaLite.",
+      "notes": "Use the bounded chart importer for inline data. In trusted renderers use vegaLite.compile with model rows, then vega.parse and new vega.View with the SVG renderer. Call finalize() before replacement or teardown. Never pass unvalidated JSON to the compiler."
+    },
+    {
+      "id": "echarts",
+      "name": "Apache ECharts",
+      "dim": "2D",
+      "module": false,
+      "global": "echarts",
+      "purpose": "interactive drill-down and linked analytical charts",
+      "head": "<script src=\"{{CDN}}echarts@6.1.0/dist/echarts.min.js\"></script>",
+      "runtime": "Classic script loads Apache ECharts 6.1.0 as echarts.",
+      "notes": "Initialize with the SVG renderer. Derive every view from the same selection, provide keyboard controls and reset, resize with the container and dispose on teardown."
+    },
+    {
       "id": "svg",
       "name": "Plain SVG",
       "dim": "2D",
@@ -152,6 +205,20 @@
       "a": "p5",
       "b": "three",
       "learn": "Whether depth adds useful information."
+    },
+    {
+      "kind": "Hierarchy",
+      "when": "drilling into a parent total",
+      "a": "echarts",
+      "b": "d3",
+      "learn": "Compare automatic treemap layout with custom subdivision and reconcile the same child totals."
+    },
+    {
+      "kind": "Declarative chart",
+      "when": "comparing inline category values",
+      "a": "vegalite",
+      "b": "chartjs",
+      "learn": "Compare field encodings with direct chart configuration on the same rows."
     },
     {
       "kind": "Business chart",
@@ -204,7 +271,7 @@
   ],
   "trios": [
     {
-      "concept": "Process, pipeline, workflow, architecture",
+      "concept": "Process, pipeline, workflow",
       "picks": [
         {
           "alt": [
@@ -381,6 +448,10 @@
         {
           "alt": [
             {
+              "id": "vegalite",
+              "as": "declarative category chart"
+            },
+            {
               "id": "plotly"
             },
             {
@@ -447,6 +518,262 @@
             {
               "id": "d3",
               "as": "custom term map"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Hierarchy",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "collapsible tree"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "echarts",
+              "as": "treemap"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "plotly",
+              "as": "treemap"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "org chart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Geospatial",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "choropleth"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "chartjs",
+              "as": "regional ranking"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "ranked table"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Statistical analysis",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "plotly",
+              "as": "box plot"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "density plot"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "chartjs",
+              "as": "histogram"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Temporal planning",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "chartjs",
+              "as": "Gantt timeline"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "dependency timeline"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "milestone lanes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Decision logic",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "reactflow",
+              "as": "decision tree"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "decision table"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "mermaid",
+              "as": "branching flowchart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "State transitions",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "state diagram"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "cytoscape",
+              "as": "transition graph"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "reactflow",
+              "as": "event flow"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Multivariate exploration",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "echarts",
+              "as": "linked bar charts"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "vegalite",
+              "as": "linked bar charts"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "plotly",
+              "as": "parallel coordinates"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "d3",
+              "as": "scatterplot matrix"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "svg",
+              "as": "small multiples"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Architecture",
+      "picks": [
+        {
+          "alt": [
+            {
+              "id": "reactflow",
+              "as": "component diagram"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "story",
+              "as": "system walkthrough"
+            }
+          ]
+        },
+        {
+          "alt": [
+            {
+              "id": "mermaid",
+              "as": "deployment flowchart"
             }
           ]
         }

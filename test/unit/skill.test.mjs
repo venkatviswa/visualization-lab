@@ -87,7 +87,14 @@ const node = (script, args) => spawnSync(process.execPath, [script, ...args], { 
 test('skill folder alone: every example spec passes check_spec, and every example builds with the folder\'s own kit', () => {
   const b = unpack(), ex = path.join(b, 'examples'), ids = json('kit/libraries.json').libraries.map(l => l.id);
   const specs = fs.readdirSync(ex).filter(f => f.endsWith('.spec.json'));
-  assert.equal(specs.length, BUILT_IN.length + TOOLKIT_EXAMPLES.fromExamples.length + Object.keys(TOOLKIT_EXAMPLES.fromGallery).length);
+  assert.equal(specs.length, BUILT_IN.length + TOOLKIT_EXAMPLES.fromExamples.length + Object.keys(TOOLKIT_EXAMPLES.fromGallery).length + Object.keys(TOOLKIT_EXAMPLES.fromCharts).length);
+  for (const name of Object.keys(TOOLKIT_EXAMPLES.fromCharts)) {
+    const r = node(path.join(b, 'kit/chart.mjs'), [path.join(ex, name + '.chart.json')]);
+    assert.equal(r.status, 0, r.stderr);
+    const { spec, versions } = JSON.parse(r.stdout).lesson;
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ex, name + '.spec.json'))), spec);
+    for (const v of versions) assert.equal(fs.readFileSync(path.join(ex, name + '_' + v.lib + '.js'), 'utf8'), v.code);
+  }
   for (const s of specs) {
     const r = node(path.join(b, 'kit/check_spec.mjs'), [path.join(ex, s)]);
     assert.equal(r.status, 0, s + ': ' + (r.stdout + r.stderr).slice(0, 600));

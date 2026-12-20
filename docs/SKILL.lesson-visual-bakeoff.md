@@ -21,7 +21,7 @@ The page under each visual carries a status line read out to screen readers, fil
 
 ## 0. Set up the toolkit (once per session)
 
-The toolkit ships inside this skill's folder, next to this SKILL.md: `kit/` (template.html, build.mjs, verify.mjs, check_spec.mjs, libraries.json, story3d_kit.js, look2d.js, reactflow.css, offline.js, textview.js, transport.js) and `examples/` (pipeline.spec.json with pipeline_story.js, pipeline_story3d.js, pipeline_reactflow.js; rocket.spec.json with rocket_p5.js, rocket_chartjs.js; projectile.spec.json with projectile_p5.js, projectile_three.js; terms.spec.json with terms_wordcloud.js, terms_chartjs.js, terms_three.js; oauth.spec.json with oauth_mermaid.js, oauth_story.js; routes.spec.json with routes_cytoscape.js, routes_reactflow.js; flows.spec.json with flows_d3sankey.js, flows_chartjs.js; records.spec.json with records_plotly.js, records_d3sankey.js, records_story.js; hires.spec.json with hires_chartjs.js, hires_d3.js). Every library except plain `svg` has at least one example. `AUTHORING.md` beside them is the full lesson guide; `kit/libraries.json` is the library registry `build.mjs` reads, so keep the `kit/` folder together. `VERSION` names the Visualization Lab release the folder was built from.
+The toolkit ships inside this skill's folder, next to this SKILL.md: `kit/` (template.html, build.mjs, verify.mjs, check_spec.mjs, libraries.json, compose.mjs, composition.mjs, scoring.mjs, bakeoff.mjs, chart.mjs, declarative.mjs, story3d_kit.js, look2d.js, reactflow.css, offline.js, textview.js, transport.js) and `examples/` (pipeline.spec.json with pipeline_story.js, pipeline_story3d.js, pipeline_reactflow.js; rocket.spec.json with rocket_p5.js, rocket_chartjs.js; projectile.spec.json with projectile_p5.js, projectile_three.js; terms.spec.json with terms_wordcloud.js, terms_chartjs.js, terms_three.js; oauth.spec.json with oauth_mermaid.js, oauth_story.js; routes.spec.json with routes_cytoscape.js, routes_reactflow.js; flows-paired.lesson.json, descent.lesson.json, regions.lesson.json, regions.spec.json with regions_d3.js and regions_svg.js, migration.lesson.json, migration.spec.json with migration_echarts.js, migration_d3.js, migration_vegalite.js, delivery.lesson.json, delivery.spec.json with delivery_reactflow.js, delivery_mermaid.js, delivery_cytoscape.js; weekly.chart.json and weekly.spec.json with weekly_chartjs.js, weekly_vegalite.js, weekly_d3.js; flows-hybrid.lesson.json (SVG and Chart.js), flows.spec.json with flows_d3sankey.js, flows_chartjs.js; records.spec.json with records_plotly.js, records_d3sankey.js, records_story.js; hires.spec.json with hires_chartjs.js, hires_d3.js). Every library except plain `svg` has at least one example. `AUTHORING.md` beside them is the full lesson guide; `kit/libraries.json` is the library registry `build.mjs` reads, so keep the `kit/` folder together. `VERSION` names the Visualization Lab release the folder was built from.
 Copy both folders into the working project as `bakeoff/kit/` and `bakeoff/examples/` (keep `template.html` next to `build.mjs`). Needs Node 18+. If the folders are missing, this copy of the skill is incomplete: stop and tell the user to install the whole skill folder (`npm run build:skill` in the Visualization Lab repository builds it); do not improvise a harness.
 
 Check the browser once: `node -e "import('playwright').then(()=>console.log('ok'))"`. If missing, `npm i playwright`; use the preinstalled Chromium at `/opt/pw-browsers/chromium` if present (verify.mjs finds it), otherwise `npx playwright install chromium`, or set `CHROMIUM_PATH`.
@@ -56,21 +56,53 @@ Rules:
 
 Validate: `node bakeoff/kit/check_spec.mjs bakeoff/<slug>/spec.json`. It must print `"ok": true`. It compiles the code, runs the model and the check at the defaults and at each slider's min and max, fails on a failing check, on empty, single-entry or NaN data at the defaults, on NaN at an extreme and on `expectAtDefaults` being false; empty data at an extreme is listed under `warnings` for you to judge. Fix the spec until it passes. Never send builders a failing spec.
 
-## 2. Choose three contenders
+## 2. Choose three contenders or select another mode
+
+When connected to Visualization Lab 0.21, use `plan_bakeoff` for briefs and `validate_composition` for each proposed design. Look up a reference with `get_composition_examples`. The server produces plans only. Without it, use the tables and local commands below.
+
+Use **Solo** by default (three presets). **Composite** compares three designs with extra compatible parts. **Hybrid** compares two or three, including a preset baseline and a composite. **Quick** verifies one visual without a judge. Choose distinct forms or strategies and include a 2D option in every competition. Explain what each added component teaches. Keep objective, assumptions, model, data, check, controls and learner prompts identical.
+
+Create `comparison.lesson.json` following `examples/flows-hybrid.lesson.json`. Use one shared spec, version slots A/B/C, a form, an explanation and a unique composition ID per design. Specify `constraints.dimension` for Plotly and `constraints.offline` when required. Validate before building with `node bakeoff/kit/bakeoff.mjs comparison.lesson.json hybrid` (substitute the selected mode throughout). Save the resolved plan. After building, include the actual renderer code in each version.
+
+For planning, run `node bakeoff/kit/compose.mjs story` or use `--file plan.json`. The CLI calls `kit/composition.mjs`. For a composite, give each contender a distinct lowercase ID and a JSON plan. Pass its primary ID as <lib> and add `--composition bakeoff/<slug>/<id>.json` to the builder. The renderer must use the selected components. Use <id> for source, output, screenshot and score keys throughout. For old single-library comparisons the ID defaults to the library. Keep the same model and one playback clock. A complete worked example runs with `node bakeoff/kit/build.mjs --lesson bakeoff/examples/flows-paired.lesson.json A bakeoff/paired.html`.
+
+<!-- lab:composition -->
+| Role | Component | Compatible primary IDs |
+| --- | --- | --- |
+| layout | elkjs | reactflow |
+| layout | d3-sankey | d3sankey, d3 |
+| layout | d3-cloud | wordcloud, d3 |
+| layout | cytoscape-native | cytoscape |
+| animation | gsap | story, svg, d3, d3sankey, reactflow |
+| supporting | katex | svg, d3, p5, plotly, three |
+| supporting | lucide | story, story3d, svg, d3, reactflow |
+| supporting | chartjs | story, svg, d3, p5, reactflow |
+| supporting | d3 | story, svg, reactflow |
+| style | rough | svg, d3 |
+| style | default | All |
+<!-- /lab -->
 
 Pick three that differ in kind, not just library. Always include at least one 2D candidate. Name the **form** each contender will take (a Gantt timeline, a swimlane, a heatmap, a step-by-step story) using the *Chart forms* table in `AUTHORING.md`, and pass it in the builder brief; the hand-over records the form beside the library so a course author can ask for "the swimlane version". The table is generated from `kit/libraries.json` ("trios") by `npm run build` in the Visualization Lab repository; edit the JSON there, not the table.
 
 <!-- lab:trios -->
 | Concept | Default trio |
 | --- | --- |
-| Process, pipeline, workflow, architecture | `story` (2D animated story), `story3d` (3D kit), `reactflow` (clickable diagram) |
+| Process, pipeline, workflow | `story` (2D animated story), `story3d` (3D kit), `reactflow` (clickable diagram) |
 | Protocol, handshake, API calls, messages between systems | `mermaid` (sequence diagram, one message lit per step), `story` (the same messages as an animated story), `reactflow` or `svg` (who talks to whom, without the order) |
 | Physics, motion, simulation | `p5` (2D animation with forces), `chartjs` or `plotly` (plotted run), `three` (3D scene) |
 | Math, functions, geometry | `svg` (hand-drawn explorer), `plotly` (surfaces/plots), `p5` |
 | Algorithms on lists, trees, graphs | `cytoscape` (auto-laid-out graph), `p5` or `svg` (step animation), `reactflow` (hand-placed graph) or `story` |
-| Data story, comparison over time | `chartjs` (standard chart, fast to read), `d3` (custom data graphic: own scales, axes and marks, annotations where they matter), `plotly` or `svg` |
+| Data story, comparison over time | `chartjs` (standard chart, fast to read), `d3` (custom data graphic: own scales, axes and marks, annotations where they matter), `vegalite` (declarative category chart) or `plotly` or `svg` |
 | Flows and volumes: funnels, budgets, data moving between systems (where records, tokens or money go) | `plotly` (Sankey trace: fastest to a readable flow), `d3sankey` (full control of labels, reveal order and particles), `story` (the same stages told as a journey) |
 | Vocabulary, key terms, buzzwords | `wordcloud` (terms sized by weight), `chartjs` (ranked bars: the honest version of the same data), `three` (3D helix of terms) or `d3` (custom term map) |
+| Hierarchy | `d3` (collapsible tree), `echarts` (treemap), `plotly` (treemap), `svg` (org chart) |
+| Geospatial | `d3` (choropleth), `chartjs` (regional ranking), `svg` (ranked table) |
+| Statistical analysis | `plotly` (box plot), `d3` (density plot), `chartjs` (histogram) |
+| Temporal planning | `chartjs` (Gantt timeline), `d3` (dependency timeline), `svg` (milestone lanes) |
+| Decision logic | `reactflow` (decision tree), `svg` (decision table), `mermaid` (branching flowchart) |
+| State transitions | `svg` (state diagram), `cytoscape` (transition graph), `reactflow` (event flow) |
+| Multivariate exploration | `echarts` (linked bar charts), `vegalite` (linked bar charts), `plotly` (parallel coordinates), `d3` (scatterplot matrix), `svg` (small multiples) |
+| Architecture | `reactflow` (component diagram), `story` (system walkthrough), `mermaid` (deployment flowchart) |
 <!-- /lab -->
 
 Pick `d3` over `chartjs` when the lesson needs a chart Chart.js does not offer (slope chart, dot plot, annotated outliers, small multiples) or when the marks must be drawn one by one as the learner steps. Pick `chartjs` when a standard chart type says it all. Comparing the two teaches the trade-off: configuration versus control.
@@ -83,18 +115,18 @@ Pick `mermaid` when the order of messages is the lesson (who calls whom, with wh
 
 Use `story3d` only for journeys and processes where a spatial path helps, or when the user asks for 3D. Theme (the `<theme>` argument of `build.mjs`): `night` by default (matches the user's "Curious to Creator" masterclass look), `studio` for white corporate decks, `blueprint` for architecture topics; `slate`, `graphite`, `forest` and `paper` are further looks for `story` pages (the 3D kit maps them to its nearest scene). The theme fully styles `story3d`, re-colours `story` pages through `look2d.js`, and styles the page chrome. Other libraries draw on white.
 
-## 3. Build in parallel (three sub-agents, one message)
+## 3. Build each contender
 
-Spawn three `Agent` calls in a single message so they run concurrently. Give each the builder brief below, filled in. Each builder writes `bakeoff/<slug>/src/<lib>.js`, builds and verifies its own page, and returns the verify JSON line, a short paragraph on what the visual shows, and known weaknesses.
+Use one builder per contender. Run them in parallel when available or separately with the same brief. Give each the builder brief below, filled in. Each builder writes `bakeoff/<slug>/src/<id>.js`, builds and verifies its own page, and returns the verify JSON line, a short paragraph on what the visual shows, and known weaknesses.
 
 Builder brief (fill the angle brackets):
 
 ```
-You are building ONE candidate visual for a lesson bake-off. Another two agents build rivals from the same spec; a judge picks the best.
+You are building ONE candidate visual for a lesson bake-off. Rivals use the same spec; a judge picks the best.
 Spec: bakeoff/<slug>/spec.json (read it; do not change it). Library: <lib>. Theme: <theme>.
 Toolkit: bakeoff/kit/ (template.html, build.mjs, verify.mjs). Worked examples to imitate: bakeoff/examples/ (<the most relevant example files>).
 
-Write bakeoff/<slug>/src/<lib>.js. Contract (mandatory):
+Write bakeoff/<slug>/src/<id>.js. Contract (mandatory):
 - Define window.lab = { mount(root, params), update(params), destroy() }.
 - model(p) and check(p) already exist as globals. Call model(params) for everything you draw. Never re-implement or redefine them.
 - The page owns the controls: do not build sliders or inputs for the params. update(params) redraws without reloading.
@@ -108,9 +140,9 @@ Write bakeoff/<slug>/src/<lib>.js. Contract (mandatory):
 Library notes: <paste the matching notes from the library table>.
 
 Build and test:
-  node bakeoff/kit/build.mjs bakeoff/<slug>/spec.json bakeoff/<slug>/src/<lib>.js <lib> <theme> bakeoff/<slug>/candidates/<lib>.html <extra flags>
-  node bakeoff/kit/verify.mjs bakeoff/<slug>/shots bakeoff/<slug>/candidates/<lib>.html
-Read the screenshots in bakeoff/<slug>/shots/<lib>/ (t00, t35, t70, t100, phone, x-<param>-min/max for each control, embedPhone, embedColumn) and fix what looks wrong: clipped or overlapping text, empty areas, unreadable labels, nothing moving, a control that changes nothing visible. Repeat until verify prints "pass": true and the screenshots look right, at most 4 rounds.
+  node bakeoff/kit/build.mjs bakeoff/<slug>/spec.json bakeoff/<slug>/src/<id>.js <lib> <theme> bakeoff/<slug>/candidates/<id>.html <extra flags>
+  node bakeoff/kit/verify.mjs bakeoff/<slug>/shots bakeoff/<slug>/candidates/<id>.html
+Read the screenshots in bakeoff/<slug>/shots/<id>/ (t00, t35, t70, t100, phone, x-<param>-min/max for each control, embedPhone, embedColumn) and fix what looks wrong: clipped or overlapping text, empty areas, unreadable labels, nothing moving, a control that changes nothing visible. Repeat until verify prints "pass": true and the screenshots look right, at most 4 rounds.
 Return: the final verify JSON line, one paragraph on what the visual shows and how it teaches the objective, and known weaknesses.
 ```
 
@@ -119,8 +151,13 @@ Extra flags: `--kit bakeoff/kit/story3d_kit.js` for `story3d`; `--rfcss bakeoff/
 Library notes (paste the matching row into the brief):
 - **p5**: p5.js 1.9.4, global constructor p5. Instance mode only: `inst = new p5(s => { s.setup = ...; s.draw = ...; }, root)`. Size to root, resize in `s.windowResized`, `inst.remove()` in destroy. Draw from the time last given to seek.
 - **three**: three r186 as an ES module: `import * as THREE from 'three'`, `import { OrbitControls } from 'three/addons/controls/OrbitControls.js'` (`window.THREE` also exists). Cap pixel ratio at 2, `renderer.setAnimationLoop`, ResizeObserver on root, text in an HTML overlay, dispose everything in destroy.
+- For equations, open `examples/descent.lesson.json` as a hybrid comparison. Use KaTeX with MathML output and a plain-language summary. Keep the numbers in the shared model. Use a fixed Rough.js seed for illustrative strokes only and compare against straight SVG at phone width.
+- For regional rates, compare `examples/regions_d3.js` with `examples/regions_svg.js`. Keep thresholds fixed across periods and check pooled totals. Preserve the boundary attribution in offline exports.
+- **echarts**: Use `examples/migration.lesson.json` to compare area with length. Keep the selected parent, detail bars and text in sync. Provide a keyboard choice, reset, resize and disposal.
+- **vegalite**: Use `node bakeoff/kit/chart.mjs bakeoff/examples/weekly.chart.json > comparison.lesson.json` for the bounded inline chart format. Keep 2–32 rows with a distinct nominal category and a finite quantitative value per row. Use bar, line or point. Reject external data, transforms, expressions and extra keys. This creates three presets with one shared model. Build slots A, B and C with `build.mjs --lesson` and verify each as usual. In Quick mode build only the requested slot. The packaged example uses illustrative weekly handoff counts.
 - **chartjs**: Chart.js 4.6.1, global Chart. A wrapper div filling root with a canvas; `responsive: true, maintainAspectRatio: false, animation: false, parsing: false`. seek reveals data up to t; `chart.update('none')`; `chart.destroy()` in destroy.
 - **plotly**: Plotly 2.35.2, global Plotly. `Plotly.newPlot(div, data, layout, {responsive: true, displaylogo: false})`, `Plotly.react` to update, `Plotly.purge` in destroy. No MathJax or map tiles. See examples/records_plotly.js (a Sankey trace).
+- **reactflow** with `layout: "elkjs"`: Use `examples/delivery.lesson.json`, slot A, with `build.mjs --lesson` so the plan loads ELK.js. Give each input and output a stable ID, route edges between those ports and use the returned bend points. Slot B shows a Mermaid state diagram and C shows a Cytoscape dependency graph from the same model. Verify normal delivery, an outage and recovery.
 - **reactflow**: React 18.3.1 (React, ReactDOM) and React Flow 12 (namespace ReactFlow: ReactFlow.ReactFlow, Background, Controls, MarkerType, Position, Handle). No JSX: `const h = React.createElement`. `ReactDOM.createRoot(div)`, ReactFlow element style 100% by 100% with fitView, nodesDraggable false. seek highlights the active node; re-render only when the active step changes. Leave about 60 px at the bottom of root for a details strip (click a node for details). `fitView` never zooms out past `minZoom` (0.5 by default): set `minZoom: 0.2` so a wide map isn't clipped on a phone.
 - **cytoscape**: Cytoscape.js 3.34.4, global cytoscape. Create once with `cytoscape({container, elements, style, autoungrabify: true, autounselectify: true, userZoomingEnabled: false, userPanningEnabled: false})`; style through a stylesheet of selectors and classes with palette hex literals. Built-in layouts only: `breadthfirst` with `roots` and `directed: false` for one row per hop, `preset` for model positions, `cose` only with `randomize: false`. Always pass a fixed `boundingBox`, or the layout changes with the container size. Lay out in mount(), and in update() only when the nodes or edges change; seek restyles in `cy.batch` (data labels, `toggleClass`) and never re-runs a layout. Labels are on a canvas, so put the current step in an HTML caption. ResizeObserver calls `cy.resize(); cy.fit()`; destroy calls `cy.destroy()`. See examples/routes_cytoscape.js.
 - **d3**: D3 7.9.0, global d3 (no d3-cloud here; use `wordcloud` for clouds). One `<svg>` in root via `d3.select(root).append('svg')` sized to root; d3 scales (scaleLinear, scaleBand, scaleTime), `d3.axisBottom`/`axisLeft`, data joins with `selection.join()`, labels drawn as marks. update() redraws from model(params). seek(t) computes and draws the exact state at t; never rely on running d3 transitions for lesson progress. destroy() removes the svg and any listeners. See examples/hires_d3.js.
@@ -131,26 +168,35 @@ Library notes (paste the matching row into the brief):
 - **story3d**: use the Story3D kit (global Story3D, loaded by build.mjs). Never build your own scene. Write `config(m)` returning `{title, summary, duration, stations, events, loops}`. A station is `{id, label, prop, icon?, values?, pages?, count?, locked?}`, where prop is one of cards, robot, monitor, magnifier, servers, chain, shield, bars, gate, pages, database, people, rocket. An event is `{station, start, dur, title, note (under 110 chars), loop?, flags?, ok?, mode: 'observe'|'enforce', open?, screen: {title, status: [{label, color}], typing, highlightLine}}`. Then `window.lab = { get duration() { return story.duration; }, get markers() { return story.markers; }, seek(t) { story.seek(t); }, mount(root, p) { story = Story3D.mount(root, config(model(p))); }, update(p) { story.update(config(model(p))); }, destroy() { story.destroy(); } }`. Never set colors: the theme owns them. See examples/pipeline_story3d.js.
 - **svg**: no library. Build an `<svg>` with `document.createElementNS`, viewBox sized to root, redraw in seek.
 
-## 4. Verify all three (you)
+## 4. Verify each candidate
 
-`node bakeoff/kit/verify.mjs bakeoff/<slug>/shots bakeoff/<slug>/candidates/*.html`
+`node bakeoff/kit/verify.mjs bakeoff/<slug>/shots bakeoff/<slug>/candidates/*.html > verify.jsonl`
 
 A candidate is disqualified if `pass` is false (verify.mjs then also exits 1): it didn't load or mount, threw errors (including with a control at its min or max, or a choice button group at its first or last button), failed the model check, drew a blank, overflowed sideways at 420 px, scrolled inside the course's embed frame (`embedClipped`: a phone at 390 px, and a 560 px slide column), or showed a play bar with nothing to play (`deadBar`: the page has no `seek`, so the bar must stay hidden; with the shipped template that only happens if the template was changed). The embed check uses exactly the iframe rule in section 7. If two or more fail, send each failing builder its verify output with SendMessage for one more round. Never judge a failing page.
 
 ## 5. Judge (a fresh sub-agent)
 
-Spawn one more `Agent` that built nothing. Give it the spec (objective, assumptions, learnerPrompts), each passing candidate's screenshots (it must Read every PNG: t00, t35, t70, t100, phone, and the x-<param>-min/max shots, which show each control at its extremes; score Interaction value from those), the verify JSON (including `status`, the text a screen reader gets), and the builders' summaries, but not their code. Ask it to score each candidate 1 to 5 per criterion and return JSON only:
+Review all PNGs (phone, desktop, embeds, timeline and control extremes). Check keyboard operation, text equivalents, reduced motion, synchronization, fidelity and requested offline use with network disabled. Record only observed passes in `reviews.json`, keyed by contender ID. Example for one entry:
+
+```json
+{"plain":{"faithful":true,"synchronized":true,"keyboard":true,"text":true,"reducedMotion":true,"screenshots":true,"offline":true}}
+```
+
+Run `node bakeoff/kit/bakeoff.mjs comparison.lesson.json hybrid verify.jsonl reviews.json > packet.json`. Keep screenshots in place. With fewer than two eligible candidates, report no contest and the rejection reasons. Quick ends at verification. For a competition give an independent judge only the judge packet and its referenced images. Remove builder names from paths and summaries. Do not send source code or prior scores. If no independent judge is available, hand over the packet for review. Require every image to be inspected, then score each criterion from 1 to 5.
 
 | Criterion | Weight | Question |
 | --- | --- | --- |
-| Teaches the objective | 30% | Could a learner answer the predict and explain prompts from what they see? |
-| Faithful to the model | 20% | Are the numbers and states visibly from model()? Are units and assumptions shown? Is nothing invented? |
-| Clear at a glance | 15% | Clear hierarchy, readable labels, no overlaps or clipping, obvious focus |
-| Interaction value | 15% | Do the sliders change something meaningful? Does stepping land on meaningful states? |
-| Visual quality | 10% | Polished and consistent with the theme, not cluttered |
-| Robustness | 10% | Works at phone width, small file, no GPU needed (3D loses points here) |
+| Teaches the objective | 30% | Can learners predict and explain the outcome? |
+| Faithful to the model | 20% | Do values, units and assumptions match the shared model? |
+| Clarity | 15% | Can learners read the labels and find the main idea at both widths? |
+| Interaction value | 10% | Do controls and playback reveal meaningful changes? |
+| Accessibility | 10% | Can learners use the keyboard, text equivalents and reduced motion? |
+| Visual quality | 5% | Do color and hierarchy support the explanation? |
+| Performance | 5% | How quickly does the page render for its size and device requirements? |
+| Simplicity | 5% | Does every component earn its place? |
 
-Return `{"scores": {"<lib>": {"teach": n, ..., "weighted": n}}, "winner": "<lib>", "why": "two sentences", "fixes": ["top 3 concrete fixes for the winner"], "runnerUp": "<lib>"}`. Tie-breaker: prefer the simpler or 2D candidate.
+
+Ask for `votes.json` keyed by contender ID with all eight integer scores and a one-sentence `why` in each entry. Keys in order are `teach`, `faithful`, `clarity`, `interaction`, `accessibility`, `visual`, `performance`, `simplicity`. Request concrete fixes separately. Run `node bakeoff/kit/bakeoff.mjs comparison.lesson.json hybrid verify.jsonl reviews.json votes.json > scorecard.json`. It computes weighted totals, then prefers higher simplicity and then 2D. Report any remaining tie and seek a decision before polishing. Include rejected designs and their reasons.
 
 ## 6. Polish the winner (one round)
 
@@ -158,10 +204,11 @@ Send the judge's fixes to the winning builder with SendMessage. Rebuild and re-v
 
 ## 7. Bundle and hand over
 
-- Copy the winner to `bakeoff/<slug>/visual.html`. If the winner is `story3d` or `three`, also copy the best passing 2D candidate to `fallback.html`.
+- Copy the winner to `bakeoff/<slug>/visual.html`. If the winner is 3D, also copy the best passing 2D candidate when available to `fallback.html`.
 - When learners may be offline (a classroom, a workshop, a locked-down network), add `--offline` to the final `build.mjs` command, with `--libdir <folder laid out like the CDN>` if you have the library files locally: the libraries go inside the page, so it runs with no internet (Plotly adds about 4.5 MB, Mermaid about 5.5 MB). Every page also carries a text version of the lesson (summary, steps, key numbers, the check) for screen readers, built from the model by `textview.js`, so give the model a `summary` and timed `steps` with a title and a note.
 - When the course wants one page that already carries the lesson text, rebuild the winner with `--course` added to the `build.mjs` command (it must still pass verify): the page then shows the objective, the predict prompt, the visual, a live check line, the explain prompt and the assumptions. It's a standalone page, too tall for the embed frame, so verify skips the embed check for it; a course that writes its own slide text around the lab embeds the plain `visual.html`.
 - Write `lesson.json`: `{title, objective, assumptions, units, params, learnerPrompts, check: <defaults check result>, winner, runnerUp, scores, judgeWhy, fixesApplied, embed}`.
+- Include the resolved plan, importable comparison lesson, verification log, reviews, images and scorecard JSON. Record contender IDs and retain each `lib` for older readers.
 - Write `scorecard.md`: a weighted score table, the winner and the reason.
 - Tell the user in two or three lines: the winner, its score against the others, and where the bundle is. Send `visual.html` and `scorecard.md` with SendUserFile when not running inside another agent.
 
@@ -182,7 +229,7 @@ One builder instead of three, and no judge. Use it when the user asks for one vi
 3. Build it yourself from the builder brief in section 3, without its first line about rivals and a judge: the same contract, library notes, example files, and build and verify commands, for at most 4 rounds. If the session has sub-agents and you are building several concepts, give each concept's brief to one `Agent`, all in one message.
 4. Verify as in section 4. `pass` must be true; a failing page is never handed over.
 5. Read every screenshot yourself against the judge's table in section 5 and fix the weakest point once. Rebuild and re-verify, and keep the fix only if the page still passes.
-6. Bundle as in section 7, with these differences: `lesson.json` has `"mode": "quick"`, `winner` set to the library, `runnerUp: null`, no `scores`, and `judgeWhy: "quick mode: one candidate, not compared"`; `scorecard.md` gives the verify result and says that nothing was compared. There is no `fallback.html`.
+6. Bundle as in section 7, with these differences: `lesson.json` has `"mode": "quick"`, `winner: null` and the verified contender ID separately, `runnerUp: null`, no `scores`, and `judgeWhy: "quick mode: one candidate, not compared"`; `scorecard.md` gives the verify result and says that nothing was compared. There is no `fallback.html`.
 
 Tell the user it is one verified visual, not a bake-off winner, and that the full bake-off is available for the concepts that matter most.
 

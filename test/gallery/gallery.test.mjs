@@ -41,6 +41,11 @@ for (const slug of slugs) {
       for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) if (meta[k]) {
         const lib = meta[k].lib, out = path.join(work, `${slug}__${k}.${tag}.html`);
         const extra = lib === 'story3d' ? ['--kit', kit('story3d_kit.js')] : lib === 'reactflow' ? ['--rfcss', kit('reactflow.css')] : [];
+        if (meta[k].composition) {
+          const config = out + '.composition.json';
+          fs.writeFileSync(config, JSON.stringify(meta[k].composition));
+          extra.push('--composition', config);
+        }
         const r = run('build.mjs', [specPath, path.join(d, k + '.js'), lib, 'studio', out, '--cdn', server.cdn, ...extra]);
         assert.equal(r.status, 0, r.stderr); pages.push(out);
       }

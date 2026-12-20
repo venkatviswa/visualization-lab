@@ -239,12 +239,12 @@ test('empty state offers the examples; the header shows the current lesson; typi
   assert.match(await page.$eval('#nowTitle', n => n.textContent), /spaghetti/i);
   await page.click('#btnNew'); await sleep(400);
   assert.ok(await page.$eval('#nowLesson', n => n.hidden), 'no lesson chip in an empty lab');
-  assert.equal(await page.$$eval('#versions .empty [data-example]', ns => ns.length), 4, 'four example chips in the empty state');
+  assert.equal(await page.$$eval('#versions .empty [data-example]', ns => ns.length), 5, 'five example chips in the empty state');
   await page.click('#versions .empty [data-example="rocket"]'); await sleep(3000);
   assert.ok(await page.$eval('#nowLesson', n => !n.hidden));
   assert.match(await page.$eval('#nowTitle', n => n.textContent), /Rocket/);
   assert.match(await page.$eval('#nowSub', n => n.textContent), /2 versions · built-in example/);
-  assert.equal(await page.$$eval('#examplePick option', ns => ns.length), 5);
+  assert.equal(await page.$$eval('#examplePick option', ns => ns.length), 6);
   await page.fill('#galSearch', 'heatmap'); await sleep(1500);
   assert.ok(await page.$eval('#inspire', n => !n.hidden), 'search switches to Get inspired');
   assert.ok(await page.$$eval('.gcard', ns => ns.length >= 1 && ns.every(n => /heatmap/i.test(n.textContent))));
@@ -376,7 +376,7 @@ test('scoring rubric: score versions 1-5, weighted totals and the winner, stale 
   await loadExample(page, '#btnRocket'); await sleep(4000);
   assert.equal(await page.$('#rubric'), null, 'rubric is closed by default');
   await page.click('#btnRubric'); await sleep(200);
-  assert.equal(await page.$$eval('table.rubric select', n => n.length), 12, '6 criteria x 2 versions');
+  assert.equal(await page.$$eval('table.rubric select', n => n.length), 16, '8 criteria x 2 versions');
   assert.equal(await page.$eval('#btnRubricClaude', b => b.disabled), true, 'Claude pass needs the Claude connection, which tests do not have');
   assert.deepEqual(await page.$$eval('[data-total]', n => n.map(x => x.textContent)), ['–', '–']);
   const keys = await page.$$eval('table.rubric select', ns => ns.map(n => n.dataset.score));
@@ -386,10 +386,10 @@ test('scoring rubric: score versions 1-5, weighted totals and the winner, stale 
   assert.match(await page.$eval('#rubricVerdict', n => n.textContent), /Winner so far: A/);
   // a partial column has no total; a tie says so
   await page.selectOption('[data-score="B:teach"]', '5'); await page.selectOption('[data-score="B:faithful"]', '5'); await page.selectOption('[data-score="B:clarity"]', '5'); await page.selectOption('[data-score="B:interaction"]', '5');
-  await page.selectOption('[data-score="B:visual"]', '4'); await page.selectOption('[data-score="B:robustness"]', '1'); await sleep(200);
-  // B = (5*30+5*20+5*15+5*15+4*10+1*10)/5 = 90
+  await page.selectOption('[data-score="B:visual"]', '5'); await page.selectOption('[data-score="B:performance"]', '1'); await sleep(200);
+  // B = (5*30+5*20+5*15+5*10+5*5+1*5+3*15)/5 = 90
   assert.deepEqual(await page.$$eval('[data-total]', n => n.map(x => x.textContent)), ['80', '90 ✓']);
-  for (const k of ['A:robustness']) await page.selectOption(`[data-score="${k}"]`, '5');
+  for (const k of ['A:accessibility']) await page.selectOption(`[data-score="${k}"]`, '5');
   await sleep(200); assert.deepEqual(await page.$$eval('[data-total]', n => n.map(x => x.textContent)), ['82', '90 ✓']);
   // scores survive a reload with the rubric still open
   await page.reload(); await sleep(4000);
@@ -398,7 +398,8 @@ test('scoring rubric: score versions 1-5, weighted totals and the winner, stale 
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnExport')]);
   const file = path.join(os.tmpdir(), 'vl-scored.json'); await dl.saveAs(file);
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.equal(data.lesson.scores.A.robustness, 5); assert.equal(data.lesson.scores.B.teach, 5); assert.equal(data.lesson.scores.A.by, 'designer');
+  assert.equal(data.lesson.rubricVersion, '0.20');
+  assert.equal(data.lesson.scores.A.accessibility, 5); assert.equal(data.lesson.scores.B.teach, 5); assert.equal(data.lesson.scores.A.by, 'designer');
   // editing a version's code drops its scores (they were about the old code), the other column stays
   const A = '.pane[data-vid="A"]';
   await openEditor(page, 'A');

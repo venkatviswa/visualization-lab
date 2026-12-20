@@ -1,0 +1,46 @@
+{
+  "title": "Which migration errors should we fix first?",
+  "objective": "Drill down into rejected records. Does the most common failure across the batch also lead for each object? Compare linked charts before and after cleanup.",
+  "view": "2D",
+  "recommended": {
+    "library": "echarts",
+    "why": "Select a tile to split its area by failure reason. Compare exact counts in the linked bars."
+  },
+  "alternative": {
+    "library": "d3",
+    "why": "Follow the same split with D3 slice-and-dice rectangles and a common baseline for the counts."
+  },
+  "params": [
+    {
+      "id": "batch",
+      "label": "Batch",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 0,
+      "labels": [
+        "Original",
+        "Cleaned"
+      ]
+    }
+  ],
+  "ui": {
+    "choiceButtons": true,
+    "startPaused": true,
+    "stepChips": true
+  },
+  "assumptions": [
+    "Synthetic migration. Each rejected row has exactly one primary failure reason.",
+    "Cleanup resolves some duplicates and introduces two invalid contracts."
+  ],
+  "units": [
+    "records"
+  ],
+  "learnerPrompts": {
+    "predict": "Which object contributes most missing IDs?",
+    "explain": "Why does fixing duplicates change the leading failure reason?"
+  },
+  "modelCode": "function model(p, seconds = 9) {\n  const phase = Math.min(2, Math.floor(seconds / 3));\n  const reasons = ['Duplicate', 'Missing ID', 'Invalid'];\n  const names = ['Account', 'Contact', 'Contract'];\n  const values = p.batch ? [[6,12,6],[4,24,8],[2,6,12]] : [[42,12,6],[8,24,8],[4,6,10]];\n  const sum = xs => xs.reduce((a,b) => a+b,0);\n  const rows = values.map((counts,i) => ({ name:names[i], counts, value:sum(counts) }));\n  const counts = reasons.map((_,i) => sum(rows.map(row => row.counts[i])));\n  const all = { name:'All objects', counts, value:sum(counts) };\n  return { batch:p.batch, phase, reasons, rows, all, focus: [all, rows[0], rows[1]][phase] };\n}",
+  "checkCode": "function check(p) {\n  const { rows, all } = model(p);\n  const expected = p.batch ? [12,42,26] : [54,42,24];\n  const pass = all.value === (p.batch ? 80 : 120) &&\n    expected.every((n,i) => n === all.counts[i]) &&\n    rows.reduce((sum,r) => sum+r.value,0) === all.value;\n  return { pass, detail: all.counts.join(' + ') + ' = ' + all.value + ' rejected records' };\n}",
+  "expectAtDefaults": "m.all.value === 120 && m.all.counts[0] === 54"
+}

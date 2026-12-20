@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.26.0 — equations and illustrated steps
+
+- Added optional KaTeX and Rough.js components for equation and illustration work.
+- Added [gradient descent](docs/v0.26.md) with a plain loss curve, an interactive number line and an offline MathML equation.
+- Included both SVG contenders in one packaged lesson and added math recommendations to the composition planner.
+- Fixed *Orbits and escape*: a launch above escape speed at an upward angle was called a crash ("Crashes after 0 min") because the low point of its open path lies below the surface. The body is already past that point and never returns, so the lesson now says it escapes, as the integrated path always showed. A closed orbit that dips below the surface still crashes. The check failed at those settings, but nothing ran it there until 0.20 made verify test every control's extremes; this was the failure in the gallery job since then.
+- A unit test now runs every gallery lesson's check at every combination of its controls' minimum, default and maximum (445 combinations, in Node, a few seconds), so a wrong corner is caught without the browser sweep.
+
+## 0.25.0 — offline geography
+
+- Added [regional rejection rates](docs/v0.25.md) with bundled outlines, a ranked table and two synthetic quarters.
+- Added the lesson to the skill package and updated recommendations for state comparisons.
+- Improved gallery count contrast and reused the text and playback helpers to keep the Lab inside its existing size budget.
+
+## 0.24.0 — linked charts and migration drill-down
+
+- Added Apache ECharts to the Lab, MCP catalog, offline mirror and packaged examples.
+- Compared [migration errors](docs/v0.24.md) across ECharts, D3 and Vega-Lite using shared counts and playback.
+- Published a [library guide](LIBRARIES.md) in the README and the Lab.
+
+## 0.23.0 — architecture layouts and delivery states
+
+- Added ELK.js as an optional React Flow layout. Direct and replay edges use different named ports and follow the computed route.
+- Added a [provider directory lesson](docs/v0.23.md) with Mermaid states and an inspectable Cytoscape dependency graph. The gallery and standalone skill use the same sources.
+- Added a [release tracker](ROADMAP.md) and linked [backlog](BACKLOG.md). Gallery regression tests now pass composition settings to the builder.
+
+## 0.22.0 — Vega-Lite and inline charts
+
+- Added Vega-Lite 6.5.0 and Vega 6.4.3 to the catalog, local mirror, skill and offline exports.
+- Added [Weekly handoffs](docs/v0.22.md) and one chart validator for the Lab and Node CLI. Bar, point and line inputs generate a Chart.js, Vega-Lite and D3 comparison with a shared control.
+- Added checks for forbidden input, synchronized updates, responsive rendering, offline pages and course downloads.
+
+## 0.21.0 — read-only composition planning
+
+- Added four MCP tools for recommendation, validation, bake-off briefs and gallery references.
+- Expanded the CLI, MCP, offline chooser and standalone skill to 16 intents using existing libraries.
+- Preserved the original 200 evaluation prompts and added a separately reported [40-prompt extension](docs/v0.21.md).
+
+## 0.20.0 — compare presets and composites
+
+- Added four bake-off modes, eligibility checks, independent judge packets and contender-based scorecards.
+- Shared eight weighted criteria across the Lab and packaged skill. Older lessons keep their historical scores.
+- Added the [Hybrid example and walkthrough](docs/v0.20.md). Verification now records load timing and checks all control extremes.
+
+## 0.19.0 — render a composition
+
+- The CLI, gallery, live preview, course download and standalone skill resolve approved components against the same library pins. Browser lesson export retains the plan.
+- Added a paired SVG and Chart.js lesson with synchronized playback and selection. Try the [worked example](docs/v0.19.md).
+- Use distinct contender IDs to build two versions with the same renderer. Missing assets stop offline composite exports. Single-library commands remain supported.
+
+## 0.18.0 — composition planning
+
+- Added a versioned input schema, a capability catalog and a dependency-free planner. All existing library IDs remain valid.
+- The standalone skill now carries the planner and a generated compatibility table. The site build exports a JSON catalog and input schema.
+- See [the composition guide](docs/v0.18.md) for the distinction between buildable presets and proposed combinations. The existing renderer and MCP interfaces are unchanged.
+
 ## 0.17.2 — hybrid ranking and evaluation
 
 - Combine keyword and local semantic evidence with dimension filtering and deduplication. Added a 200-prompt benchmark, including abstention cases. See [setup and results](docs/v0.17.md).

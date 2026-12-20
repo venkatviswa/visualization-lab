@@ -26,7 +26,7 @@ test('local HTTP contract, lazy batch cache, explicit override and no redirects'
   assert.equal(calls.length, 0);
   const results = await Promise.all([advise(request), advise(request)]);
   assert.ok(results.every(r => r.intent === 'volume' && r.retrieval.used === 'semantic'));
-  assert.deepEqual(calls.map(c => c[2]), [24, 1, 1]);
+  assert.deepEqual(calls.map(c => c[2]), [48, 1, 1]);
   assert.deepEqual(calls[0].slice(0, 2), ['/api/embed', 'granite-embedding:30m']);
   assert.equal((await advise({goal:'redirect'})).retrieval.warning, 'embeddings_unavailable');
   assert.ok(calls.every(c => c[0] === '/api/embed'));
