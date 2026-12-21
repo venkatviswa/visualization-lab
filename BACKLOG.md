@@ -20,7 +20,9 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] 0.26 · KaTeX and optional illustrated styling
 - [x] 0.27 · Remaining gallery forms, library coverage and packaged examples
   - [ ] A second D3 Sankey gallery lesson: *where the tokens go* on the context-window lesson (sources: system prompt, user turns, tool results, replies; fates: still verbatim, folded into the summary, gone). Left out of 0.27.
-- [ ] 0.28 · Verification and evaluation a machine can measure: gallery, offline archive, accessibility, generation checks, retrieval benchmark
+- [x] 0.28 · Verification and evaluation a machine can measure: gallery, offline archive, accessibility, generation checks, retrieval benchmark
+  - [ ] Run the generation check with a model key and record the first figures (`ANTHROPIC_API_KEY=… npm run check:generation`).
+  - [ ] Run semantic and hybrid retrieval with a local embedding model (`node scripts/release_report.mjs --ollama`).
 - [ ] 0.29 · Visualization Studio, run from a checkout
 - [ ] 0.30 · Installable local package: the MCP server and the Studio
 - [ ] 0.31 · Direct builders: flow, sequence, architecture and timeline from a table or CSV, with no model
@@ -72,8 +74,8 @@ The numbers below preserve existing task references. Work on publishing, generat
 **Trusting what the lab generates**
 
 8. [ ] **User test of the generation flow** (below).
-9. [ ] **Automated generation check** (medium): a script that runs a fixed set of goals (the starters, the gallery prompts, the user test's failures) through the page's own Draft spec and Generate prompts, then through `check_spec` and `verify`, and reports the pass rate per library and the failures by kind. Run it before and after every change to an `AUTHORING.md` prompt block. Needs an API key outside claude.ai, so it shares its adapter with *Generation on your own host*.
-10. [ ] **Verify lab-built lessons** in headless Chromium (below).
+9. [x] **Automated generation check** (0.28): `scripts/generation_check.mjs` runs goals (the starters, or a file of them) through the page's own Draft spec and Generate in headless Chromium and reports the first-answer pass rate per library and the failures by kind; a browser test replays an example through it. It needs an API key outside claude.ai, so the first live run is an open item under 0.28 in the checklist above. Still to add to its goal list: the gallery prompts and the user test's failures.
+10. [x] **Verify lab-built lessons** in headless Chromium (0.28): `npm run verify-lesson -- your.lesson.json` builds each version of an exported lesson and checks it like a gallery lesson, with the accessibility audit. Documented in the README as the step before publishing.
 11. [ ] **Let Claude see the picture** (medium): send a screenshot of each preview with *Ask which teaches better*, the rubric's first pass and "what might learners misread?"; today Claude judges from the code, errors and check results only, and the README says so. First check that the viewer's `sample` capability accepts an image; if it does not, this waits.
 
 **Authoring depth**
@@ -126,7 +128,7 @@ Track library and gallery work against the milestones below. The roadmap also co
 - [x] **Scoring rubric in the compare step** (teach, faithful, clarity, interaction, visual, robustness: the bake-off skill's rubric), Claude fills a first pass, the designer adjusts.
 - [x] **Laptop layout pass**: every version screenshotted full width and in the 700×560 preview pane; identity-resolution labels, PHI grid headers, data platform band label and flashcard stepper fixed; preview panes 540 px on tall screens. Accepted: wide stories scale to about 0.7 in the pane (full screen exists); React Flow diagrams are small there.
 - [x] **Phone layout pass**: every version screenshotted inside the phone embed; compact layouts for the squeezed stories, a narrow mode for the pipeline scene, overlaps and clipping fixed; the kit's bars tighter on narrow screens and the embed minimum raised to 680 px. Still rough: label overlaps in the two three.js versions (git branches, RAG) at phone width.
-- [ ] **Verify lab-built lessons** in headless Chromium the way gallery lessons are (from Ask Claude, or documented as a step before publishing).
+- [x] **Verify lab-built lessons** in headless Chromium the way gallery lessons are (0.28: `npm run verify-lesson`, documented as the step before publishing; not yet reachable from Ask Claude).
 - [x] **Architecture note**: `docs/ARCHITECTURE.md`, with diagrams of the build, the page at run time, the preview frame protocol and a lesson's life; a unit test keeps its message list in step with the harness.
 - [ ] **Hover previews** on gallery cards (short animation instead of a still).
 - [ ] **Writeup split into four parts** (foundations; 2D toolbox; 3D toolbox; decision matrix and shipping), reusing the same three examples throughout.

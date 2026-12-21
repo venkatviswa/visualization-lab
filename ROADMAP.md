@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.35
 
-**Updated December 20, 2026 · Working version 0.27 · Next planned milestone 0.28**
+**Updated December 20, 2026 · Working version 0.28 · Next planned milestone 0.29**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -22,7 +22,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.25 | Merged | Offline geography | [Guide](docs/v0.25.md) · [#14](https://github.com/venkatviswa/visualization-lab/pull/14), merged with [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
 | 0.26 | Merged | KaTeX and optional Rough.js styling | [Guide](docs/v0.26.md) · [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
 | 0.27 | Merged | Six missing forms, second examples and packaged composites | [Guide](docs/v0.27.md) · [#16](https://github.com/venkatviswa/visualization-lab/pull/16) |
-| 0.28 | In progress | Verification and evaluation, the machine-measured part | Open |
+| 0.28 | Implemented | Verification and evaluation, the machine-measured part | [Guide](docs/v0.28.md) |
 | 0.29 | Planned | Visualization Studio, run from a checkout | [Tasks](BACKLOG.md#visualization-studio) |
 | 0.30 | Planned | Installable local package: the MCP server and the Studio | Open |
 | 0.31 | Planned | Direct builders: your own data in more forms, with no model | [Tasks](BACKLOG.md#visualization-studio) |
@@ -35,13 +35,13 @@ Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25
 
 **Current coverage** includes 15 primary renderers, 16 recommendation intents, nine MCP tools and 42 gallery lessons with 108 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
 
-**Open verification.** 0.28 covers what a machine can measure: the legacy gallery, the offline archive, accessibility, generation checks and the retrieval benchmark. What needs people (independent judging with real reviewers, the user test) is 0.32, where the Studio is the instrument for running it. Live embedding comparisons need a local model and are reported when one is available. The [Studio](BACKLOG.md#visualization-studio) is 0.29; its tasks and open decisions are in the backlog.
+**Open verification.** 0.28 measured what a machine can: every gallery version at its defaults and extremes, offline, and under an accessibility audit, plus the keyword retrieval benchmark ([results](docs/v0.28.md)). Two runs are built and waiting on something this repository does not hold: the generation check needs a model key, and semantic and hybrid retrieval need a local embedding model. What needs people (independent judging with real reviewers, the user test) is 0.32, where the Studio is the instrument for running it. Live embedding comparisons need a local model and are reported when one is available. The [Studio](BACKLOG.md#visualization-studio) is 0.29; its tasks and open decisions are in the backlog.
 
 ## Order and gates
 
 The order after 0.28 was set on December 20, 2026: the Studio first, then one package that carries it, then the work that makes each mode stronger, then the work that needs other people.
 
-- **0.28 depends on nothing** and runs while the Studio mockups are reviewed.
+- **0.28 depended on nothing** and ran while the Studio mockups were reviewed. Its keyword benchmark bears on 0.29: Direct mode ranks forms with the same keyword match, which reads a request that names its form and misses one that describes it in other words.
 - **0.29 waits on the agreed mockups** and on one decision: how the Studio reaches Claude (the Claude Code sign-in already on the machine, or a key the user enters).
 - **0.30's npm publication waits on the owner's call** about passing on GSAP, p5 and ELK. A tarball can be packed and tested before that.
 - **0.31 follows the package** because Direct mode builds only a bar, line or dot chart from a user's table today; the builders are what make it useful alone. They can move into 0.29 if the owner prefers.

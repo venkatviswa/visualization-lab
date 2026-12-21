@@ -270,7 +270,9 @@ The lesson chip at the top says *imported, in this browser only* for an imported
 <iframe class="lab-embed" src="rocket-liftoff-and-escape-A-p5.html" sandbox="allow-scripts" title="Rocket liftoff and escape"></iframe>
 ```
 
-Both pages are built for screen readers and keyboards as well as eyes. The first Tab stop is **Text version of this visual** (on a course page it is also a section at the bottom): the summary, the check, the steps and the key numbers as text, from the model. A live status line reads out the one-line result after every slider change and the step the lesson is on while it plays. The visual is a labelled figure, and the page has a heading and a main landmark. The lab's own tests run axe-core over the lab and both kinds of page.
+Both pages are built for screen readers and keyboards as well as eyes. The first Tab stop is **Text version of this visual** (on a course page it is also a section at the bottom): the summary, the check, the steps and the key numbers as text, from the model. A live status line reads out the one-line result after every slider change and the step the lesson is on while it plays. The visual is a labelled figure, and the page has a heading and a main landmark. The lab's own tests run axe-core over the lab and both kinds of page, and an audit of every gallery version checks contrast, the text version, keyboard reach and reduced motion.
+
+Before you publish a lesson you built in the lab, check it the way gallery lessons are checked: **Export lesson**, then `npm run verify-lesson -- your.lesson.json` in a checkout. Each version is built as a standalone page and opened in a headless browser: errors, the model check at the defaults and at every control's minimum and maximum, a blank picture, phone width, the course embed and the accessibility audit. It prints one line per version.
 
 ## Ask Claude
 
@@ -368,7 +370,7 @@ The build copies the library files into `dist/lib/` (from the mirror, `npm run m
 - **Toolkit:** the scripts the lab uses are published alongside it under `kit/`:
   - `template.html` and `build.mjs` turn a spec and a renderer into a standalone page.
   - `check_spec.mjs` validates a spec.
-  - `verify.mjs` tests pages in headless Chromium (errors, check, blank, phone overflow, embed fit, slider extremes) and takes screenshots; it exits 1 when a page fails.
+  - `verify.mjs` tests pages in headless Chromium (errors, check, blank, phone overflow, embed fit, slider extremes) and takes screenshots; it exits 1 when a page fails. With `--audit` it also reports an accessibility audit for each page.
   - `story3d_kit.js` is the 3D story kit.
   - `transport.js` holds the play-bar rules (where playback starts, what a step lands on, the step buttons) that the template and the lab's previews share.
 

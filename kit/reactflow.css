@@ -321,7 +321,8 @@ svg.react-flow__connectionline {
 }
 .react-flow__attribution a {
     text-decoration: none;
-    color: #999;
+    /* the library ships #999, which fails contrast on a light canvas (kit/verify.mjs --audit); changed here, the one local edit */
+    color: #595959;
   }
 @keyframes dashdraw {
   from {

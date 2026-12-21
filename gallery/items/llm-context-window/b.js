@@ -116,7 +116,7 @@ window.lab = {
       '<div class="cw" style="position:relative;min-height:0;min-width:0"><canvas></canvas></div>' +
       '<div class="side" style="min-width:0;min-height:0"><div class="notes" style="border:1px solid #b9dcc7;background:#eef7f1;border-radius:8px;padding:7px 10px;margin:2px 0 10px;line-height:1.45"></div>' +
       '<div style="font-weight:600;font-size:12.5px;margin-bottom:4px">What the assistant still knows</div>' +
-      '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:' + C.muted + ';font-size:11px;text-align:left"><th></th><th>Fact</th><th class="tc" style="text-align:right">Turn</th><th style="padding-left:8px">Status</th></tr></thead><tbody></tbody></table></div>';
+      '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:' + C.muted + ';font-size:11px;text-align:left"><td></td><th>Fact</th><th class="tc" style="text-align:right">Turn</th><th style="padding-left:8px">Status</th></tr></thead><tbody></tbody></table></div>';
     root.appendChild(box);
     const st = document.createElement('style');
     st.textContent = '.lab-ctx td{padding:2px 4px;border-top:1px solid ' + C.line + ';vertical-align:top}.lab-ctx th{padding:0 4px 3px;font-weight:500}';

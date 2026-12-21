@@ -67,7 +67,7 @@ function draw(rows) {
   const svg = d3.select(panel).append('svg').attr('viewBox','0 0 540 370').attr('width','100%').attr('height','100%');
   const shade = d3.scaleThreshold([3,5,7],['#e0f3f5','#96d2d1','#247a83','#113e64']);
   const areas = svg.selectAll('g').data(bounds).join('g').attr('role','button').attr('tabindex',0)
-    .attr('data-state',f => f.properties.id).attr('aria-label',f => f.properties.state+' '+f.properties.rate+'%')
+    .attr('data-state',f => f.properties.id).attr('aria-label',f => f.properties.id+' '+f.properties.rate+'%, '+f.properties.state)
     .style('cursor','pointer').on('click',(_,f) => selectState(f.properties.id))
     .on('keydown',(event,f) => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectState(f.properties.id); }
@@ -76,7 +76,7 @@ function draw(rows) {
   const labels = areas.append('text').attr('transform',f => 'translate('+path.centroid(f)+')')
     .attr('text-anchor','middle').attr('font-size',20).attr('font-weight',700)
     .attr('fill',f => f.properties.rate >= 5 ? '#fff' : '#102842');
-  labels.text(f => f.properties.id).append('tspan').attr('x',0).attr('dy',21).text(f => f.properties.rate+'%');
+  labels.text(f => f.properties.id+' ').append('tspan').attr('x',0).attr('dy',21).text(f => f.properties.rate+'%');
   ['<3%','3–<5%','5–<7%','≥7%'].forEach((label,i) => {
     svg.append('rect').attr('x',20+i*132).attr('y',340).attr('width',22).attr('height',22)
       .attr('stroke','#536680').attr('fill',shade.range()[i]);

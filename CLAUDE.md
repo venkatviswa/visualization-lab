@@ -20,7 +20,7 @@ The one idea everything rests on: **one spec, many renderers**. The model owns e
 | `kit/` | `chart.mjs` and `declarative.mjs` (bounded chart input), `template.html`, `build.mjs`, `verify.mjs`, `check_spec.mjs`, `story3d_kit.js`, `look2d.js` (2D story looks), `reactflow.css`, `offline.js` (libraries inlined into a page), `textview.js` (a lesson's text version, from the model), `transport.js` (play-bar rules: start state, step targets, step chips; shared by the template, the preview frames and the lab's play bars) | yes |
 | `examples/<name>/` | the 4 original built-in lessons (`lesson.json`, `model.js`, `check.js`, `a.js`…), and `flows` (toolkit examples plus `weekly.chart.json`, built into the example picker) | yes |
 | `gallery/items/<slug>/` + `gallery/gallery.json` | gallery lessons, their order, and the `opener` a first visit shows (inlined by the build) | yes |
-| `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery), `skill_files.mjs` (the one list of kit files and worked examples the toolkit and the skill carry), `build_skill.mjs` (packs the skill) | yes |
+| `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery), `skill_files.mjs` (the one list of kit files and worked examples the toolkit and the skill carry), `build_skill.mjs` (packs the skill), `release_report.mjs` (what the slow checks measured, as one report), `generation_check.mjs` (goals through the page's own Draft spec and Generate; needs a model key, and a browser test replays an example through it), `verify_lesson.mjs` (an exported lesson checked like a gallery lesson) | yes |
 | `licenses/` + `THIRD-PARTY-NOTICES.md` | what each shipped library declares (`licenses/notices.json`), its licence texts, and the generated page; `scripts/notices.mjs` refreshes the record from an unpacked package | the record through the script; the page never |
 | `test/` | `unit/`, `e2e/`, `gallery/` | yes |
 | `docs/ARCHITECTURE.md` | how the pieces fit, with diagrams; names every preview-frame message (a unit test keeps it in step with the harness) | yes |
@@ -37,7 +37,8 @@ npm run build           # dist/ from the sources (fast)
 npm run build:gallery   # dist/gallery; only lessons whose inputs changed are rebuilt and verified (all of them: 15-30 min, run it in the background)
 npm run build:skill     # dist/skill/lesson-visual-bakeoff/ plus .zip and .skill: the bake-off skill as one self-contained folder
 npm test                # build + unit + toolkit + e2e (~10 min)
-npm run test:gallery    # every gallery lesson at defaults, min, max; skips lessons that passed with the same inputs (GALLERY_FORCE=1: all)
+npm run test:gallery    # every gallery lesson at defaults, min, max, then every version offline; skips lessons that passed with the same inputs (GALLERY_FORCE=1: all; GALLERY_AUDIT=1: with the accessibility audit, as CI runs it)
+npm run check:release   # npm test, both gallery sweeps on every lesson with the audit, then scripts/release_report.mjs (about two hours)
 npm run serve           # http://localhost:8766/dist/vislab.html
 npm run mirror          # pinned packages into .cdn/ (tests never use the network)
 npm run add-lesson -- f.lesson.json --category "…"   # publish a lesson exported from the lab to the gallery
@@ -69,7 +70,7 @@ The planner and resolver live in `kit/composition.mjs`. Keep CLI, preview and ex
 - Colours and layout conventions are in the guide's `look` block; white preview background; phone width 420 px must not overflow.
 - Everything in the gallery is illustrative data; say so in each lesson's assumptions. No real customer names.
 - A spec's `ui` options (`choiceButtons`, `stepChips`, `startPaused`, `hideScrub`) must look the same in the lab's preview and in a downloaded page: the rules live once in `kit/transport.js`, the lab reads the options through `specUi()`, and `test/e2e/lab.test.mjs` has one test per option. A new option goes in all of: `AUTHORING.md` (the `ui` row), `kit/template.html`, `UI_KEYS` in the page, and a test.
-- Accessibility is tested: axe-core runs in the e2e tests over every state of the lab and over downloaded pages (`audit()` in `test/helpers.mjs`); a new control must pass it. Scrolling panels get `tabindex="0"`; a lesson's text version comes from its model (`summary`, timed `steps`).
+- Accessibility is tested: axe-core runs in the e2e tests over every state of the lab and over downloaded pages (`audit()` in `test/helpers.mjs`); a new control must pass it. Scrolling panels get `tabindex="0"`; a lesson's text version comes from its model (`summary`, timed `steps`). Lesson pages have their own audit (`kit/verify.mjs --audit`: axe, the skip link, the text version, Tab stops, reduced motion), run on every gallery version in CI; text on a look's accent colour uses `--on-accent`, never a fixed colour.
 - Commit messages: imperative one-liner, then the why. Small, focused commits. Branch for anything larger than a fix.
 
 ## CI and hosting

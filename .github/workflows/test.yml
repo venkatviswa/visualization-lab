@@ -102,7 +102,8 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # a change to the kit sweeps every lesson again, with the audit and the offline pass: allow three hours for that run
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -137,10 +138,12 @@ jobs:
       # Same second chance as the gallery build: lessons that passed are recorded, so the retry checks only the lessons that
       # failed, one browser at a time (a screenshot of a 3D lesson can time out when four software-rendering browsers share
       # the CPUs). A lesson that fails alone too fails the job, and the annotations come from that second attempt.
+      # GALLERY_AUDIT adds the accessibility audit to each version; the same command also opens every version built offline
       - name: Test every lesson (lessons that passed with the same inputs are skipped; the rest run in parallel)
         run: |
           mkdir -p .work
           set -o pipefail
+          export GALLERY_AUDIT=1
           if ! npm run test:gallery 2>&1 | tee .work/gallery-test.log; then
             echo "::warning title=Gallery sweep::Some lessons failed with several browsers at once; checking them again one at a time"
             GALLERY_JOBS=1 npm run test:gallery 2>&1 | tee .work/gallery-retry.log

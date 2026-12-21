@@ -13,13 +13,13 @@ addEventListener('unhandledrejection', e => __errors.push('Unhandled rejection: 
 <script>{{TRANSPORT}}</script>
 {{HEAD}}
 <style>
-  :root { --bg:#0C1130; --panel:#161D45; --line:#2A3370; --ink:#EEF0FA; --muted:#A7AED3; --accent:#F5B83D; }
-  :root[data-look="studio"] { --bg:#f3f5f8; --panel:#ffffff; --line:#dbe0e8; --ink:#1d2433; --muted:#5b6475; --accent:#2b59c3; }
+  :root { --bg:#0C1130; --panel:#161D45; --line:#2A3370; --ink:#EEF0FA; --muted:#A7AED3; --accent:#F5B83D; --on-accent:#111; }
+  :root[data-look="studio"] { --bg:#f3f5f8; --panel:#ffffff; --line:#dbe0e8; --ink:#1d2433; --muted:#5b6475; --accent:#2b59c3; --on-accent:#fff; }
   :root[data-look="blueprint"] { --bg:#0B2545; --panel:#0F335A; --line:#2E6DA4; --ink:#DDEFFF; --muted:#9CC3E6; --accent:#5EE0FF; }
   :root[data-look="slate"] { --bg:#14161B; --panel:#1E2128; --line:#2F333C; --ink:#ECEDF0; --muted:#A2A8B4; --accent:#F2A33C; }
   :root[data-look="graphite"] { --bg:#1B1B1E; --panel:#262629; --line:#37373C; --ink:#F2F2F2; --muted:#A9A9AE; --accent:#7FB3FF; }
   :root[data-look="forest"] { --bg:#0F1E17; --panel:#17291F; --line:#27413A; --ink:#E9F2EC; --muted:#9DB5A6; --accent:#F2B544; }
-  :root[data-look="paper"] { --bg:#F6F1E7; --panel:#FFFDF8; --line:#E2D9CA; --ink:#2B2520; --muted:#6E655B; --accent:#8A4F2B; }
+  :root[data-look="paper"] { --bg:#F6F1E7; --panel:#FFFDF8; --line:#E2D9CA; --ink:#2B2520; --muted:#6E655B; --accent:#8A4F2B; --on-accent:#fff; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, sans-serif; }
   body, main { display:flex; flex-direction:column; }
   main { flex:1; min-height:0; }
@@ -44,19 +44,19 @@ addEventListener('unhandledrejection', e => __errors.push('Unhandled rejection: 
   .sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
   .bar #scrub { flex:1 1 160px; min-width:0; }
   .bar button, .bar select { background:transparent; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:4px 10px; font:inherit; cursor:pointer; }
-  .bar button.primary { background:var(--accent); color:#111; border-color:var(--accent); }
+  .bar button.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
   #time { font-family:ui-monospace, monospace; color:var(--muted); font-size:12px; }
   /* SPEC.ui.choiceButtons: a labelled on/off or choice param as a segmented toggle */
   .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; vertical-align:middle; margin-left:4px; }
   .seg button { border:0 !important; border-radius:0 !important; padding:5px 11px !important; }
   .seg button + button { border-left:1px solid var(--line) !important; }
-  .seg button[aria-pressed="true"] { background:var(--accent) !important; color:#111; font-weight:700; }
+  .seg button[aria-pressed="true"] { background:var(--accent) !important; color:var(--on-accent); font-weight:700; }
   /* SPEC.ui.stepChips: one button per marker, grouped by label prefix ("Step 1".."Step 4" -> Step 1 2 3 4) */
   #chips { flex:1 1 auto; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   #chips .grp { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; max-width:100%; }
   #chips .grp b { font-size:13px; margin-right:2px; }
   #chips button { min-width:30px; padding:3px 7px; border-radius:999px; font-size:13px; }
-  #chips button.on { background:var(--accent); color:#111; font-weight:700; border-color:var(--accent); }
+  #chips button.on { background:var(--accent); color:var(--on-accent); font-weight:700; border-color:var(--accent); }
   #chips .hint { font-size:12px; color:var(--muted); margin-left:auto; }
   /* On a phone the chips are the stepper: drop the hint, time and speed so the bar stays one short block */
   @media (max-width:560px) { #chips .hint, body.chips #time, body.chips #speed, body.chips #scrub { display:none !important; } }
@@ -77,7 +77,7 @@ addEventListener('unhandledrejection', e => __errors.push('Unhandled rejection: 
   .course-notes ul { margin:6px 0 0; padding-left:18px; font-size:13px; }
   .course-foot { font-size:11.5px; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 16px; }
   /* Text version (kit/textview.js): reached by the first Tab stop on a plain page, a section at the bottom of a course page */
-  .skip { position:absolute; left:10px; top:-60px; z-index:20; padding:8px 12px; border-radius:8px; background:var(--accent); color:#111; font-weight:600; text-decoration:none; }
+  .skip { position:absolute; left:10px; top:-60px; z-index:20; padding:8px 12px; border-radius:8px; background:var(--accent); color:var(--on-accent); font-weight:600; text-decoration:none; }
   .skip:focus { top:10px; }
   .textpanel { position:fixed; inset:0; z-index:30; overflow:auto; background:var(--panel); color:var(--ink); padding:16px 20px; }
   .textpanel[hidden] { display:none; }

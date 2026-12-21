@@ -23,10 +23,10 @@ test('build.mjs refuses an unknown library and story3d without --kit', () => {
 test('build + verify: one page per library family passes', async () => {
   const cases = [
     ['rocket', 'a', 'p5'], ['rocket', 'b', 'chartjs'],
-    ['projectile', 'b', 'three'],
+    ['projectile', 'a', 'p5'], ['projectile', 'b', 'three'],
     ['pipeline', 'a', 'story'], ['pipeline', 'b', 'reactflow'], ['pipeline', 'c', 'story3d'],
-    ['terms', 'a', 'wordcloud']
-  ];
+    ['terms', 'a', 'wordcloud'], ['terms', 'b', 'chartjs'], ['terms', 'c', 'three']
+  ];   // every version of the four built-in examples: they are not in the gallery sweep, so this is where they are verified and audited
   const pages = [];
   for (const [ex, v, lib] of cases) {
     const out = path.join(work, `${ex}_${lib}.html`);
@@ -43,10 +43,12 @@ test('build + verify: one page per library family passes', async () => {
     const r = run('build.mjs', [path.join(root, 'gallery/items', slug, 'spec.json'), path.join(root, 'gallery/items', slug, v + '.js'), lib, 'studio', out, '--cdn', server.cdn]);
     assert.equal(r.status, 0, r.stderr); pages.push(out);
   }
-  const r = run('verify.mjs', [path.join(work, 'shots'), ...pages]);
+  const r = run('verify.mjs', [path.join(work, 'shots'), ...pages, '--audit']);
   assert.equal(r.status, 0, r.stderr);
   const results = r.stdout.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l));
   assert.equal(results.length, pages.length);
+  // the built-in examples are not in the gallery sweep, so their accessibility audit is here
+  assert.deepEqual(results.filter(x => !(x.audit && x.audit.ok)).map(x => x.page + ': ' + JSON.stringify(x.audit)), [], 'accessibility audit');
   for (const x of results) assert.ok(x.pass, `${x.page}: ${x.errors.join('; ') || (x.blank ? 'blank' : JSON.stringify(x.check))}`);
   for (const x of results) assert.ok(x.timeline, `${x.page} has no timeline`);
   for (const x of results) assert.ok(!x.overflow, `${x.page} overflows on a phone`);
@@ -138,4 +140,24 @@ test('build.mjs --offline: every library family runs with the network switched o
       await ctx.close();
     }
   } finally { await browser.close(); }
+});
+
+// 0.28: verify --audit on the template's own controls, in every look. The studio and paper looks have a dark accent, and
+// dark text on it (the play button, a pressed choice button, the current step chip, the skip link) failed contrast.
+test('verify --audit: every look passes on a page with choice buttons and step chips', { timeout: 240000 }, () => {
+  const slug = 'oauth-sign-in', dir = path.join(root, 'gallery/items', slug), meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8'));
+  const spec = JSON.parse(fs.readFileSync(path.join(dir, 'spec.json'), 'utf8'));
+  spec.ui = Object.assign({}, spec.ui, { choiceButtons: true, stepChips: true });
+  const specPath = path.join(work, 'audit.spec.json'); fs.writeFileSync(specPath, JSON.stringify(spec));
+  const pages = [];
+  for (const theme of ['night', 'studio', 'blueprint', 'slate', 'graphite', 'forest', 'paper']) {
+    const out = path.join(work, `audit_${theme}.html`);
+    const r = run('build.mjs', [specPath, path.join(dir, 'a.js'), meta.a.lib, theme, out, '--cdn', server.cdn]);
+    assert.equal(r.status, 0, r.stderr); pages.push(out);
+  }
+  const r = run('verify.mjs', [path.join(work, 'shots'), ...pages, '--audit']);
+  const results = r.stdout.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l));
+  assert.equal(results.length, pages.length, r.stderr);
+  assert.deepEqual(results.filter(x => !x.pass).map(x => x.page), [], 'the pages still pass');
+  assert.deepEqual(results.filter(x => !x.audit || !x.audit.ok).map(x => x.page + ': ' + JSON.stringify(x.audit)), []);
 });
