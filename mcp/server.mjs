@@ -10,10 +10,10 @@ const advise = configuredAdvisor();
 const server = new McpServer({ name: 'visualization-lab', version: read('package.json').version });
 const id = z.enum(libraries.map(l => l.id));
 const intent = z.enum(['auto', ...Object.keys(read('src/concepts.json'))]);
-function tool(name, description, schema, run) {
+const READS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+function tool(name, description, schema, run, annotations = READS) {
   server.registerTool(name, {
-    description, inputSchema: z.strictObject(schema),
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+    description, inputSchema: z.strictObject(schema), annotations
   }, async args => {
     try {
       const result = await run(args);
@@ -60,4 +60,24 @@ tool('plan_bakeoff', 'Prepare contender briefs and shared checks for a teaching 
 tool('get_composition_examples', 'Find matching gallery versions with source paths. verifiedOnly requires a matching local gallery verification cache.',
   { form: short.optional(), components: z.array(short).min(1).max(10).optional(),
     limit: z.int().min(1).max(10).optional(), verifiedOnly: z.boolean().optional() }, examples);
+
+// The Studio runs inside this process and ends with it. It is loaded on the first call, so the other tools start without it.
+let running = null;
+async function studio() {
+  const { start } = await import('../studio/server.mjs');
+  const s = await start();
+  // An open page would keep this process alive after the client has gone: stop the work and leave when the client does.
+  const leave = () => { s.engine.stopAll(); process.exit(0); };
+  process.stdin.once('end', leave).once('close', leave); process.once('SIGTERM', leave).once('SIGINT', leave);
+  return s;
+}
+tool('open_studio', 'Start the Visualization Studio, a local web page where the user describes something, compares one to five checked visuals, refines one and saves it. Returns its address, which works only in a browser on the computer that runs this server: give the user the link. Calling it again returns the same Studio. Set openBrowser only when the user asks to have it opened for them. It runs until this server stops.',
+  { openBrowser: z.boolean().optional() }, async ({ openBrowser = false }) => {
+    const alreadyRunning = !!running;
+    running ??= studio().catch(error => { running = null;
+      throw error.code === 'ERR_MODULE_NOT_FOUND' && /generator\.mjs/.test(error.message) ? Error('The Studio is not built yet. Run npm run build in the checkout, then try again.') : error; });
+    const s = await running;
+    return { url: s.url, alreadyRunning, browserOpened: openBrowser && await (await import('../studio/server.mjs')).openBrowser(s.url),
+      modes: { direct: true, claude: !!s.claude.ask }, claude: s.claude.label, projects: s.engine.dir };
+  }, { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false });
 await server.connect(new StdioServerTransport());

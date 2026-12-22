@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.30.0 — one package
+
+- **The Lab installs as one package.** `visualization-lab mcp` runs the MCP server, `visualization-lab studio` opens the Studio and `visualization-lab setup` fetches Chromium and the drawing libraries once. No checkout is needed. It is packed with `npm pack` and is not on npm yet. See the [0.30 guide](docs/v0.30.md).
+- **Open the Studio from a chat.** A tenth MCP tool, `open_studio`, starts the Studio on your computer and returns its address. It works in every client, reuses a Studio it already started and stops with the client. The other nine tools stay read-only.
+- **Your work stays out of the package.** An installed copy keeps projects and libraries in `~/.visualization-lab/`, or the folder `VISLAB_HOME` names. A checkout keeps using `.work/` and `.cdn/`.
+- **Clearer when something is missing.** Without Chromium the Studio names the command that installs it. When its port is taken it suggests a free one.
+- **Direct mode reads more tables.** The preview reads a table with the same code that charts it, so a number column in front or a € sign no longer shows as "not readable", and a table it cannot use says why. Names over 32 characters are shortened and symbols such as `<30 days` become words. Values over a billion are charted in millions, billions or trillions. The page says when it changed a name or a unit. Only real month and day names make a line, so "Monday" does and "Marketing" does not.
+- **Titles from a brief are readable.** Direct mode cuts a long brief at a whole word and leaves out line breaks and web addresses, which used to fail the build. An address in the middle of a sentence leaves its site's name.
+- **Stop works while Claude makes a change, too,** and a call with no answer ends after ten minutes. `VISLAB_STUDIO_TIMEOUT` sets another limit, in seconds.
+- **Scores stay after a change.** Compare keeps the review and says which revision it scored.
+- **Speaker notes travel with saved pages.** The interactive page and the lesson page carry them in a closed section at the bottom, so clear them before you send a page to learners.
+- **Clearer errors.** A failed build shows the reason instead of only a Node.js version, and a CSV that is too large says so.
+- **Node 20 to 22.12 work in Claude mode.** Those versions name the lock that Claude's code runs under differently.
+- **For developers.** CI also runs the Studio's and the MCP server's unit tests on Node 20 and 22.12. Playwright and axe-core are now dependencies, because the Studio checks pages with them. The package carries no third-party library file, and a test holds its contents and imports to that.
+
 ## 0.29.0 — Visualization Studio
 
 - **The Studio.** `npm run studio` opens a local page: describe something, compare one to five versions, inspect one, refine it and save it as an interactive page, a lesson page, a PNG or a lab lesson file. Each version is built and checked by the kit. See the [0.29 guide](docs/v0.29.md).

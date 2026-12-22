@@ -25,7 +25,8 @@ Check a box when the implementation and its tests are in the branch. Use the [re
   - [ ] Run semantic and hybrid retrieval with a local embedding model (`node scripts/release_report.mjs --ollama`).
 - [x] 0.29 · Visualization Studio, run from a checkout
   - [ ] Run Claude mode with a live sign-in on several briefs and record how often first answers pass.
-- [ ] 0.30 · Installable local package: the MCP server and the Studio
+- [x] 0.30 · Installable local package: the MCP server and the Studio, with a tool that opens the Studio
+  - [ ] Owner's decision on passing on GSAP, p5 and ELK, then npm publication (`"private": true` blocks it until then).
 - [ ] 0.31 · Direct builders: flow, sequence, architecture and timeline from a table or CSV, with no model
 - [ ] 0.32 · Studio round two: user test with three people, real-reviewer judging, the Hybrid default decided
 - [ ] 0.33 · Outputs and hand-offs: slides export, course embed, save to a shared gallery
@@ -40,6 +41,8 @@ Scheduled for 0.29, run from a Node.js checkout; 0.30 packages it with the MCP s
 
 Decided (December 20, 2026): the mockups are reworked around the prototype and agreed before any build; Claude is the only model for now; the Studio offers two modes, **Claude** and **Direct** (the MCP tools with no model).
 
+Decided (December 21, 2026): 0.30 includes an MCP tool that opens the Studio.
+
 Decided (December 21, 2026): the reworked mockups are agreed and get tweaked in use. Built as drawn: no separate plan step, Direct as it stands today, no slide export. The Studio uses the Claude Code sign-in on the machine first, then an API key.
 
 - [x] Rework the mockups around the prototype: four steps (Describe, Compare, Inspect, Refine and export), each shown in Claude mode and in Direct mode.
@@ -47,8 +50,8 @@ Decided (December 21, 2026): the reworked mockups are agreed and get tweaked in 
 - [x] Two modes, chosen up front: Claude drafts the spec and writes the versions; Direct plans with the MCP tools and builds only what needs no model (verified gallery matches, declarative charts from the user's data), and says what it cannot do.
 
 - [x] Launch a local browser UI from a Node.js checkout (0.29).
-- [ ] Launch it from the packaged server (0.30).
-- [ ] Open it from the MCP server: one tool that starts the local Studio and returns its address, which works in every client, Claude Code included (proposed for 0.30).
+- [x] Launch it from the packaged server (0.30).
+- [x] Open it from the MCP server: one tool that starts the local Studio and returns its address, which works in every client, Claude Code included (0.30, agreed December 21, 2026).
 - [ ] Show the comparison inside the chat as an MCP App (`ui://` resource) in clients that render them, with the host's model doing the writing (proposed, after 0.30).
 - [x] Capture the goal, audience, constraints, optional data and desired output.
 - [x] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.

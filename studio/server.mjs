@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Visualization Studio: one command, one local page. Usage: npm run studio [-- --port 8790] [--no-open]
+// Visualization Studio: one command, one local page.
+// Usage: npm run studio [-- --port 8790] [--no-open] in a checkout, visualization-lab studio [--port 8790] [--no-open] installed.
+// The MCP server's open_studio tool starts the same page through start().
 // Listens on this computer only. The page gets a random token and every API call must carry it, and the Host header must be
 // ours, so another site open in the browser cannot drive it. Previews run generated code, so they are served sandboxed (their
 // own origin, no network): they can draw, and cannot read the page around them, call the API or send anything out.
@@ -11,6 +13,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createEngine, THEMES, PURPOSES, AUDIENCES, PLACES, STYLES } from './engine.mjs';
 import { connect } from './claude.mjs';
+import { command, checkout } from '../src/home.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PREVIEW = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data:; font-src data:; img-src data: blob:; worker-src blob:; frame-ancestors 'self'";
@@ -31,7 +34,7 @@ export function serve({ port = 0, claude = connect(), ...options } = {}) {
     try {
       if (req.method === 'GET' && !parts.length) return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(here, 'index.html'), 'utf8')
         .replace('{{BOOT}}', () => JSON.stringify({ token, claude: { ready: !!claude.ask, via: claude.via, label: claude.label }, THEMES, PURPOSES, AUDIENCES, PLACES, STYLES }).replace(/[<&"]/g, c => '&#' + c.charCodeAt(0) + ';')), { 'Content-Security-Policy': PAGE });
-      if (req.method === 'GET' && ['app.js', 'studio.css'].includes(parts[0]) && parts.length === 1) return send(200, parts[0] === 'app.js' ? 'text/javascript' : 'text/css', fs.readFileSync(path.join(here, parts[0])));
+      if (req.method === 'GET' && ['app.js', 'table.mjs', 'studio.css'].includes(parts[0]) && parts.length === 1) return send(200, parts[0] === 'studio.css' ? 'text/css' : 'text/javascript', fs.readFileSync(path.join(here, parts[0])));
       if (req.method === 'GET' && (parts[0] === 'preview' || parts[0] === 'shot')) {
         const job = engine.get(parts[1]), c = job?.candidates.find(x => x.id === parts[2]), rev = c?.revisions.find(r => r.n === Number(parts[3]));
         if (!rev) return send(404, 'text/plain', 'Not found');
@@ -58,15 +61,22 @@ export function serve({ port = 0, claude = connect(), ...options } = {}) {
       return json(404, { error: 'Unknown request.' });
     } catch (e) { return json(400, { error: e.message }); }
   });
-  return new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', () => resolve({ url: 'http://localhost:' + server.address().port + '/', port: server.address().port, token, engine, close: () => new Promise(done => { server.close(done); server.closeAllConnections(); }) })); });
+  return new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', () => resolve({ url: 'http://localhost:' + server.address().port + '/', port: server.address().port, token, claude, engine, close: () => new Promise(done => { engine.stopAll(); server.close(done); server.closeAllConnections(); }) })); });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const i = process.argv.indexOf('--port'), claude = connect();
-  const studio = await serve({ port: i > 0 ? Number(process.argv[i + 1]) : 8790, claude }).catch(e => { console.error(e.code === 'EADDRINUSE' ? 'Port 8790 is in use. Try: npm run studio -- --port 8791' : e.message); process.exit(1); });
+export const PORT = 8790;
+// The usual address when it is free, so a bookmark or an open tab works again after a restart; any free port when it is not.
+export const start = options => serve({ port: PORT, ...options }).catch(e => { if (e.code !== 'EADDRINUSE') throw e; return serve(options); });
+export const openBrowser = url => new Promise(resolve => {
+  const [cmd, args] = process.platform === 'darwin' ? ['open', []] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '']] : ['xdg-open', []];
+  spawn(cmd, [...args, url], { stdio: 'ignore', detached: true }).on('error', () => resolve(false)).on('spawn', () => resolve(true)).unref();
+});
+export async function main(args) {
+  const i = args.indexOf('--port'), port = i < 0 ? PORT : Number(args[i + 1]);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) { console.error('--port needs a number up to 65535.'); process.exit(1); }
+  const claude = connect(), again = command('studio') + (checkout ? ' --' : '') + ' --port ' + (port < 65535 ? port + 1 : port - 1);
+  const studio = await serve({ port, claude }).catch(e => { console.error(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Try: ' + again : e.message); process.exit(1); });
   console.log('Visualization Studio: ' + studio.url + '\nClaude mode: ' + (claude.ask ? 'uses ' + claude.label : claude.label) + '\nDirect mode: ready, no model\nPress Ctrl+C to stop.');
-  if (!process.argv.includes('--no-open')) {
-    const [cmd, args] = process.platform === 'darwin' ? ['open', []] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '']] : ['xdg-open', []];
-    spawn(cmd, [...args, studio.url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
-  }
+  if (!args.includes('--no-open')) await openBrowser(studio.url);
 }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));

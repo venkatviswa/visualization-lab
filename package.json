@@ -1,9 +1,35 @@
 {
   "name": "visualization-lab",
-  "version": "0.29.0",
-  "description": "A browser workbench for building interactive teaching visuals with JavaScript and comparing how different libraries explain the same idea.",
+  "version": "0.30.0",
+  "description": "Build interactive teaching visuals from one spec with many JavaScript libraries and compare them. An MCP server that plans them and a local Studio that builds and checks them.",
   "type": "module",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/venkatviswa/visualization-lab.git"
+  },
+  "bin": {
+    "visualization-lab": "bin/vislab.mjs"
+  },
+  "files": [
+    "bin/",
+    "mcp/",
+    "studio/",
+    "kit/",
+    "gallery/",
+    "examples/",
+    "licenses/",
+    "src/*.mjs",
+    "src/concepts.json",
+    "scripts/lesson_hash.mjs",
+    "scripts/libfiles.mjs",
+    "dist/generator.mjs",
+    "docs/v0.17.md",
+    "docs/v0.29.md",
+    "docs/v0.30.md",
+    "./THIRD-PARTY-NOTICES.md"
+  ],
   "scripts": {
     "recommend": "node scripts/recommend.mjs",
     "build:recommend": "node scripts/build_recommend.mjs",
@@ -27,17 +53,16 @@
     "test:lab": "node --test 'test/unit/{mcp,recommend,semantic,composition,resolver,bakeoff,planning,declarative}.test.mjs'",
     "bench:recommend": "node bench/evaluate.mjs",
     "bakeoff": "node kit/bakeoff.mjs",
-    "compose": "node kit/compose.mjs"
+    "compose": "node kit/compose.mjs",
+    "prepack": "node scripts/build.mjs"
   },
   "engines": {
     "node": ">=20"
   },
-  "devDependencies": {
-    "axe-core": "^4.14.0",
-    "playwright": "^1.50.0"
-  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "axe-core": "^4.14.0",
+    "playwright": "^1.50.0",
     "zod": "^4.6.7"
   }
 }

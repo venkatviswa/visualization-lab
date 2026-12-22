@@ -172,6 +172,7 @@ The skill is packed from the same sources, so it cannot drift from the lab: `npm
 | End to end | `test/e2e/lab.test.mjs` | everything a person clicks, against the built page and the mirror, including accessibility (axe-core) and library failures |
 | Gallery | `test/gallery/` | every gallery lesson at its defaults, minimums and maximums, with an accessibility audit of each version (`GALLERY_AUDIT=1`), and every version built offline and opened with the network off |
 | Studio | `test/unit/studio.test.mjs`, `test/e2e/studio.test.mjs` | both modes from the brief to the saved files with a stand-in for Claude, the audit and phone width on every screen, the table reader, the token and host checks, sandboxed previews and the locked-down model check |
+| Package | `test/unit/package.test.mjs` | the packed file unpacked in an empty folder: its contents and imports, the documented client configurations, all ten tools, the fallback without a local model, and a visual built and checked through `open_studio` |
 | Release report | `scripts/release_report.mjs` | nothing: it gathers what the gallery tests measured (pass rates, page size and load time by library, audit findings, offline results) and the retrieval benchmark into `.work/release/report.md` |
 
 `.github/workflows/test.yml` runs the unit and e2e tests on every push and the gallery sweep on main and pull requests. Both remember each lesson that passed by a fingerprint of its inputs (`scripts/lesson_hash.mjs`: the lesson's files, the kit, the checking script), so only changed lessons are built and checked again, several at a time; a lesson that fails under that load gets a second attempt on its own. `.github/workflows/pages.yml` publishes `dist/` to GitHub Pages after a green run on main. Tests never use the network: libraries come from the mirror in `.cdn/`.
@@ -183,6 +184,8 @@ The [0.20 workflow](v0.20.md) shares the pure rubric, totals and tie rules in `k
 ## Planning over MCP
 
 The [0.21 tools](v0.21.md) share the configured advisor and its cached examples. The server validates bounded input, then delegates to `src/planning.mjs`. Planning selects a single intent, resolves primary and supporting roles with the kit and returns briefs with the shared rubric. Gallery lookup reads repository sources and checks local verification cache keys using the gallery builder's input hash. An assistant or the standalone skill owns generation, verification and judging.
+
+`open_studio` ([0.30](v0.30.md)) is the one tool that starts something. It loads `studio/server.mjs` on first use, runs it inside the MCP process and returns its address; later calls return the same one. Once a Studio is running, the end of the client's input stops the server, the browser and any build. `src/home.mjs` decides where an installed copy and a checkout keep projects and libraries.
 
 ## Declarative chart import
 
