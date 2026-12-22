@@ -14,7 +14,7 @@ import { rubric, rubricVersion, total, compare } from '../kit/scoring.mjs';
 import { SPEC_PROMPT, LIBS, validateSpec, renderPrompt } from '../dist/generator.mjs';
 import { root, places, checkout, command } from '../src/home.mjs';
 import { libraryFiles } from '../scripts/libfiles.mjs';
-import { parseTable, chartFrom } from './table.mjs';
+import { parseTable, chartFrom, titleFrom } from './table.mjs';
 
 const kit = f => path.join(root, 'kit', f);
 // Node 20 and early 22 know the same lock under its first name.
@@ -72,8 +72,22 @@ const libdir = () => [places().libraries, path.join(root, '.cdn'), path.join(roo
 export const noBrowser = err => /Executable doesn't exist|Install Playwright first/.test(err)
   ? 'Chromium is not installed yet, so nothing can be checked. Run: ' + (checkout ? 'npx playwright install chromium' : command('setup')) : null;
 
+// The line of a stopped script's output that says why, without the stack and the Node.js version printed after it.
+export const reason = err => {
+  const lines = err.split('\n').map(l => l.trim()).filter(l => l && !/^Node\.js v\d/.test(l));
+  return (lines.findLast(l => /^\w*Error\b.*?: ./.test(l)) || lines.at(-1) || '').replace(/^Error: /, '');
+};
+// Speaker notes in a saved page: a closed section at the bottom that the speaker opens.
+const withNotes = (html, notes) => {
+  const text = notes.trim().replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]), end = '<div id="courseBottom"></div>\n';
+  return text ? html.replace(end, () => end + '<details class="course-notes" id="speakerNotes" onkeydown="event.stopPropagation()"><summary>Speaker notes</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;margin-top:6px" tabindex="0">' + text + '</div></details>\n') : html;
+};
+
 export function createEngine({ dir = places().projects, ask = null, advise = configuredAdvisor(), parallel = 2 } = {}) {
   const jobs = new Map(), stops = new Map();
+  // What Stop ends: a job's first run, and every change to one of its versions.
+  const begin = id => { const ctl = new AbortController(); if (!stops.has(id)) stops.set(id, new Set()); stops.get(id).add(ctl); return ctl; };
+  const end = (id, ctl) => { stops.get(id)?.delete(ctl); if (!stops.get(id)?.size) stops.delete(id); };
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); dir = fs.realpathSync(dir);   // the locked check compares real paths
   const folder = id => path.join(dir, id);
   const save = job => { fs.mkdirSync(folder(job.id), { recursive: true }); fs.writeFileSync(path.join(folder(job.id), 'job.json'), JSON.stringify(job)); };
@@ -102,20 +116,20 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     if (offline) extra.push('--offline', ...(libdir() ? ['--libdir', libdir()] : []));
     if (course) extra.push('--course');
     const r = await node([kit('build.mjs'), base + '.spec.json', base + '.js', c.lib, theme, base + '.html', ...extra]);
-    if (r.code && !(r.code === 2 && fs.existsSync(base + '.html'))) throw Error('The page did not build: ' + r.err.trim().split('\n').pop());
+    if (r.code && !(r.code === 2 && fs.existsSync(base + '.html'))) throw Error('The page did not build: ' + (reason(r.err) || 'no reason was given'));
     return { file: base + '.html', selfContained: r.code === 0 };
   }
   // Build and check one revision; it joins the candidate's history whether it passes or not.
-  async function revise(job, c, rev) {
+  async function revise(job, c, rev, signal) {
     rev.n = (c.revisions.at(-1)?.n || 0) + 1; rev.at = new Date().toISOString();
     c.status = 'building'; save(job);
     await slot(async () => {
       const { file, selfContained } = await build(job, c, rev);
       c.status = 'checking'; save(job);
       const shots = path.join(folder(job.id), 'shots');
-      const v = await node([kit('verify.mjs'), shots, file, '--audit'], { signal: stops.get(job.id)?.signal });
+      const v = await node([kit('verify.mjs'), shots, file, '--audit'], { signal });
       const lineOut = v.out.split('\n').find(l => l.startsWith('{'));
-      if (!lineOut) throw Error(noBrowser(v.err) || 'The checks did not run: ' + (v.err.trim().split('\n').pop() || 'no result'));
+      if (!lineOut) throw Error(noBrowser(v.err) || 'The checks did not run: ' + (reason(v.err) || 'no result'));
       const r = { ...JSON.parse(lineOut), selfContained };
       const checks = checksFrom(r), pass = r.pass && checks.every(k => k.pass !== false);
       Object.assign(rev, { pass, checks, kb: r.kb, loadMs: r.loadMs, status: r.status, problems: pass ? '' : why(r, checks),
@@ -127,8 +141,8 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
   const guard = async (job, c, work) => { try { await work(); } catch (e) { c.status = current(c)?.pass ? 'ready' : 'failed'; c.error = e.name === 'AbortError' ? 'Stopped.' : e.message; save(job); } };
 
   // ---- Claude mode
-  async function draftSpec(job) {
-    const { request: q } = job, signal = stops.get(job.id)?.signal, want = q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? 'Auto' : '2D';
+  async function draftSpec(job, signal) {
+    const { request: q } = job, want = q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? 'Auto' : '2D';
     const context = { goal: q.goal, view: want, library: 'recommend', audience: q.audience, purpose: PURPOSES[q.purpose], usedIn: q.place, visualStyle: q.style, accessible: q.accessible };
     let prompt = SPEC_PROMPT + '\n\nAlso add one more key, "forms": an array of exactly ' + q.alternatives + ' objects {"library": id, "form": "two to four words", "why": "one sentence on what this form shows best"}. Each uses a different library and a different visual form of the same model.'
       + (q.style === 'Illustrated' ? ' Prefer illustrated, story-like forms.' : '')
@@ -154,18 +168,18 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       prompt += '\n\nThis spec has problems:\n- ' + issues.join('\n- ') + '\n\nCurrent spec:\n' + JSON.stringify(raw) + '\n\nReturn the corrected full spec with the same keys.';
     }
   }
-  async function write(job, c, mode, extra) {
+  async function write(job, c, mode, extra, signal) {
     const rev = current(c), spec = rev?.spec || job.spec;
     c.status = 'writing'; c.error = ''; save(job);
     const state = { spec: { ...spec, params: spec.params }, theme: 'studio' };
     const p = renderPrompt(state, rev, c.lib, mode, extra) + (mode === 'fresh' && c.form ? '\n\nDraw this version as: ' + c.form + '. ' + c.why + ' The other versions of this lesson use other forms, so keep to this one.' : '')
       + '\nAudience: ' + job.request.audience + '. Used in: ' + job.request.place + '.';
-    const out = jsonFrom(await ask(p, [], stops.get(job.id)?.signal));
+    const out = jsonFrom(await ask(p, [], signal));
     if (typeof out.code !== 'string' || !/window\.lab\s*=/.test(out.code)) throw Error('The reply did not include a renderer.');
     if (mode === 'fresh') c.form = String(out.form || c.form || 'Visual').slice(0, 40);
-    await revise(job, c, { label: mode === 'fresh' ? 'Original' : mode === 'repair' ? 'Repaired' : extra.slice(0, 60), theme: rev?.theme || 'studio', notes: rev?.notes || '', spec, code: out.code, explanation: String(out.explanation || '') });
+    await revise(job, c, { label: mode === 'fresh' ? 'Original' : mode === 'repair' ? 'Repaired' : extra.slice(0, 60), theme: rev?.theme || 'studio', notes: rev?.notes || '', spec, code: out.code, explanation: String(out.explanation || '') }, signal);
   }
-  async function score(job) {
+  async function score(job, signal) {
     const passing = job.candidates.filter(c => current(c)?.pass);
     job.scoring = null;
     if (passing.length < 2) return;
@@ -176,7 +190,7 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       + 'Objective: ' + job.spec.objective + '\nRubric: ' + rubric.map(r => r.id + ' (' + r.weight + '%): ' + r.label + '. ' + r.q).join(' | ')
       + '\nMeasured: ' + JSON.stringify(passing.map(c => { const r = current(c); return { id: c.id, form: c.form, kb: r.kb, loadMs: r.loadMs, status: r.status, checks: r.checks }; }))
       + '\nReturn JSON only: {' + passing.map(c => '"' + c.id + '": {' + rubric.map(r => '"' + r.id + '": n').join(', ') + ', "why": "one sentence on its main strength and weakness"}').join(', ') + '}';
-    const votes = jsonFrom(await ask(prompt, images, stops.get(job.id)?.signal));
+    const votes = jsonFrom(await ask(prompt, images, signal));
     for (const c of passing) {
       const weighted = total(votes[c.id]);
       c.score = weighted === null ? null : { total: weighted, revision: c.current, why: String(votes[c.id].why || ''), rows: rubric.map(r => ({ label: r.label, points: r.weight * votes[c.id][r.id] / 5, of: r.weight })) };
@@ -185,14 +199,14 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     job.scoring = { by: 'A second Claude call that did not build them', rubricVersion };
     job.bestFit = ranked.length > 1 && compare(ranked[0], ranked[1]) ? ranked[0].id : null;
   }
-  async function runClaude(job) {
+  async function runClaude(job, signal) {
     job.stage = 'Drafting the shared model'; save(job);
-    const { spec, forms } = await draftSpec(job);
+    const { spec, forms } = await draftSpec(job, signal);
     job.spec = spec; job.title = spec.title;
     job.candidates = forms.map((f, i) => ({ id: 'ABCDE'[i], ...f, libName: LIBS[f.lib].name, source: 'claude', status: 'queued', revisions: [], current: null, score: null, error: '' }));
     job.stage = 'Building and checking the visuals'; save(job);
-    await Promise.all(job.candidates.map(c => guard(job, c, () => write(job, c, 'fresh', ''))));
-    try { await score(job); } catch (e) { if (e.name === 'AbortError') throw e; job.notice = 'The versions were built and checked, but not scored: ' + e.message; }
+    await Promise.all(job.candidates.map(c => guard(job, c, () => write(job, c, 'fresh', '', signal))));
+    try { await score(job, signal); } catch (e) { if (e.name === 'AbortError') throw e; job.notice = 'The versions were built and checked, but not scored: ' + e.message; }
   }
 
   // ---- Direct mode
@@ -209,7 +223,7 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     }
     return best;
   }
-  async function runDirect(job) {
+  async function runDirect(job, signal) {
     const { request: q } = job, constraints = { dimension: q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? undefined : '2D', offline: q.offline || undefined, accessible: q.accessible || undefined };
     job.stage = 'Ranking the forms'; save(job);
     const ranked = async intent => { const r = await propose(advise, { goal: q.goal, audience: q.audience, intent, constraints }); return { ...r, list: [...r.recommendations, ...(r.alternatives || [])] }; };
@@ -217,12 +231,12 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     let plan = await ranked(undefined); job.rankedBy = 'brief';
     if (!plan.list.length) { plan = await ranked(q.purpose); job.rankedBy = 'goal'; }
     const used = new Set(), libs = new Set();
-    job.title = q.goal.split(/[.!?]/)[0].replace(/[<>{}]/g, '').slice(0, 60);
+    job.title = titleFrom(q.goal, q.table ? 'Your numbers' : 'Your visual');
     const add = c => job.candidates.push({ id: 'ABCDE'[job.candidates.length], libName: LIBS[c.lib].name, status: 'queued', revisions: [], current: null, score: null, error: '', ...c });
     const start = [];
     if (q.table) {
-      const chart = chartFrom(q.table, job.title), { spec, versions } = chartLesson(chart).lesson, v = versions[0];
-      job.chart = chart; libs.add(v.lib);
+      const { chart, notes } = chartFrom(q.table, job.title), { spec, versions } = chartLesson(chart).lesson, v = versions[0];
+      job.chart = chart; job.notice = notes.join(' '); libs.add(v.lib);
       add({ lib: v.lib, form: v.form, why: 'Compare the values in your table directly.', source: 'table' });
       start.push({ spec, code: v.code, explanation: v.explanation });
     }
@@ -236,16 +250,16 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       start.push({ spec: read(d + 'spec.json'), code: fs.readFileSync(path.join(root, d, m.k + '.js'), 'utf8'), explanation: m.v.explanation || '' });
     }
     if (!job.candidates.length) throw Error('No form fits these settings without a model. Paste a table, change Goal or Visual style, or switch to Claude.');
-    if (job.candidates.length < q.alternatives) job.notice = 'Only ' + job.candidates.length + ' of the ' + q.alternatives + ' you asked for fit these settings without a model.';
+    if (job.candidates.length < q.alternatives) job.notice = ['Only ' + job.candidates.length + ' of the ' + q.alternatives + ' you asked for fit these settings without a model.', job.notice].filter(Boolean).join(' ');
     job.stage = 'Building and checking the visuals'; save(job);
-    await Promise.all(job.candidates.map((c, i) => guard(job, c, () => revise(job, c, { label: 'Original', theme: 'studio', notes: '', ...start[i] }))));
+    await Promise.all(job.candidates.map((c, i) => guard(job, c, () => revise(job, c, { label: 'Original', theme: 'studio', notes: '', ...start[i] }, signal))));
   }
 
   async function run(job) {
-    const ctl = new AbortController(); stops.set(job.id, ctl); job.status = 'working'; job.error = '';
-    try { await (job.request.mode === 'direct' ? runDirect : runClaude)(job); job.status = ctl.signal.aborted ? 'stopped' : 'done'; }
+    const ctl = begin(job.id); job.status = 'working'; job.error = '';
+    try { await (job.request.mode === 'direct' ? runDirect : runClaude)(job, ctl.signal); job.status = ctl.signal.aborted ? 'stopped' : 'done'; }
     catch (e) { job.status = ctl.signal.aborted ? 'stopped' : 'failed'; job.error = ctl.signal.aborted ? '' : e.message; }
-    job.stage = ''; stops.delete(job.id); save(job);
+    job.stage = ''; end(job.id, ctl); save(job);
   }
   const needClaude = () => { if (!ask) throw Error('Claude is not connected. Use Direct mode, or sign in to Claude Code and restart the Studio.'); };
   const idle = c => { if (!['ready', 'failed'].includes(c.status)) throw Error('Version ' + c.id + ' is still being worked on.'); };
@@ -257,8 +271,8 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       jobs.set(job.id, job); save(job);
       const done = run(job); Object.defineProperty(job, 'finished', { value: done, enumerable: false, configurable: true }); return job;
     },
-    stop(id) { stops.get(id)?.abort(); },
-    stopAll() { for (const ctl of stops.values()) ctl.abort(); },
+    stop(id) { for (const ctl of stops.get(id) || []) ctl.abort(); },
+    stopAll() { for (const all of stops.values()) for (const ctl of all) ctl.abort(); },
     // change: { ask } a request in words (Claude), { repair: true } (Claude), or { title, theme, values, notes } fields (both modes)
     change(id, version, change) {
       const job = get(id), c = candidate(job, version), rev = current(c); idle(c);
@@ -266,7 +280,7 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       if (change.repair || change.ask) {
         needClaude(); if (job.request.mode === 'direct') throw Error('Direct mode has no model. Edit the fields, or switch to Claude.');
         const words = String(change.ask || '').trim().slice(0, 1000);
-        work = () => change.repair ? write(job, c, rev ? 'repair' : 'fresh', rev?.problems || c.error) : write(job, c, 'refine', words);
+        work = signal => change.repair ? write(job, c, rev ? 'repair' : 'fresh', rev?.problems || c.error, signal) : write(job, c, 'refine', words, signal);
       } else {
         if (!rev) throw Error('There is nothing to edit yet.');
         const title = String(change.title ?? rev.spec.title).replace(/[<>{}]/g, '').trim().slice(0, 100) || rev.spec.title, theme = THEMES.includes(change.theme) ? change.theme : rev.theme;
@@ -278,21 +292,24 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
         if (title !== rev.spec.title) said.push('title'); if (theme !== rev.theme) said.push(theme + ' look');
         if (!said.length) { rev.notes = notes; save(job); return job; }   // notes alone draw nothing, so nothing is rebuilt
         delete spec.expectAtDefaults;
-        work = () => revise(job, c, { label: 'Changed ' + said.join(', '), theme, notes, spec, code: rev.code, explanation: rev.explanation });
+        work = signal => revise(job, c, { label: 'Changed ' + said.join(', '), theme, notes, spec, code: rev.code, explanation: rev.explanation }, signal);
       }
-      c.status = 'writing'; if (change.repair || change.ask) c.score = null;
-      const done = guard(job, c, work); Object.defineProperty(job, 'finished', { value: done, enumerable: false, configurable: true }); return job;
+      c.status = 'writing'; const ctl = begin(job.id);   // a review stays: it names the revision it scored
+      const done = guard(job, c, () => work(ctl.signal)).finally(() => end(job.id, ctl)); Object.defineProperty(job, 'finished', { value: done, enumerable: false, configurable: true }); return job;
     },
     restore(id, version, n) { const job = get(id), c = candidate(job, version); idle(c); if (!c.revisions.some(r => r.n === n)) throw Error('No such revision.'); c.current = n; c.status = current(c).pass ? 'ready' : 'failed'; c.error = current(c).problems.split('\n')[0]; save(job); return job; },
     choose(id, version) { const job = get(id), c = candidate(job, version); if (!current(c)?.pass) throw Error('Choose a version that passed its checks.'); job.winner = c.id; save(job); return job; },
     async output(id, version, format) {
       const job = get(id), c = candidate(job, version), rev = current(c); if (!rev) throw Error('There is nothing to save yet.');
       const name = (rev.spec.title || 'visual').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'visual';
-      if (format === 'html') { const r = await build(job, c, rev, { offline: job.request.offline, name: 'export' }); return { file: r.file, name: name + '.html', type: 'text/html' }; }
-      if (format === 'course') { const r = await build(job, c, rev, { offline: job.request.offline, course: true, name: 'export-course' }); return { file: r.file, name: name + '-lesson.html', type: 'text/html' }; }
+      if (format === 'html' || format === 'course') {
+        const course = format === 'course', { file } = await build(job, c, rev, { offline: job.request.offline, course, name: course ? 'export-course' : 'export' });
+        if (rev.notes) fs.writeFileSync(file, withNotes(fs.readFileSync(file, 'utf8'), rev.notes));
+        return { file, name: name + (course ? '-lesson.html' : '.html'), type: 'text/html' };
+      }
       if (format === 'png') {
         const to = path.join(folder(job.id), 'export.png'), r = await node([path.join(root, 'studio/shot.mjs'), path.join(folder(job.id), c.id + '.' + rev.n + '.html'), to]);
-        if (r.code) throw Error('The image was not made: ' + r.err.trim().split('\n').pop()); return { file: to, name: name + '.png', type: 'image/png' };
+        if (r.code) throw Error('The image was not made: ' + reason(r.err)); return { file: to, name: name + '.png', type: 'image/png' };
       }
       if (format === 'lesson') {
         const to = path.join(folder(job.id), 'export.lesson.json');

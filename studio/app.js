@@ -1,4 +1,5 @@
 // The Studio's page: four steps drawn from one job the server holds. It never sees code or prompts; it asks, and shows.
+import { parseTable } from './table.mjs';
 const boot = JSON.parse(document.body.dataset.boot), $ = id => document.getElementById(id), main = $('main');
 const h = (tag, props = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -33,17 +34,13 @@ $('dialog').addEventListener('close', () => $('dialogBody').replaceChildren());
 $('guide').onclick = () => show('Quick guide', h('ol', {}, ...['Describe what you want to explain. Paste numbers if you have them.', 'Compare the versions. Each was built and opened in a browser that checks it.', 'Inspect one: use its controls, read the checks and, in Claude mode, the review.', 'Refine it, then save it as an interactive page or an image.'].map(t => h('li', {}, t))),
   h('p', {}, h('b', {}, 'Claude mode '), 'sends your brief, settings and numbers to Claude, using ' + (boot.claude.ready ? boot.claude.label : 'your own sign-in or key') + '.'), h('p', {}, h('b', {}, 'Direct mode '), 'uses no model. It charts your table and shows the nearest verified examples for other forms, with their own numbers.'));
 
-function readTable(text) {   // a preview only; the server reads the table for real and explains what is wrong with it
-  const lines = text.split(/\r?\n/).filter(l => l.trim()).map(l => l.includes('\t') ? l.split('\t') : l.match(/("[^"]*"|[^,]*)(,|$)/g).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '')).slice(0, 2)).map(r => [r[0]?.trim(), r[1]?.trim()]);
-  const rows = lines.slice(1).map(([a, b]) => [a, Number(String(b).replace(/[,$%]/g, ''))]);
-  return rows.length && rows.every(r => r[0] && Number.isFinite(r[1])) ? { head: lines[0], rows, total: rows.reduce((n, r) => n + r[1], 0) } : null;
-}
 const fmt = n => n.toLocaleString('en-US');
 function dataPanel(text) {
-  const t = text && readTable(text), box = h('section', { cls: 'dark', 'aria-label': 'Shared data' }, h('div', { cls: 'eyebrow' }, 'Shared data'));
-  if (!t) { box.append(h('h2', {}, text ? 'Table not readable yet' : 'No table'), h('p', { cls: 'soft' }, text ? 'Use a heading row, then a name and a number on each row.' : 'Claude drafts sample numbers and marks them as illustrative.')); return box; }
-  box.append(h('h2', {}, fmt(t.total) + ' ' + (t.head[1] || '').toLowerCase()), h('table', {}, h('thead', {}, h('tr', {}, ...[t.head[0], 'Share', t.head[1]].map(x => h('th', { scope: 'col' }, x)))),
-    h('tbody', {}, ...t.rows.map(([a, b]) => h('tr', {}, h('th', { scope: 'row' }, a), h('td', { cls: 'soft' }, t.total ? (b / t.total * 100).toFixed(1) + '%' : ''), h('td', {}, fmt(b)))))));
+  let t = null, problem = ''; try { t = parseTable(text); } catch (e) { problem = e.message; }   // the same reader the server uses
+  const box = h('section', { cls: 'dark', 'aria-label': 'Shared data' }, h('div', { cls: 'eyebrow' }, 'Shared data'));
+  if (!t) { box.append(h('h2', {}, problem ? 'Table not readable yet' : 'No table'), h('p', { cls: 'soft' }, problem || (form.mode === 'claude' ? 'Claude drafts sample numbers and marks them as illustrative.' : 'Every version will be a verified example with its own numbers.'))); return box; }
+  box.append(h('h2', {}, fmt(t.total) + ' ' + t.y.toLowerCase()), h('table', {}, h('thead', {}, h('tr', {}, ...[t.x, 'Share', t.y].map(x => h('th', { scope: 'col' }, x)))),
+    h('tbody', {}, ...t.rows.map(({ name, value }) => h('tr', {}, h('th', { scope: 'row' }, name), h('td', { cls: 'soft' }, t.total ? (value / t.total * 100).toFixed(1) + '%' : ''), h('td', {}, fmt(value)))))));
   return box;
 }
 
@@ -65,7 +62,10 @@ function describe() {
       h('span', { cls: 'soft small' }, claude ? 'Claude reads this and drafts the model every version shares.' : 'Matched by keywords. If it names no kind of visual, Goal decides.')),
     h('div', { cls: 'grid' }, select('audience', 'Audience', boot.AUDIENCES.map(x => [x, x])), select('purpose', 'Goal', Object.entries(boot.PURPOSES), 'What the visual has to do. In Direct mode this picks the kind of visual when the brief does not.'), select('place', 'Where will you use it?', boot.PLACES.map(x => [x, x])), select('style', 'Visual style', boot.STYLES.map(x => [x, x])),
       h('div', { cls: 'field' }, h('div', { cls: 'row' }, h('span', { cls: 'label' }, 'Constraints')), h('div', { cls: 'row' }, ...[['offline', 'Works offline'], ['accessible', 'Accessible']].map(([k, t]) => h('label', { cls: 'check' }, h('input', { type: 'checkbox', checked: form[k], onchange: e => keep(k, e.target.checked) }), t))))),
-    h('div', { cls: 'field' }, h('div', { cls: 'row between' }, h('div', { cls: 'row' }, h('label', { for: 'table' }, 'Your numbers'), help('A heading row, then a name and a number on each row: 2 to 32 rows, separated by tabs or commas. Copying cells from a spreadsheet works.')), h('label', { cls: 'btn' }, 'Open a CSV', h('input', { type: 'file', accept: '.csv,.tsv,.txt', cls: 'sr', onchange: async e => { const f = e.target.files[0]; if (f && f.size < 100000) { keep('table', await f.text()); draw(); } } }))),
+    h('div', { cls: 'field' }, h('div', { cls: 'row between' }, h('div', { cls: 'row' }, h('label', { for: 'table' }, 'Your numbers'), help('A heading row, then a name and a number on each row: 2 to 32 rows, separated by tabs or commas. Copying cells from a spreadsheet works.')), h('label', { cls: 'btn' }, 'Open a CSV', h('input', { type: 'file', accept: '.csv,.tsv,.txt', cls: 'sr', onchange: e => attempt(async () => {
+      const f = e.target.files[0]; if (!f) return; e.target.value = '';
+      if (f.size >= 100000) throw Error(f.name + ' is too large to open here. A table has 2 to 32 rows: save only those rows as a CSV, or copy and paste them.');
+      keep('table', await f.text()); draw(); }) }))),
       h('textarea', { id: 'table', rows: '5', spellcheck: 'false', oninput: e => { keep('table', e.target.value); refresh(); } }, form.table), h('span', { cls: 'soft small' }, claude ? 'Optional. Leave it empty and Claude drafts sample numbers.' : 'Optional. Without a table, every version is a verified example.')),
     h('div', { cls: 'row' }, h('div', { cls: 'field', style: 'flex:1 1 240px' }, h('div', { cls: 'row between' }, h('label', { for: 'alternatives' }, 'Alternatives'), count), h('input', { id: 'alternatives', type: 'range', min: '1', max: '5', step: '1', value: String(form.alternatives), oninput: e => { keep('alternatives', Number(e.target.value)); count.textContent = e.target.value; start.textContent = label(); } })), start),
     h('p', { cls: 'note' }, h('b', {}, 'What happens next. '), claude ? 'Claude drafts one shared model and writes each version. A browser checks them. If two or more pass, a second Claude call scores them.' : 'The planner ranks the forms, your table becomes a chart, and a browser checks every version. There are no scores: you pick.')), side));
@@ -76,12 +76,14 @@ const banner = () => [job.error && h('p', { cls: 'note bad', role: 'alert' }, jo
 const frame = (c, r) => h('iframe', { src: '/preview/' + job.id + '/' + c.id + '/' + r.n, sandbox: 'allow-scripts', title: c.id + ' · ' + c.form });
 const STAGES = { queued: 'Waiting', writing: 'Claude is writing it', building: 'Building', checking: 'Checking in a browser' };
 
+const stopButton = () => btn('Stop', () => attempt(async () => { job = await api('/' + job.id + '/stop', {}); draw(); poll(); }), { id: 'stop' });
+
 function compareStep() {
   const { request: q } = job, direct = q.mode === 'direct', built = job.candidates.filter(c => c.source === 'table').length;
   const pin = c => btn(pins.includes(c.id) ? 'Pinned' : 'Pin', () => { pins = pins.includes(c.id) ? pins.filter(x => x !== c.id) : [...pins, c.id].slice(-2); draw(); $('pin-' + c.id)?.focus(); }, { id: 'pin-' + c.id, 'aria-pressed': String(pins.includes(c.id)), 'aria-label': (pins.includes(c.id) ? 'Unpin ' : 'Pin ') + c.id });
   const both = pins.map(id => job.candidates.find(c => c.id === id)).filter(c => c && rev(c));
   main.replaceChildren(heading('Compare your options', [job.title, q.audience, q.place].filter(Boolean).join(' · '), h('a', { cls: 'btn', href: '#describe' }, 'Edit brief'),
-    job.status === 'working' ? btn('Stop', () => attempt(async () => { job = await api('/' + job.id + '/stop', {}); draw(); })) : btn('Compare pinned (' + both.length + '/2)', () => show('Side by side', h('div', { cls: 'pair' }, ...both.map(c => h('section', {}, h('h3', { style: 'margin-bottom:8px' }, c.id + ' · ' + c.form), frame(c, rev(c)))))), { cls: 'go', disabled: both.length < 2 })), ...banner(),
+    job.status === 'working' || job.candidates.some(working) ? stopButton() : btn('Compare pinned (' + both.length + '/2)', () => show('Side by side', h('div', { cls: 'pair' }, ...both.map(c => h('section', {}, h('h3', { style: 'margin-bottom:8px' }, c.id + ' · ' + c.form), frame(c, rev(c)))))), { cls: 'go', disabled: both.length < 2 })), ...banner(),
   h('p', { cls: 'soft', style: 'margin-bottom:14px' }, job.status === 'working' ? job.stage + '…' : direct ? 'No model, so no scores. The checks are automatic and the choice is yours.' : job.scoring ? 'Scores are a second Claude call’s first opinion. ' + (job.bestFit ? '' : 'The top versions tied.') : job.candidates.length ? 'Not scored: scoring needs two versions that pass.' : ''),
   direct && job.candidates.some(c => c.source === 'example') && h('p', { cls: 'note', style: 'margin-bottom:14px' }, h('b', {}, built ? 'One version uses your table. ' : 'None of these use your numbers. '), 'The others are the nearest verified examples, with their own sample numbers, because drawing your data in those forms takes a model.' + (job.rankedBy === 'goal' ? ' Your brief named no kind of visual, so Goal decided the ranking.' : '')) || '',
   h('div', { cls: 'cards', id: 'cards' }, ...job.candidates.map(c => { const r = rev(c); return h('article', { cls: 'card option' + (pins.includes(c.id) ? ' pinned' : ''), 'aria-label': 'Version ' + c.id, 'data-version': c.id, 'data-status': c.status },
@@ -89,7 +91,7 @@ function compareStep() {
     h('div', { cls: 'shot' }, r && !working(c) ? h('img', { src: '/shot/' + job.id + '/' + c.id + '/' + r.n, alt: c.form + (r.status ? ': ' + r.status : '') }) : working(c) ? h('div', {}, h('div', { cls: 'spin' }), STAGES[c.status]) : 'Nothing was built'),
     h('div', { cls: 'text' }, h('div', { cls: 'row between' }, h('h2', { cls: 'cap', style: 'font-size:17px' }, c.form || 'Visual'), job.winner === c.id ? h('span', { cls: 'pill green' }, 'Your pick') : job.bestFit === c.id ? h('span', { cls: 'pill' }, 'Best fit') : c.status === 'failed' ? h('span', { cls: 'pill warn' }, 'Needs repair') : ''),
       h('p', { cls: 'soft' }, c.why), direct && h('b', { cls: 'small ' + (c.source === 'table' ? 'ok' : 'soft') }, c.source === 'table' ? 'Built from your table' : 'Verified example: ' + c.example), c.status === 'failed' && h('p', { cls: 'fail small' }, c.error),
-      !working(c) && h('div', { cls: 'row between' }, h('div', { cls: 'row' }, c.score && h('span', { cls: 'score' }, String(c.score.total), h('small', {}, ' / 100')), r && h('span', { cls: 'small ' + (r.pass ? 'ok' : 'fail') }, passed(r))),
+      !working(c) && h('div', { cls: 'row between' }, h('div', { cls: 'row' }, c.score && h('span', { cls: 'score' }, String(c.score.total), h('small', {}, ' / 100' + (c.score.revision !== c.current ? ' for revision ' + c.score.revision : ''))), r && h('span', { cls: 'small ' + (r.pass ? 'ok' : 'fail') }, passed(r))),
         h('div', { cls: 'row' }, c.status === 'failed' && !direct && boot.claude.ready && btn('Fix and retry', () => attempt(async () => { job = await api('/' + job.id + '/change/' + c.id, { repair: true }); draw(); poll(); })), r && h('a', { cls: 'btn' + ((job.bestFit || job.candidates[0].id) === c.id ? ' go' : ''), href: '#inspect/' + job.id + '/' + c.id, 'aria-label': 'Inspect ' + c.id }, 'Inspect'))) || '')); })));
 }
 const checkList = r => h('section', { cls: 'card', style: 'margin-top:18px' }, h('h2', { cls: r.pass ? 'ok' : 'fail', style: 'font-size:16px' }, passed(r) + ' passed'), h('ul', { cls: 'checks' }, ...r.checks.map(k => h('li', {}, k.label, h('b', { cls: k.pass ? 'ok' : k.pass === false ? 'fail' : 'soft' }, k.pass ? 'Pass' : k.pass === false ? 'Fail' : 'Not run')))),
@@ -121,8 +123,8 @@ function refine() {
     claude ? h('div', { cls: 'field' }, h('label', { for: 'ask' }, 'Ask Claude for a change'), ask, h('div', { cls: 'row' }, ...['Simplify it', 'Larger labels'].map(t => btn(t, () => { ask.value = t; ask.focus(); }))), btn('Apply as a new revision', () => ask.value.trim() ? change({ ask: ask.value }) : ask.focus(), { disabled: busy, id: 'apply' })) : h('p', { cls: 'note' }, 'Direct edits use the fields below. A change in your own words needs Claude mode.'),
     h('div', { cls: 'field' }, h('label', { for: 'title' }, 'Title'), title), h('div', { cls: 'field' }, h('label', { for: 'theme' }, 'Page look'), theme),
     ...r.params.map((p, i) => h('div', { cls: 'field' }, h('label', { for: 'v-' + p.id }, 'Starts at: ' + p.label + (p.unit ? ' (' + p.unit + ')' : '')), values[i])),
-    h('div', { cls: 'field' }, h('label', { for: 'notes' }, 'Speaker notes'), notes), btn('Save revision', () => change({ title: title.value, theme: theme.value, notes: notes.value, values: Object.fromEntries(r.params.map((p, i) => [p.id, values[i].valueAsNumber])) }), { cls: 'go', disabled: busy, id: 'saveRevision' })),
-  h('section', { cls: 'card', style: 'flex:2 1 420px', 'aria-label': 'Visual' }, busy ? h('div', { cls: 'soft', style: 'text-align:center;padding:120px 0' }, h('div', { cls: 'spin' }), STAGES[c.status]) : frame(c, r), h('p', { cls: 'small ' + (r.pass ? 'ok' : 'fail') }, passed(r) + ' passed'),
+    h('div', { cls: 'field' }, h('label', { for: 'notes' }, 'Speaker notes'), notes, h('span', { cls: 'soft small' }, 'Saved pages carry them in a closed section at the bottom.')), btn('Save revision', () => change({ title: title.value, theme: theme.value, notes: notes.value, values: Object.fromEntries(r.params.map((p, i) => [p.id, values[i].valueAsNumber])) }), { cls: 'go', disabled: busy, id: 'saveRevision' })),
+  h('section', { cls: 'card', style: 'flex:2 1 420px', 'aria-label': 'Visual' }, busy ? h('div', { cls: 'soft', style: 'text-align:center;padding:120px 0' }, h('div', { cls: 'spin' }), STAGES[c.status], h('div', { style: 'margin-top:14px' }, stopButton())) : frame(c, r), h('p', { cls: 'small ' + (r.pass ? 'ok' : 'fail') }, passed(r) + ' passed'),
     h('div', { cls: 'field' }, h('span', { cls: 'label' }, 'History'), h('div', { cls: 'row' }, ...c.revisions.map(x => btn(x.n + ' · ' + x.label, () => attempt(async () => { job = await api('/' + job.id + '/restore/' + c.id, { revision: x.n }); draw(); }), { 'aria-pressed': String(x.n === c.current), disabled: busy }))))),
   h('section', { cls: 'card', style: 'flex:1 1 240px', 'aria-label': 'Save' }, h('h2', {}, 'Take it with you'), save('html', 'Interactive page', job.request.offline ? 'One HTML file, works offline' : 'One HTML file, needs internet'), save('course', 'Lesson page', 'With the objective and questions'), save('png', 'PNG image', '1600 × 900'), save('lesson', 'Lab lesson file', 'Opens in Visualization Lab'), h('p', { cls: 'soft small' }, 'Saves the revision shown. Nothing is uploaded.'))));
 }

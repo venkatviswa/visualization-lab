@@ -24,7 +24,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.27 | Merged | Six missing forms, second examples and packaged composites | [Guide](docs/v0.27.md) · [#16](https://github.com/venkatviswa/visualization-lab/pull/16) |
 | 0.28 | Implemented | Verification and evaluation, the machine-measured part | [Guide](docs/v0.28.md) |
 | 0.29 | Implemented | Visualization Studio, run from a checkout | [Guide](docs/v0.29.md) |
-| 0.30 | In progress | Installable local package: the MCP server and the Studio, with a tool that opens the Studio | [Guide](docs/v0.30.md) |
+| 0.30 | Implemented | Installable local package: the MCP server and the Studio, with a tool that opens the Studio | [Guide](docs/v0.30.md) |
 | 0.31 | Planned | Direct builders: your own data in more forms, with no model | [Tasks](BACKLOG.md#visualization-studio) |
 | 0.32 | Planned | Studio round two: user test and real-reviewer judging | Open |
 | 0.33 | Planned | Outputs and hand-offs: slides, course embed, shared gallery | Open |

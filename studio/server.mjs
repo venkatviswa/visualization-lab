@@ -34,7 +34,7 @@ export function serve({ port = 0, claude = connect(), ...options } = {}) {
     try {
       if (req.method === 'GET' && !parts.length) return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(here, 'index.html'), 'utf8')
         .replace('{{BOOT}}', () => JSON.stringify({ token, claude: { ready: !!claude.ask, via: claude.via, label: claude.label }, THEMES, PURPOSES, AUDIENCES, PLACES, STYLES }).replace(/[<&"]/g, c => '&#' + c.charCodeAt(0) + ';')), { 'Content-Security-Policy': PAGE });
-      if (req.method === 'GET' && ['app.js', 'studio.css'].includes(parts[0]) && parts.length === 1) return send(200, parts[0] === 'app.js' ? 'text/javascript' : 'text/css', fs.readFileSync(path.join(here, parts[0])));
+      if (req.method === 'GET' && ['app.js', 'table.mjs', 'studio.css'].includes(parts[0]) && parts.length === 1) return send(200, parts[0] === 'studio.css' ? 'text/css' : 'text/javascript', fs.readFileSync(path.join(here, parts[0])));
       if (req.method === 'GET' && (parts[0] === 'preview' || parts[0] === 'shot')) {
         const job = engine.get(parts[1]), c = job?.candidates.find(x => x.id === parts[2]), rev = c?.revisions.find(r => r.n === Number(parts[3]));
         if (!rev) return send(404, 'text/plain', 'Not found');
@@ -74,7 +74,7 @@ export const openBrowser = url => new Promise(resolve => {
 export async function main(args) {
   const i = args.indexOf('--port'), port = i < 0 ? PORT : Number(args[i + 1]);
   if (!Number.isInteger(port) || port < 0 || port > 65535) { console.error('--port needs a number up to 65535.'); process.exit(1); }
-  const claude = connect(), again = command('studio') + (checkout ? ' --' : '') + ' --port ' + (port + 1);
+  const claude = connect(), again = command('studio') + (checkout ? ' --' : '') + ' --port ' + (port < 65535 ? port + 1 : port - 1);
   const studio = await serve({ port, claude }).catch(e => { console.error(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Try: ' + again : e.message); process.exit(1); });
   console.log('Visualization Studio: ' + studio.url + '\nClaude mode: ' + (claude.ask ? 'uses ' + claude.label : claude.label) + '\nDirect mode: ready, no model\nPress Ctrl+C to stop.');
   if (!args.includes('--no-open')) await openBrowser(studio.url);

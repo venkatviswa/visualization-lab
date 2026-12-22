@@ -1,6 +1,7 @@
 # Tests on every push and pull request.
 #   test     build, unit and browser tests. The gallery build remembers every lesson that passed, by a fingerprint of its
 #            inputs, so it only builds and checks the lessons that changed, in parallel; a change to the kit checks them all.
+#   older-node  the Studio's and MCP server's unit tests on Node 20 and 22.12
 #   gallery  every gallery lesson at its defaults, minimums and maximums, on main and pull requests; lessons that already
 #            passed with the same inputs are skipped, the rest run in parallel.
 # A lesson that fails while several browsers share the runner is checked again on its own before the job fails.
@@ -96,6 +97,31 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
+
+  # package.json promises Node 20 or later, and Node's permission lock changed its name in 22.13. These two versions run the
+  # Studio's and the MCP server's unit tests, which build with the lock on and need no browser. Files are named one by one
+  # because Node 20's test runner reads no patterns.
+  older-node:
+    name: Studio and MCP server on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22.12.0']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: node --test test/unit/studio.test.mjs test/unit/mcp.test.mjs test/unit/transport.test.mjs
 
   gallery:
     name: Every gallery lesson at defaults, min and max

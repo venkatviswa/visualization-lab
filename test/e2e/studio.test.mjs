@@ -3,6 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { root, read, json, launch, audit } from '../helpers.mjs';
 import { serve } from '../../studio/server.mjs';
 
@@ -12,10 +13,11 @@ const code = (color, broken) => `window.lab = { mount(root, p) { this.root = roo
   update(p) { ${broken ? 'throw new Error("boom");' : ''} const m = model(p); this.root.innerHTML = '<div style="padding:16px;font:600 18px system-ui;color:#123">' + Object.keys(m).length + ' fields</div><svg width="300" height="110" role="img" aria-label="shapes"><rect x="10" y="10" width="180" height="80" fill="${color}"/><circle cx="240" cy="50" r="30" fill="#b0480f"/></svg>'; },
   destroy() { if (this.root) this.root.innerHTML = ''; } };`;
 const sent = [];
-const ask = async (prompt, images) => {
+const ask = async (prompt, images, signal) => {
   sent.push({ prompt, images: images.length });
   if (prompt.startsWith('You did not build')) { const one = (n, why) => ({ teach: n, faithful: 5, clarity: 4, interaction: 4, accessibility: 5, visual: 4, performance: 5, simplicity: 5, why }); return JSON.stringify({ A: one(5, 'Clear.'), B: one(3, 'Plain.'), C: one(3, 'x') }); }
   if (/\nRequest: \{"goal"/.test(prompt)) return 'Here it is:\n' + JSON.stringify({ ...spec, forms: [{ library: 'svg', form: 'step diagram', why: 'Shows order.' }, { library: 'd3', form: 'line chart', why: 'Shows change.' }, { library: 'story', form: 'animated story', why: 'Shows a journey.' }] });
+  if (/Take forever/.test(prompt)) return new Promise((_, no) => signal.addEventListener('abort', () => no(new DOMException('Stopped.', 'AbortError'))));
   if (/Change requested/.test(prompt)) return JSON.stringify({ code: code('#0b6b3a'), form: 'x', explanation: 'Now green.' });
   if (/Problems reported/.test(prompt)) return JSON.stringify({ code: code('#5a2ca0'), form: 'x', explanation: 'Fixed.' });
   return JSON.stringify({ code: code('#2b59c3', /Library: Story/i.test(prompt)), form: '', explanation: 'A stand-in.' });
@@ -32,7 +34,7 @@ const settled = (page, n) => page.waitForFunction(n => { const bad = document.qu
 const save = async (page, format) => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.click(`[data-format=${format}]`)]); return { name: d.suggestedFilename(), data: fs.readFileSync(await d.path()) }; };
 
 test('Claude mode: brief, three versions, a repair, the review, a change in words, a pick and four files', { timeout: 900000 }, async () => {
-  const { page, errors, close, s } = await open({ ask, via: 'cli', label: 'a stand-in' }, 'studio-claude');
+  const { page, errors, close, s, dir } = await open({ ask, via: 'cli', label: 'a stand-in' }, 'studio-claude');
   try {
     await clean(page, 'Describe'); await phone(page, 'Describe');
     assert.equal(await page.textContent('#go'), 'Generate 3 visuals');
@@ -55,12 +57,23 @@ test('Claude mode: brief, three versions, a repair, the review, a change in word
     await clean(page, 'Refine'); await phone(page, 'Refine');
     await page.fill('#ask', 'Make it green'); await page.click('#apply');
     await page.waitForFunction(() => /revision 2/.test(document.querySelector('h1').parentElement.textContent), null, { timeout: 200000 });
+    await page.fill('#notes', 'Say "why" first <b>& pause</b>'); await Promise.all([page.waitForResponse(r => /\/change\//.test(r.url())), page.click('#saveRevision')]);
     const html = await save(page, 'html'); assert.match(html.name, /\.html$/); assert.match(String(html.data), /#0b6b3a/);
     assert.deepEqual([...(await save(page, 'png')).data.subarray(1, 4)].map(b => String.fromCharCode(b)).join(''), 'PNG');
     assert.match(String((await save(page, 'course')).data), /learnerPrompts|predict/i);
-    const lesson = JSON.parse((await save(page, 'lesson')).data); assert.equal(lesson.lesson.versions[0].lib, 'svg');
+    const lesson = JSON.parse((await save(page, 'lesson')).data); assert.equal(lesson.lesson.versions[0].lib, 'svg'); assert.equal(lesson.lesson.notes, 'Say "why" first <b>& pause</b>');
+    // the saved page opens on its own, with the notes closed until the speaker opens them
+    const file = path.join(dir, 'saved.html'), saved = await page.context().newPage(), bad = []; fs.writeFileSync(file, html.data);
+    saved.on('pageerror', e => bad.push(e.message)); await saved.goto(pathToFileURL(file).href);
+    assert.equal(await saved.isVisible('#speakerNotes div'), false); await saved.click('#speakerNotes summary');
+    assert.equal(await saved.textContent('#speakerNotes div'), 'Say "why" first <b>& pause</b>'); assert.deepEqual(await audit(saved), [], 'the saved page'); assert.deepEqual(bad, []); await saved.close();
+    // a change can be stopped, and stopping leaves the revision as it was
+    await page.fill('#ask', 'Take forever'); await page.click('#apply'); await page.click('#stop');
+    await page.waitForSelector('[role=alert]'); assert.match(await page.textContent('[role=alert]'), /Stopped/); assert.match(await page.textContent('h1 >> xpath=..'), /revision 2/);
     await page.click('text=1 · Original'); await page.waitForFunction(() => /revision 1/.test(document.querySelector('h1').parentElement.textContent));
     const id = (await page.evaluate(() => location.hash)).split('/')[1]; assert.equal(s.engine.get(id).winner, 'A');
+    await page.evaluate(id => { location.hash = 'compare/' + id; }, id); await page.waitForSelector('#cards'); assert.match(await page.textContent('[data-version=A] .score'), /^\d+ \/ 100$/, 'the scores stay after a change');
+    await page.evaluate(id => { location.hash = 'refine/' + id + '/A'; }, id); await page.waitForSelector('#ask');
     await page.reload(); await page.waitForSelector('#ask'); assert.deepEqual(errors, []);
   } finally { await close(); }
 });
@@ -70,6 +83,11 @@ test('Direct mode: no model, a chart from the table, verified examples for the r
   try {
     assert.ok(await page.isDisabled('#mode-claude')); assert.equal(await page.getAttribute('#mode-direct', 'aria-pressed'), 'true');
     await page.fill('#table', 'A,B\nx,1'); await page.click('#go'); assert.match(await page.textContent('[role=alert]'), /2 to 32 rows/);
+    const shared = () => page.textContent('[aria-label="Shared data"]');
+    await page.fill('#table', 'Records,Outcome\n"€1,200",Loaded\n300,Held'); assert.match(await shared(), /1,500 records.*Loaded80\.0%/);
+    await page.fill('#table', 'A,B\nx,1'); assert.match(await shared(), /2 to 32 rows/, 'the preview says why');
+    await page.setInputFiles('input[type=file]', { name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.alloc(100001, 'a,1\n') });
+    await page.waitForFunction(() => /big\.csv is too large/.test(document.querySelector('[role=alert]')?.textContent));
     await page.click('text=Support queue'); await page.fill('#alternatives', '3'); assert.equal(await page.textContent('#go'), 'Build 3 visuals');
     await page.click('#go'); await settled(page, 3);
     assert.deepEqual(await page.$$eval('[data-version]', ns => ns.map(n => n.dataset.status)), ['ready', 'ready', 'ready'], await page.textContent('#cards'));

@@ -3,21 +3,33 @@
 //   api  ANTHROPIC_API_KEY, straight to the Messages API
 // VISLAB_STUDIO_CLAUDE=cli|api|off chooses; without it the command is used when it is installed, then the key.
 // VISLAB_STUDIO_MODEL names a model; without it the command uses its own default.
-// ask(prompt, images) returns the reply's text. No tools are given: the prompt goes out, text comes back.
+// VISLAB_STUDIO_TIMEOUT is how many seconds one answer may take (600).
+// ask(prompt, images, signal) returns the reply's text. No tools are given: the prompt goes out, text comes back.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const SYSTEM = 'You answer one request from Visualization Studio. Reply with exactly the JSON object it asks for and nothing else.';
 const API_MODEL = 'claude-sonnet-5-6';
 const content = (prompt, images) => [...images.map(f => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: fs.readFileSync(f).toString('base64') } })), { type: 'text', text: prompt }];
 
+// One answer ends when it arrives, when the person stops it, or when the time is up.
+const limited = (ask, seconds) => async (prompt, images, signal) => {
+  const ctl = new AbortController(), stop = () => ctl.abort(); let late = false;
+  const timer = setTimeout(() => { late = true; stop(); }, seconds * 1000);
+  if (signal?.aborted) stop(); signal?.addEventListener('abort', stop);
+  try { return await ask(prompt, images, ctl.signal); }
+  catch (e) { throw late ? Error('Claude did not answer within ' + (seconds < 60 ? seconds + ' seconds' : Math.round(seconds / 60) + ' minutes') + ', so this was stopped. Try again.') : e; }
+  finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
+};
+
 export function connect(env = process.env, command = env.VISLAB_STUDIO_COMMAND || 'claude') {
-  const want = env.VISLAB_STUDIO_CLAUDE, model = env.VISLAB_STUDIO_MODEL;
+  const want = env.VISLAB_STUDIO_CLAUDE, model = env.VISLAB_STUDIO_MODEL, seconds = Number(env.VISLAB_STUDIO_TIMEOUT) > 0 ? Number(env.VISLAB_STUDIO_TIMEOUT) : 600;
   const hasCli = () => spawnSync(command, ['--version'], { env, stdio: 'ignore', timeout: 20000 }).status === 0;
-  if (want !== 'off' && want !== 'api' && hasCli()) return { via: 'cli', label: 'your Claude Code sign-in', ask: cli(command, env, model) };
-  if (want !== 'off' && want !== 'cli' && env.ANTHROPIC_API_KEY) return { via: 'api', label: 'your API key', ask: api(env, model || API_MODEL) };
+  if (want !== 'off' && want !== 'api' && hasCli()) return { via: 'cli', label: 'your Claude Code sign-in', ask: limited(cli(command, env, model), seconds) };
+  if (want !== 'off' && want !== 'cli' && env.ANTHROPIC_API_KEY) return { via: 'api', label: 'your API key', ask: limited(api(env, model || API_MODEL), seconds) };
   return { via: null, label: 'Claude is not connected. Install Claude Code and sign in, or start the Studio with ANTHROPIC_API_KEY set.', ask: null };
 }
 
@@ -47,6 +59,6 @@ const api = (env, model) => async (prompt, images = [], signal) => {
       body: JSON.stringify({ model, max_tokens: 16000, system: SYSTEM, messages: [{ role: 'user', content: content(prompt, images) }] }) });
     if (r.ok) return (await r.json()).content.filter(c => c.type === 'text').map(c => c.text).join('');
     if (attempt >= 2 || ![429, 500, 529].includes(r.status)) throw Error('Anthropic API ' + r.status + ': ' + (await r.text()).slice(0, 200));
-    await new Promise(done => setTimeout(done, 4000 * (attempt + 1)));
+    await sleep(4000 * (attempt + 1), null, { signal });
   }
 };
