@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.35
 
-**Updated December 20, 2026 · Working version 0.28 · Next planned milestone 0.29**
+**Updated December 21, 2026 · Working version 0.29 · Next planned milestone 0.30**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -23,7 +23,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.26 | Merged | KaTeX and optional Rough.js styling | [Guide](docs/v0.26.md) · [#15](https://github.com/venkatviswa/visualization-lab/pull/15) |
 | 0.27 | Merged | Six missing forms, second examples and packaged composites | [Guide](docs/v0.27.md) · [#16](https://github.com/venkatviswa/visualization-lab/pull/16) |
 | 0.28 | Implemented | Verification and evaluation, the machine-measured part | [Guide](docs/v0.28.md) |
-| 0.29 | Planned | Visualization Studio, run from a checkout | [Tasks](BACKLOG.md#visualization-studio) |
+| 0.29 | Implemented | Visualization Studio, run from a checkout | [Guide](docs/v0.29.md) |
 | 0.30 | Planned | Installable local package: the MCP server and the Studio | Open |
 | 0.31 | Planned | Direct builders: your own data in more forms, with no model | [Tasks](BACKLOG.md#visualization-studio) |
 | 0.32 | Planned | Studio round two: user test and real-reviewer judging | Open |
@@ -42,7 +42,7 @@ Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25
 The order after 0.28 was set on December 20, 2026: the Studio first, then one package that carries it, then the work that makes each mode stronger, then the work that needs other people.
 
 - **0.28 depended on nothing** and ran while the Studio mockups were reviewed. Its keyword benchmark bears on 0.29: Direct mode ranks forms with the same keyword match, which reads a request that names its form and misses one that describes it in other words.
-- **0.29 waits on the agreed mockups** and on one decision: how the Studio reaches Claude (the Claude Code sign-in already on the machine, or a key the user enters).
+- **0.29 followed the mockups agreed on December 21, 2026.** The Studio reaches Claude through the Claude Code sign-in on the machine, or an API key when there is none.
 - **0.30's npm publication waits on the owner's call** about passing on GSAP, p5 and ELK. A tarball can be packed and tested before that.
 - **0.31 follows the package** because Direct mode builds only a bar, line or dot chart from a user's table today; the builders are what make it useful alone. They can move into 0.29 if the owner prefers.
 - **0.32 needs three people and two or more reviewers.** It is scheduled after the builders so testers meet both modes at their intended reach.
