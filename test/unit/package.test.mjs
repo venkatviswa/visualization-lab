@@ -8,6 +8,7 @@ import path from 'node:path';
 import { builtinModules } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { chromium } from 'playwright';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { root, read, json } from '../helpers.mjs';
@@ -25,7 +26,9 @@ before(() => {
   pkg = path.join(tmp, 'package'); fs.symlinkSync(path.join(root, 'node_modules'), path.join(tmp, 'node_modules'), 'junction');
   const bin = path.join(tmp, 'bin'); fs.mkdirSync(bin); fs.mkdirSync(path.join(tmp, 'elsewhere'));
   fs.symlinkSync(path.join(pkg, json('package.json').bin['visualization-lab']), path.join(bin, 'visualization-lab'));   // as npm install -g does
-  env = { PATH: bin + path.delimiter + process.env.PATH, HOME: path.join(tmp, 'home'), VISLAB_STUDIO_CLAUDE: 'off' };
+  env = { PATH: bin + path.delimiter + process.env.PATH, HOME: path.join(tmp, 'home'), VISLAB_STUDIO_CLAUDE: 'off',
+    // the browser that is already installed, which Playwright would otherwise look for in the new home folder
+    PLAYWRIGHT_BROWSERS_PATH: chromium.executablePath().split(path.sep + 'chromium')[0], ...(process.env.CHROMIUM_PATH && { CHROMIUM_PATH: process.env.CHROMIUM_PATH }) };
   if (fs.existsSync(path.join(root, '.cdn'))) { fs.mkdirSync(path.join(tmp, 'home/.visualization-lab'), { recursive: true }); fs.symlinkSync(path.join(root, '.cdn'), path.join(tmp, 'home/.visualization-lab/lib')); }
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
