@@ -7,7 +7,7 @@
 - **Your work stays out of the package.** An installed copy keeps projects and libraries in `~/.visualization-lab/`, or the folder `VISLAB_HOME` names. A checkout keeps using `.work/` and `.cdn/`.
 - **Clearer when something is missing.** Without Chromium the Studio names the command that installs it. When its port is taken it suggests a free one.
 - **Direct mode reads more tables.** The preview reads a table with the same code that charts it, so a number column in front or a € sign no longer shows as "not readable", and a table it cannot use says why. Names over 32 characters are shortened and symbols such as `<30 days` become words. Values over a billion are charted in millions, billions or trillions. The page says when it changed a name or a unit. Only real month and day names make a line, so "Monday" does and "Marketing" does not.
-- **Titles from a brief are readable.** Direct mode cuts a long brief at a whole word and leaves out line breaks and web addresses, which used to fail the build.
+- **Titles from a brief are readable.** Direct mode cuts a long brief at a whole word and leaves out line breaks and web addresses, which used to fail the build. An address in the middle of a sentence leaves its site's name.
 - **Stop works while Claude makes a change, too,** and a call with no answer ends after ten minutes. `VISLAB_STUDIO_TIMEOUT` sets another limit, in seconds.
 - **Scores stay after a change.** Compare keeps the review and says which revision it scored.
 - **Speaker notes travel with saved pages.** The interactive page and the lesson page carry them in a closed section at the bottom, so clear them before you send a page to learners.

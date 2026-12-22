@@ -51,6 +51,12 @@ test('title: the brief\'s first sentence, without line breaks, web addresses or 
   const ok = goal => { const t = titleFrom(goal, 'Records by Outcome'); assert.ok(t.length <= 60, t); validateChart(chartFrom(parseTable('A,B\nx,1\ny,2'), t).chart); return t; };
   assert.equal(ok('Explain how 2 million provider records move into our new CRM. Show more.'), 'Explain how 2 million provider records move into our new CRM');
   assert.equal(ok('Explain how\norders move'), 'Explain how orders move');
+  // a web address inside the sentence keeps its site's name, so the sentence still reads
+  assert.equal(ok('Show how https://www.example.com/a.b?c=1 loads records. Then more'), 'Show how example.com loads records');
+  assert.equal(ok('Explain (see www.example.com/x) our queue'), 'Explain (see example.com) our queue');
+  assert.equal(ok('Use data at https://user:pw@example.com:8080/x, then chart it'), 'Use data at example.com, then chart it');
+  assert.equal(ok('Explain orders (see https://example.com/x). More'), 'Explain orders (see example.com)');
+  assert.equal(ok('https://example.com/x\nExplain orders'), 'Explain orders');
   assert.equal(ok('Orders in March\n\nShow each step'), 'Orders in March');
   assert.equal(ok('Explain the orders from https://example.com/a?b=1. Then more.'), 'Explain the orders');
   assert.equal(ok('Show our data: where 2.5 million rows go'), 'Show our data, where 2.5 million rows go');

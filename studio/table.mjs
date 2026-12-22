@@ -47,9 +47,11 @@ function shortNames(names) {
     used.add(out); return out;
   });
 }
-// The brief's first sentence as a title: one line, no web addresses, cut between words.
+// The brief's first sentence as a title: one line, no full web addresses, cut between words.
 export function titleFrom(goal, fallback) {
-  const words = goal.replace(/\b(?:https?:\/\/|www\.)\S+?(?=[.,;:!?)]*(?:\s|$))|\b(?:data|file|javascript):\S+/gi, ' ');
+  // a web address at the end of a sentence goes; one inside it leaves its site's name, so the sentence still reads
+  const words = goal.replace(/\b(?:https?:\/\/|www\.)\S+?(?=[.,;:!?)]*(?:\s|$))/gi, (at, i) => /^(?:[.!?]+(?:\s|$)|[^\S\n]*(?:\n|$))/.test(goal.slice(i + at.length)) ? ' '
+    : at.replace(/^https?:\/\//i, '').replace(/[/?#].*$/, '').replace(/^.*@|:\d+$/g, '').replace(/^www\./i, '')).replace(/\b(?:data|file|javascript):\S+/gi, ' ');
   const tidy = s => s.replace(/(?:[\s,;:(–—-]|\s(?:at|from|on|in|see|of|via|to|with|and|or|for|the|an?))+$/i, '');
   const s = words.split(/[.!?](?=\s|$)|\n\s*\n/).map(x => tidy(plain(x))).find(x => /[\p{L}\p{N}]/u.test(x)) || fallback;
   if (s.length <= TITLE) return s;
