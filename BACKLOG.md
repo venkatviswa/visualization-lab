@@ -23,7 +23,8 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] 0.28 · Verification and evaluation a machine can measure: gallery, offline archive, accessibility, generation checks, retrieval benchmark
   - [ ] Run the generation check with a model key and record the first figures (`ANTHROPIC_API_KEY=… npm run check:generation`).
   - [ ] Run semantic and hybrid retrieval with a local embedding model (`node scripts/release_report.mjs --ollama`).
-- [ ] 0.29 · Visualization Studio, run from a checkout
+- [x] 0.29 · Visualization Studio, run from a checkout
+  - [ ] Run Claude mode with a live sign-in on several briefs and record how often first answers pass.
 - [ ] 0.30 · Installable local package: the MCP server and the Studio
 - [ ] 0.31 · Direct builders: flow, sequence, architecture and timeline from a table or CSV, with no model
 - [ ] 0.32 · Studio round two: user test with three people, real-reviewer judging, the Hybrid default decided
@@ -39,17 +40,19 @@ Scheduled for 0.29, run from a Node.js checkout; 0.30 packages it with the MCP s
 
 Decided (December 20, 2026): the mockups are reworked around the prototype and agreed before any build; Claude is the only model for now; the Studio offers two modes, **Claude** and **Direct** (the MCP tools with no model).
 
-Still to decide, on the reworked mockups (shared December 20, 2026): whether Direct's reach today is enough for 0.29 or the 0.31 builders move in; whether the plan step is dropped as a screen, as the prototype does; how the Studio reaches Claude (the Claude Code sign-in on the machine, or a key the user enters); whether slide export stays out of 0.29.
+Decided (December 21, 2026): the reworked mockups are agreed and get tweaked in use. Built as drawn: no separate plan step, Direct as it stands today, no slide export. The Studio uses the Claude Code sign-in on the machine first, then an API key.
 
 - [x] Rework the mockups around the prototype: four steps (Describe, Compare, Inspect, Refine and export), each shown in Claude mode and in Direct mode.
-- [ ] Agree the mockups.
-- [ ] Two modes, chosen up front: Claude drafts the spec and writes the versions; Direct plans with the MCP tools and builds only what needs no model (verified gallery matches, declarative charts from the user's data), and says what it cannot do.
+- [x] Agree the mockups.
+- [x] Two modes, chosen up front: Claude drafts the spec and writes the versions; Direct plans with the MCP tools and builds only what needs no model (verified gallery matches, declarative charts from the user's data), and says what it cannot do.
 
-- [ ] Launch a local browser UI from a Node.js checkout (0.29).
+- [x] Launch a local browser UI from a Node.js checkout (0.29).
 - [ ] Launch it from the packaged server (0.30).
-- [ ] Capture the goal, audience, constraints, optional data and desired output.
-- [ ] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.
-- [ ] Let the user refine a candidate, choose a winner and save interactive HTML or a static image.
+- [ ] Open it from the MCP server: one tool that starts the local Studio and returns its address, which works in every client, Claude Code included (proposed for 0.30).
+- [ ] Show the comparison inside the chat as an MCP App (`ui://` resource) in clients that render them, with the host's model doing the writing (proposed, after 0.30).
+- [x] Capture the goal, audience, constraints, optional data and desired output.
+- [x] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.
+- [x] Let the user refine a candidate, choose a winner and save interactive HTML or a static image.
 - [ ] Export to Google Slides with an image and a link to the interactive version (0.33). Not in the 0.29 acceptance check.
 - [ ] Direct builders (0.31): a flow from sources, targets and amounts; a sequence from actors and messages; an architecture diagram from nodes and edges; a timeline from tasks and dates. Each takes a pasted table or a CSV file, validates it like `chartLesson` does, and is verified like any lesson. Today Direct builds only a bar, line or dot chart from 2 to 32 rows.
 - [ ] Let Claude mode fill the same specifications in place of drawing code, and measure cost and pass rate against written renderers (0.31).

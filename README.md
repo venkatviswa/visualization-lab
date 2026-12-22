@@ -30,6 +30,10 @@ Two kinds of people use it. Educators and L&D designers who know **what** they w
 
 ---
 
+## Visualization Studio
+
+To go from a brief to a finished visual without the workbench, run `npm run studio` in a checkout. Describe what you want to explain, paste numbers if you have them, compare up to five versions side by side, refine one and save it as a page or an image. **Claude** mode writes the versions and scores them, using the Claude Code sign-in on your computer or an API key. **Direct** mode uses no model and sends nothing out. The [0.29 guide](docs/v0.29.md) has the details.
+
 ## How the page is laid out
 
 | Panel | What's in it |

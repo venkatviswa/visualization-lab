@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0 — Visualization Studio
+
+- **The Studio.** `npm run studio` opens a local page: describe something, compare one to five versions, inspect one, refine it and save it as an interactive page, a lesson page, a PNG or a lab lesson file. Each version is built and checked by the kit. See the [0.29 guide](docs/v0.29.md).
+- **Two modes.** Claude drafts one shared model, writes the versions and scores the ones that pass, through the Claude Code sign-in on the computer or an API key. Direct uses no model: it charts your table, shows the nearest verified examples for other forms and sends nothing out.
+- **Charts from a table read better.** Category labels use the room they have instead of stopping at 12 characters, and the summary line writes 1,846,000, not 1846000. This applies to `kit/chart.mjs`, the lab's imported charts and the Studio.
+- **For developers.** The build writes `dist/generator.mjs`, the lab's own prompts and spec rules as a module, so the Studio sends exactly what the lab sends. The accessibility helper in the tests now works on pages with a strict content policy.
+
 ## 0.28.0 — measured, not assumed
 
 - **Fixed: dark text on a dark accent in the Studio and Paper looks.** The play button, a pressed choice button, the current step chip and the *Text version* skip link had near-black text on the look's accent colour, which is dark blue in Studio and brown in Paper, so they failed contrast (about 3:1). Every gallery lesson and every download in those two looks was affected. Each look now names the text colour that reads on its accent (`--on-accent`).

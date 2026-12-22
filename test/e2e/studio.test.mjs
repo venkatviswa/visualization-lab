@@ -1,0 +1,86 @@
+// The Studio in a browser, both modes, from the brief to a saved file. Claude is a stand-in that replays an example.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { root, read, json, launch, audit } from '../helpers.mjs';
+import { serve } from '../../studio/server.mjs';
+
+let browser; before(async () => { browser = await launch(); }); after(() => browser?.close());
+const spec = { ...json('examples/rocket/lesson.json').spec, modelCode: read('examples/rocket/model.js'), checkCode: read('examples/rocket/check.js') };
+const code = (color, broken) => `window.lab = { mount(root, p) { this.root = root; this.update(p); },
+  update(p) { ${broken ? 'throw new Error("boom");' : ''} const m = model(p); this.root.innerHTML = '<div style="padding:16px;font:600 18px system-ui;color:#123">' + Object.keys(m).length + ' fields</div><svg width="300" height="110" role="img" aria-label="shapes"><rect x="10" y="10" width="180" height="80" fill="${color}"/><circle cx="240" cy="50" r="30" fill="#b0480f"/></svg>'; },
+  destroy() { if (this.root) this.root.innerHTML = ''; } };`;
+const sent = [];
+const ask = async (prompt, images) => {
+  sent.push({ prompt, images: images.length });
+  if (prompt.startsWith('You did not build')) { const one = (n, why) => ({ teach: n, faithful: 5, clarity: 4, interaction: 4, accessibility: 5, visual: 4, performance: 5, simplicity: 5, why }); return JSON.stringify({ A: one(5, 'Clear.'), B: one(3, 'Plain.'), C: one(3, 'x') }); }
+  if (/\nRequest: \{"goal"/.test(prompt)) return 'Here it is:\n' + JSON.stringify({ ...spec, forms: [{ library: 'svg', form: 'step diagram', why: 'Shows order.' }, { library: 'd3', form: 'line chart', why: 'Shows change.' }, { library: 'story', form: 'animated story', why: 'Shows a journey.' }] });
+  if (/Change requested/.test(prompt)) return JSON.stringify({ code: code('#0b6b3a'), form: 'x', explanation: 'Now green.' });
+  if (/Problems reported/.test(prompt)) return JSON.stringify({ code: code('#5a2ca0'), form: 'x', explanation: 'Fixed.' });
+  return JSON.stringify({ code: code('#2b59c3', /Library: Story/i.test(prompt)), form: '', explanation: 'A stand-in.' });
+};
+async function open(claude, name) {
+  const dir = path.join(root, '.work', name); fs.rmSync(dir, { recursive: true, force: true });
+  const s = await serve({ claude, dir }), ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, acceptDownloads: true }), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message)); await page.goto(s.url);
+  return { s, page, errors, dir, close: async () => { await ctx.close(); await s.close(); } };
+}
+const clean = async (page, where) => { assert.deepEqual(await audit(page), [], where); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), where + ' overflows'); };
+const phone = async (page, where) => { await page.setViewportSize({ width: 390, height: 844 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), where + ' overflows on a phone'); await page.setViewportSize({ width: 1280, height: 1000 }); };
+const settled = (page, n) => page.waitForFunction(n => { const bad = document.querySelector('[role=alert]'); if (bad) throw Error(bad.textContent); const v = [...document.querySelectorAll('[data-version]')]; return v.length === n && v.every(x => ['ready', 'failed'].includes(x.dataset.status)) && ![...document.querySelectorAll('button')].some(b => b.textContent === 'Stop'); }, n, { timeout: 400000 });
+const save = async (page, format) => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.click(`[data-format=${format}]`)]); return { name: d.suggestedFilename(), data: fs.readFileSync(await d.path()) }; };
+
+test('Claude mode: brief, three versions, a repair, the review, a change in words, a pick and four files', { timeout: 900000 }, async () => {
+  const { page, errors, close, s } = await open({ ask, via: 'cli', label: 'a stand-in' }, 'studio-claude');
+  try {
+    await clean(page, 'Describe'); await phone(page, 'Describe');
+    assert.equal(await page.textContent('#go'), 'Generate 3 visuals');
+    await page.click('#go'); await settled(page, 3);
+    assert.deepEqual(await page.$$eval('[data-version]', ns => ns.map(n => n.dataset.status)), ['ready', 'ready', 'failed'], await page.textContent('#cards'));
+    assert.match(sent[0].prompt, /1846000/, 'the numbers go into the spec request');
+    assert.equal(sent.find(x => x.prompt.startsWith('You did not build')).images, 4, 'two pictures for each version that passed');
+    assert.match(await page.textContent('[data-version=A]'), /Best fit/);
+    assert.match(await page.textContent('[data-version=C]'), /boom/);
+    await clean(page, 'Compare'); await phone(page, 'Compare');
+    await page.click('text=Fix and retry'); await page.waitForFunction(() => document.querySelector('[data-version=C]').dataset.status === 'ready', null, { timeout: 200000 });
+    await page.click('#pin-A'); await page.click('#pin-B'); await page.click('text=Compare pinned (2/2)');
+    assert.equal(await page.locator('dialog iframe').count(), 2); await page.click('#closeDialog');
+    await page.click('[aria-label="Inspect A"]'); await page.waitForSelector('iframe');
+    const inner = page.frames().find(f => f.url().includes('/preview/')); await inner.waitForFunction(() => window.__ready);
+    assert.match(await inner.evaluate(async () => { try { await fetch('/api/jobs'); return 'reached'; } catch { return 'blocked'; } }), /blocked/, 'a preview cannot call the Studio');
+    assert.equal(await inner.evaluate(() => { try { return parent.document.title; } catch { return 'blocked'; } }), 'blocked');
+    await clean(page, 'Inspect'); await phone(page, 'Inspect');
+    await page.click('text=Use this version'); await page.waitForSelector('#ask');
+    await clean(page, 'Refine'); await phone(page, 'Refine');
+    await page.fill('#ask', 'Make it green'); await page.click('#apply');
+    await page.waitForFunction(() => /revision 2/.test(document.querySelector('h1').parentElement.textContent), null, { timeout: 200000 });
+    const html = await save(page, 'html'); assert.match(html.name, /\.html$/); assert.match(String(html.data), /#0b6b3a/);
+    assert.deepEqual([...(await save(page, 'png')).data.subarray(1, 4)].map(b => String.fromCharCode(b)).join(''), 'PNG');
+    assert.match(String((await save(page, 'course')).data), /learnerPrompts|predict/i);
+    const lesson = JSON.parse((await save(page, 'lesson')).data); assert.equal(lesson.lesson.versions[0].lib, 'svg');
+    await page.click('text=1 · Original'); await page.waitForFunction(() => /revision 1/.test(document.querySelector('h1').parentElement.textContent));
+    const id = (await page.evaluate(() => location.hash)).split('/')[1]; assert.equal(s.engine.get(id).winner, 'A');
+    await page.reload(); await page.waitForSelector('#ask'); assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test('Direct mode: no model, a chart from the table, verified examples for the rest, edits by field', { timeout: 900000 }, async () => {
+  const { page, errors, close } = await open({ ask: null, via: null, label: 'Claude is not connected.' }, 'studio-direct');
+  try {
+    assert.ok(await page.isDisabled('#mode-claude')); assert.equal(await page.getAttribute('#mode-direct', 'aria-pressed'), 'true');
+    await page.fill('#table', 'A,B\nx,1'); await page.click('#go'); assert.match(await page.textContent('[role=alert]'), /2 to 32 rows/);
+    await page.click('text=Support queue'); await page.fill('#alternatives', '3'); assert.equal(await page.textContent('#go'), 'Build 3 visuals');
+    await page.click('#go'); await settled(page, 3);
+    assert.deepEqual(await page.$$eval('[data-version]', ns => ns.map(n => n.dataset.status)), ['ready', 'ready', 'ready'], await page.textContent('#cards'));
+    assert.match(await page.textContent('[data-version=A]'), /Built from your table/); assert.match(await page.textContent('[data-version=B]'), /Verified example/);
+    assert.equal(await page.locator('.score').count(), 0, 'no scores without a reviewer');
+    await clean(page, 'Direct compare');
+    await page.click('[aria-label="Inspect A"]'); await page.waitForSelector('text=Your call'); await page.click('text=Use this version');
+    await page.waitForSelector('#title'); assert.equal(await page.locator('#ask').count(), 0);
+    await page.fill('#title', 'Where requests end up'); await page.fill('#v-count', '2'); await page.click('#saveRevision');
+    await page.waitForFunction(() => /revision 2/.test(document.querySelector('h1').parentElement.textContent), null, { timeout: 200000 });
+    const html = String((await save(page, 'html')).data); assert.match(html, /Where requests end up/); assert.match(html, /"value":780/);
+    await clean(page, 'Direct refine'); assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
