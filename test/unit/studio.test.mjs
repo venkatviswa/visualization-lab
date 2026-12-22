@@ -7,9 +7,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { root, read } from '../helpers.mjs';
 import { parseTable, chartFrom } from '../../studio/table.mjs';
-import { cleanRequest, checksFrom, jsonFrom } from '../../studio/engine.mjs';
+import { cleanRequest, checksFrom, jsonFrom, noBrowser, LOCK } from '../../studio/engine.mjs';
 import { connect } from '../../studio/claude.mjs';
-import { serve } from '../../studio/server.mjs';
+import { serve, start, PORT } from '../../studio/server.mjs';
 import { validateChart } from '../../kit/declarative.mjs';
 
 test('table: tabs, quoted CSV and thousands separators are read, and a chart specification follows', () => {
@@ -78,10 +78,20 @@ test('generator: the module the Studio imports carries the lab\'s filled prompts
 
 test('model check: Claude\'s model code can read its own job and nothing else on the computer, write nothing and start nothing', () => {
   const dir = path.join(root, '.work/studio-locked/'), secret = path.join(root, '.work/studio-secret.txt'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(secret, 'x');
-  const engine = read('studio/engine.mjs'); assert.match(engine, /'--permission', '--allow-fs-read=' \+ kit\('\/'\), '--allow-fs-read=' \+ folder\(job\.id\) \+ '\/'/);
+  const engine = read('studio/engine.mjs'); assert.match(engine, /LOCK, '--allow-fs-read=' \+ kit\('\/'\), '--allow-fs-read=' \+ folder\(job\.id\) \+ '\/'/);
   for (const attack of [`fs.readFileSync(${JSON.stringify(secret)})`, `fs.writeFileSync(${JSON.stringify(dir + 'out.txt')}, 'x')`, `process.getBuiltinModule('child_process').execSync('id')`]) {
     fs.writeFileSync(dir + 'spec.json', JSON.stringify({ title: 't', objective: 'o', params: [{ id: 'a', min: 0, max: 1, step: 1, value: 0 }], checkCode: 'function check(p) { return { pass: true }; }', modelCode: `function model(p) { const fs = process.getBuiltinModule('fs'); ${attack}; return { rows: [1, 2] }; }` }));
-    const r = spawnSync(process.execPath, ['--permission', '--allow-fs-read=' + path.join(root, 'kit/'), '--allow-fs-read=' + dir, path.join(root, 'kit/check_spec.mjs'), dir + 'spec.json'], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+    const r = spawnSync(process.execPath, [LOCK, '--allow-fs-read=' + path.join(root, 'kit/'), '--allow-fs-read=' + dir, path.join(root, 'kit/check_spec.mjs'), dir + 'spec.json'], { encoding: 'utf8', env: { PATH: process.env.PATH } });
     assert.match(r.stdout, /restricted/, attack + r.stderr);
   }
+});
+
+test('start: the usual port when it is free, another one when it is taken', async () => {
+  const claude = { ask: null, via: null, label: 'x' }, dir = path.join(root, '.work/studio-start');
+  const a = await start({ claude, dir }), b = await start({ claude, dir });
+  try { assert.notEqual(a.port, b.port); assert.notEqual(b.port, PORT); assert.equal((await fetch(b.url)).status, 200); } finally { await a.close(); await b.close(); }
+});
+test('checks: a missing browser is reported with the command that installs it; other failures are not', () => {
+  assert.match(noBrowser("browserType.launch: Executable doesn't exist at /x/chrome"), /npx playwright install chromium/);
+  assert.equal(noBrowser('Target closed'), null);
 });

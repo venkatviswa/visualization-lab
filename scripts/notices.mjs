@@ -80,8 +80,10 @@ ${notes.join('\n')}
   ECharts among them). Their own licence comments are left in place in the files; only ECharts lists such code
   separately, and that list is kept under \`licenses/echarts/\`.
 - **Fonts.** IBM Plex is loaded from Google Fonts when the page is online and is not shipped.
-- **Tools used only to build and test** (Playwright, axe-core) and the packages \`npm install\` fetches for the local
-  server (\`@modelcontextprotocol/sdk\`, \`zod\`) are not redistributed by this project.
+- **Packages npm installs beside the Lab** (\`playwright\`, \`axe-core\`, \`@modelcontextprotocol/sdk\`, \`zod\`) and the
+  Chromium that Playwright downloads. They come from their own publishers and are not redistributed by this project.
+- **The installable package.** It carries none of the library files above. Its \`setup\` command and the Studio download
+  them from jsDelivr to the computer that uses them.
 `;
 }
 

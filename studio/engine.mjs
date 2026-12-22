@@ -6,16 +6,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { read } from '../src/lab.mjs';
 import { propose } from '../src/planning.mjs';
 import { configuredAdvisor } from '../src/semantic.mjs';
 import { chartLesson } from '../kit/declarative.mjs';
 import { rubric, rubricVersion, total, compare } from '../kit/scoring.mjs';
 import { SPEC_PROMPT, LIBS, validateSpec, renderPrompt } from '../dist/generator.mjs';
+import { root, places, checkout, command } from '../src/home.mjs';
+import { libraryFiles } from '../scripts/libfiles.mjs';
 import { parseTable, chartFrom } from './table.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url)), kit = f => path.join(root, 'kit', f);
+const kit = f => path.join(root, 'kit', f);
+// Node 20 and early 22 know the same lock under its first name.
+export const LOCK = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission';
 export const THEMES = ['studio', 'paper', 'slate', 'graphite', 'forest', 'blueprint', 'night'];
 export const PURPOSES = { process: 'Explain a process', trend: 'Compare outcomes', math: 'Teach a concept', protocol: 'Show a sequence', volume: 'Reconcile totals', architecture: 'Show an architecture' };
 export const AUDIENCES = ['Architects', 'Executives', 'Operations', 'Developers', 'Students', 'General audience'];
@@ -62,10 +65,16 @@ function node(args, { signal, env = process.env } = {}) {
     p.on('error', reject); p.on('close', code => resolve({ code, out, err }));
   });
 }
-const libdir = () => [path.join(root, '.cdn'), path.join(root, 'dist/lib')].find(d => fs.existsSync(d));
+// A folder that holds every library file, or none: then kit/build.mjs downloads what a page needs.
+const registry = read('kit/libraries.json'), libraryList = libraryFiles(registry.libraries, registry.composition);
+const libdir = () => [places().libraries, path.join(root, '.cdn'), path.join(root, 'dist/lib')].find(d => libraryList.every(f => fs.existsSync(path.join(d, f))));
+// Why the checks could not start, in words that say what to do.
+export const noBrowser = err => /Executable doesn't exist|Install Playwright first/.test(err)
+  ? 'Chromium is not installed yet, so nothing can be checked. Run: ' + (checkout ? 'npx playwright install chromium' : command('setup')) : null;
 
-export function createEngine({ dir = path.join(root, '.work/studio'), ask = null, advise = configuredAdvisor(), parallel = 2 } = {}) {
+export function createEngine({ dir = places().projects, ask = null, advise = configuredAdvisor(), parallel = 2 } = {}) {
   const jobs = new Map(), stops = new Map();
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); dir = fs.realpathSync(dir);   // the locked check compares real paths
   const folder = id => path.join(dir, id);
   const save = job => { fs.mkdirSync(folder(job.id), { recursive: true }); fs.writeFileSync(path.join(folder(job.id), 'job.json'), JSON.stringify(job)); };
   // One limit for the whole engine: each check starts a browser.
@@ -106,7 +115,7 @@ export function createEngine({ dir = path.join(root, '.work/studio'), ask = null
       const shots = path.join(folder(job.id), 'shots');
       const v = await node([kit('verify.mjs'), shots, file, '--audit'], { signal: stops.get(job.id)?.signal });
       const lineOut = v.out.split('\n').find(l => l.startsWith('{'));
-      if (!lineOut) throw Error('The checks did not run: ' + (v.err.trim().split('\n').pop() || 'no result'));
+      if (!lineOut) throw Error(noBrowser(v.err) || 'The checks did not run: ' + (v.err.trim().split('\n').pop() || 'no result'));
       const r = { ...JSON.parse(lineOut), selfContained };
       const checks = checksFrom(r), pass = r.pass && checks.every(k => k.pass !== false);
       Object.assign(rev, { pass, checks, kb: r.kb, loadMs: r.loadMs, status: r.status, problems: pass ? '' : why(r, checks),
@@ -130,7 +139,7 @@ export function createEngine({ dir = path.join(root, '.work/studio'), ask = null
       if (raw.expectAtDefaults) spec.expectAtDefaults = raw.expectAtDefaults;
       fs.writeFileSync(file, JSON.stringify(spec));
       // The model code is Claude's, so it runs in a process that may read the kit and this job, and may write nothing and start nothing.
-      const r = await node(['--permission', '--allow-fs-read=' + kit('/'), '--allow-fs-read=' + folder(job.id) + '/',   // the slash makes it the whole folder
+      const r = await node([LOCK, '--allow-fs-read=' + kit('/'), '--allow-fs-read=' + folder(job.id) + '/',   // the slash makes it the whole folder
          kit('check_spec.mjs'), file], { signal, env: { PATH: process.env.PATH } });
       let issues; try { issues = JSON.parse(r.out).issues; } catch { issues = [r.err.split('\n').find(l => /Error/.test(l)) || 'the spec check did not run']; }
       issues = issues.filter(i => !i.startsWith('missing expectAtDefaults'));
@@ -241,7 +250,7 @@ export function createEngine({ dir = path.join(root, '.work/studio'), ask = null
   const needClaude = () => { if (!ask) throw Error('Claude is not connected. Use Direct mode, or sign in to Claude Code and restart the Studio.'); };
   const idle = c => { if (!['ready', 'failed'].includes(c.status)) throw Error('Version ' + c.id + ' is still being worked on.'); };
   return {
-    get, folder, current,
+    dir, get, folder, current,
     create(raw) {
       const request = cleanRequest(raw); if (request.mode === 'claude') needClaude();
       const job = { id: randomUUID(), at: new Date().toISOString(), request, status: 'working', stage: '', title: '', spec: null, candidates: [], bestFit: null, winner: null, scoring: null, notice: '', error: '' };
@@ -249,6 +258,7 @@ export function createEngine({ dir = path.join(root, '.work/studio'), ask = null
       const done = run(job); Object.defineProperty(job, 'finished', { value: done, enumerable: false, configurable: true }); return job;
     },
     stop(id) { stops.get(id)?.abort(); },
+    stopAll() { for (const ctl of stops.values()) ctl.abort(); },
     // change: { ask } a request in words (Claude), { repair: true } (Claude), or { title, theme, values, notes } fields (both modes)
     change(id, version, change) {
       const job = get(id), c = candidate(job, version), rev = current(c); idle(c);

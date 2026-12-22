@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0 — one package
+
+- **The Lab installs as one package.** `visualization-lab mcp` runs the MCP server, `visualization-lab studio` opens the Studio and `visualization-lab setup` fetches Chromium and the drawing libraries once. No checkout is needed. It is packed with `npm pack` and is not on npm yet. See the [0.30 guide](docs/v0.30.md).
+- **Open the Studio from a chat.** A tenth MCP tool, `open_studio`, starts the Studio on your computer and returns its address. It works in every client, reuses a Studio it already started and stops with the client. The other nine tools stay read-only.
+- **Your work stays out of the package.** An installed copy keeps projects and libraries in `~/.visualization-lab/`, or the folder `VISLAB_HOME` names. A checkout keeps using `.work/` and `.cdn/`.
+- **Clearer when something is missing.** Without Chromium the Studio names the command that installs it. When its port is taken it suggests a free one.
+- **For developers.** Playwright and axe-core are now dependencies, because the Studio checks pages with them. The package carries no third-party library file, and a test holds its contents and imports to that.
+
 ## 0.29.0 — Visualization Studio
 
 - **The Studio.** `npm run studio` opens a local page: describe something, compare one to five versions, inspect one, refine it and save it as an interactive page, a lesson page, a PNG or a lab lesson file. Each version is built and checked by the kit. See the [0.29 guide](docs/v0.29.md).

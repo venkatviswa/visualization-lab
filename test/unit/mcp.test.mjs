@@ -13,14 +13,15 @@ test('the gallery resolves both built-in examples and standalone lessons', () =>
   }
 });
 
-test('stdio negotiation, discovery, all nine tools and recovery from invalid calls', { timeout: 20000 }, async t => {
+test('stdio negotiation, discovery, all ten tools and recovery from invalid calls', { timeout: 20000 }, async t => {
   const client = new Client({ name: 'lab-test', version: '1' });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({ command: process.execPath, cwd: tmpdir(),
-    args: [fileURLToPath(new URL('../../mcp/server.mjs', import.meta.url))], env: { VISLAB_MODE: 'keyword' } }));
+    args: [fileURLToPath(new URL('../../mcp/server.mjs', import.meta.url))], env: { VISLAB_MODE: 'keyword', VISLAB_STUDIO_CLAUDE: 'off' } }));
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 9);
-  assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
+  assert.equal(tools.length, 10);
+  assert.deepEqual(tools.filter(tool => !tool.annotations.readOnlyHint).map(tool => tool.name), ['open_studio']);
+  assert.ok(tools.every(tool => !tool.annotations.destructiveHint));
   async function call(name, args = {}, fail = false) {
     const r = await client.callTool({ name, arguments: args });
     assert.equal(Boolean(r.isError), fail, r.content[0].text);
@@ -72,4 +73,14 @@ test('stdio negotiation, discovery, all nine tools and recovery from invalid cal
   const gallery = await call('get_composition_examples', { components: ['d3'], limit: 2 });
   assert.equal(gallery.examples.length, 2);
   assert.ok(gallery.examples.every(e => e.source.endsWith('.js') && typeof e.verified === 'boolean'));
+  // Two calls at once start one Studio; it answers on this computer and the protocol goes on working beside it.
+  const [first, second] = await Promise.all([call('open_studio'), call('open_studio')]);
+  assert.match(first.url, /^http:\/\/localhost:\d+\/$/);
+  assert.deepEqual([first.alreadyRunning, second.alreadyRunning, second.url], [false, true, first.url]);
+  assert.deepEqual([first.browserOpened, first.modes], [false, { direct: true, claude: false }]);
+  assert.match(await (await fetch(first.url)).text(), /<title>Visualization Studio<\/title>/);
+  await call('open_studio', { port: 1 }, true);
+  assert.equal((await call('list_libraries')).libraries.length, 15);
+  await client.close();
+  await assert.rejects(fetch(first.url), 'the Studio stops with the server');
 });

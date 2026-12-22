@@ -22,6 +22,7 @@ The one idea everything rests on: **one spec, many renderers**. The model owns e
 | `gallery/items/<slug>/` + `gallery/gallery.json` | gallery lessons, their order, and the `opener` a first visit shows (inlined by the build) | yes |
 | `scripts/` | `build.mjs`, `build_gallery.mjs`, `serve.mjs`, `mirror.mjs`, `libfiles.mjs`, `add_lesson.mjs` (an exported lesson into the gallery), `skill_files.mjs` (the one list of kit files and worked examples the toolkit and the skill carry), `build_skill.mjs` (packs the skill), `release_report.mjs` (what the slow checks measured, as one report), `generation_check.mjs` (goals through the page's own Draft spec and Generate; needs a model key, and a browser test replays an example through it), `verify_lesson.mjs` (an exported lesson checked like a gallery lesson) | yes |
 | `studio/` | the Studio (`npm run studio`): `server.mjs` (local server, token, sandboxed previews), `engine.mjs` (brief to checked versions, both modes; no web code), `claude.mjs` (the only way to a model), `table.mjs`, `shot.mjs`, and the page (`index.html`, `studio.css`, `app.js`). Prompts come from `dist/generator.mjs`, never written here | yes |
+| `mcp/server.mjs`, `bin/vislab.mjs`, `src/home.mjs` | the MCP server (ten tools; `open_studio` is the only one that is not read-only), the installed command, and where a checkout and an installed copy keep things. The `files` list in `package.json` says what the package carries: never a third-party library file (`test/unit/package.test.mjs`) | yes |
 | `licenses/` + `THIRD-PARTY-NOTICES.md` | what each shipped library declares (`licenses/notices.json`), its licence texts, and the generated page; `scripts/notices.mjs` refreshes the record from an unpacked package | the record through the script; the page never |
 | `test/` | `unit/`, `e2e/`, `gallery/` | yes |
 | `docs/ARCHITECTURE.md` | how the pieces fit, with diagrams; names every preview-frame message (a unit test keeps it in step with the harness) | yes |
@@ -41,6 +42,7 @@ npm test                # build + unit + toolkit + e2e (~10 min)
 npm run test:gallery    # every gallery lesson at defaults, min, max, then every version offline; skips lessons that passed with the same inputs (GALLERY_FORCE=1: all; GALLERY_AUDIT=1: with the accessibility audit, as CI runs it)
 npm run check:release   # npm test, both gallery sweeps on every lesson with the audit, then scripts/release_report.mjs (about two hours)
 npm run studio          # http://localhost:8790: the Studio (Claude mode needs the claude command signed in, or ANTHROPIC_API_KEY)
+npm pack                # the installable package (builds first); see docs/v0.30.md
 npm run serve           # http://localhost:8766/dist/vislab.html
 npm run mirror          # pinned packages into .cdn/ (tests never use the network)
 npm run add-lesson -- f.lesson.json --category "…"   # publish a lesson exported from the lab to the gallery
