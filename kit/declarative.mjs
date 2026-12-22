@@ -50,16 +50,18 @@ function renderer(lib) {
     summary.textContent = text;
     const width = plot.clientWidth, height = plot.clientHeight;
     const color = '#126d80', line = mark === 'line';
-    const tick = s => s.length > 12 ? s.slice(0, 11) + '…' : s;
     const spacing = Math.min(100, Math.max(...rows.map(r => r.category.length)) * 7 + 16);
     const stride = Math.max(1, Math.ceil(rows.length * spacing / Math.max(80, width - 84)));
+    // as many characters as fit under one shown category, never fewer than 12
+    const slotWidth = Math.max(80, width - 84) / rows.length * stride, room = Math.max(12, Math.floor(slotWidth / 7.5));
+    const tick = s => s.length > room ? s.slice(0, room - 1) + '…' : s;
     if (lib === 'vegalite') {
       const chart = {
         width, height, autosize: { type: 'fit', contains: 'padding' },
         data: { values: rows }, mark: { type: mark, color, ...(line ? { point: true } : { filled: true }) },
         encoding: {
           x: { field: 'category', type: 'nominal', sort: null, title: category,
-            axis: { labelAngle: 0, labelLimit: 62, values: rows.filter((_, i) => i % stride === 0).map(r => r.category) } },
+            axis: { labelAngle: 0, labelLimit: Math.max(62, slotWidth - 8), values: rows.filter((_, i) => i % stride === 0).map(r => r.category) } },
           y: { field: 'value', type: 'quantitative', title: measure, scale: { zero: true }, axis: { tickCount: 5, gridColor: '#e3eaee' } }
         }
       };
@@ -132,7 +134,7 @@ function model(p) {
   const { values, mark, x, y } = chartData;
   const rows = values.slice(0,p.count);
   return { rows, mark, category: x, measure: y,
-    summary: y + ' by ' + x + ' · ' + rows.map(r => r.category + ' ' + r.value).join(' · ') };
+    summary: y + ' by ' + x + ' · ' + rows.map(r => r.category + ' ' + r.value.toLocaleString('en-US')).join(' · ') };
 }
 function check(p) {
   const { rows } = model(p);
