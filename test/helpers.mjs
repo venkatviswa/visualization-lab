@@ -63,7 +63,9 @@ export const problems = page => page.$$eval('.pane', ns => ns.map(n => [n.datase
 // Accessibility audit with axe-core (WCAG 2.1 A and AA plus best practices) of the page as it is now; the sandboxed preview
 // frames are skipped (their content is the lesson's own drawing; the Text tab and the downloaded pages' text version cover it).
 export async function audit(page) {
-  await page.addScriptTag({ path: path.join(root, 'node_modules/axe-core/axe.min.js') });
+  // through the debugger, not a script tag, so a page with a strict content policy (the Studio) is audited as it is
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Runtime.evaluate', { expression: read('node_modules/axe-core/axe.min.js') }); await cdp.detach();
   return page.evaluate(async () => {
     const r = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'], iframes: false });
     // CodeMirror's scroller holds a contenteditable that Tab reaches, which axe does not count as focusable content
