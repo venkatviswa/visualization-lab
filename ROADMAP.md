@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.35
 
-**Updated December 21, 2026 · Working version 0.30 · Next planned milestone 0.31**
+**Updated December 23, 2026 · Working version 0.30 · Next planned milestone 0.31**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -25,7 +25,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.28 | Implemented | Verification and evaluation, the machine-measured part | [Guide](docs/v0.28.md) |
 | 0.29 | Implemented | Visualization Studio, run from a checkout | [Guide](docs/v0.29.md) |
 | 0.30 | Implemented | Installable local package: the MCP server and the Studio, with a tool that opens the Studio | [Guide](docs/v0.30.md) |
-| 0.31 | Planned | Direct builders: your own data in more forms, with no model | [Tasks](BACKLOG.md#visualization-studio) |
+| 0.31 | Planned | Direct builders: your own data in more forms, with no model; a view-only comparison inside the chat | [Tasks](BACKLOG.md#visualization-studio) |
 | 0.32 | Planned | Studio round two: user test and real-reviewer judging | Open |
 | 0.33 | Planned | Outputs and hand-offs: slides, course embed, shared gallery | Open |
 | 0.34 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
@@ -44,7 +44,7 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 - **0.28 depended on nothing** and ran while the Studio mockups were reviewed. Its keyword benchmark bears on 0.29: Direct mode ranks forms with the same keyword match, which reads a request that names its form and misses one that describes it in other words.
 - **0.29 followed the mockups agreed on December 21, 2026.** The Studio reaches Claude through the Claude Code sign-in on the machine, or an API key when there is none.
 - **0.30's npm publication waits on the owner's call** about passing on GSAP, p5 and ELK. A tarball can be packed and tested before that. The package itself carries no library file: `setup` and the Studio fetch them to the computer that uses them.
-- **0.30 has an MCP tool that opens the Studio**, agreed on December 21, 2026. It returns a local address, so it works in every client. Showing the comparison inside the chat (an MCP App) stays a proposal for after 0.30.
+- **0.30 has an MCP tool that opens the Studio**, agreed on December 21, 2026. It returns a local address, so it works in every client. A view-only comparison inside the chat (an MCP App) follows in 0.31, agreed on December 23, 2026.
 - **0.31 follows the package** because Direct mode builds only a bar, line or dot chart from a user's table today; the builders are what make it useful alone. They can move into 0.29 if the owner prefers.
 - **0.32 needs three people and two or more reviewers.** It is scheduled after the builders so testers meet both modes at their intended reach.
 - **0.34 pays off once other people use the tool**, so it follows the user test and the hand-offs.
@@ -68,7 +68,7 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 | 0.28 | Run the legacy gallery, the offline archive, the browser accessibility checks, the generation checks and the expanded retrieval benchmark, each from one documented command. Publish the measured trade-offs in the release guide. List every run that needs people or a live model as not done, with what it would take. |
 | 0.29 | From a checkout, one command opens the Studio in a browser. A user gives a goal, an audience and constraints, asks for one to five alternatives and gets that many comparable previews, each built, verified and scored by the code the CLI and the skill already use. The user refines one, picks a winner and saves it as interactive HTML or an image. It runs in two modes, chosen up front: **Claude**, which drafts the spec and writes the versions, and **Direct**, which calls the MCP planning tools with no model and builds only what needs none (verified gallery matches and declarative charts from the user's data). No other model is wired in for now. Browser tests cover both paths and the accessibility audit passes. |
 | 0.30 | Test a packed tarball in a clean directory without a checkout. Verify stdio, all tools, bundled catalog and gallery metadata, optional model fallback and documented client configurations before npm publication. The same package starts the Studio, from its command and from the MCP tool `open_studio`, which returns the local address, reuses a running Studio and ends with the client. The terms for passing on GSAP, p5 and ELK are decided before publication. |
-| 0.31 | Direct mode builds a flow, a sequence, an architecture diagram and a timeline from a pasted table or a CSV file, with no model, each verified like any lesson. Input is bounded and validated, and external sources are rejected before rendering. Claude mode can fill the same specifications in place of drawing code; the release guide reports the difference in cost and pass rate. |
+| 0.31 | Direct mode builds a flow, a sequence, an architecture diagram and a timeline from a pasted table or a CSV file, with no model, each verified like any lesson. Input is bounded and validated, and external sources are rejected before rendering. Claude mode can fill the same specifications in place of drawing code; the release guide reports the difference in cost and pass rate. In a client that renders MCP Apps, the versions show side by side in the chat, view only; in any other client the same tool still returns its text result and `open_studio` works as before. |
 | 0.32 | Three people run the Studio on goals of their own, with the facilitator script and a findings log. Real reviewers score the same candidates as Claude, without seeing the builders or each other's scores, and the guide reports where they agree. Each blocking finding is fixed or listed. Hybrid becomes the default bake-off mode only if this review supports it. |
 | 0.33 | A winner exports to slides as an image with a link to the interactive page, to a course-ready embed the masterclass takes without edits, and to a shared gallery without a repository step. Each export is tested from a saved revision. |
 | 0.34 | A remote client obtains a validated plan over Streamable HTTP. A local host builds, verifies and scores the lesson and returns a course-ready artifact. Confirm parity with local planning and document access controls and costs. |

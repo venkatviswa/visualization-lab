@@ -52,7 +52,8 @@ Decided (December 21, 2026): the reworked mockups are agreed and get tweaked in 
 - [x] Launch a local browser UI from a Node.js checkout (0.29).
 - [x] Launch it from the packaged server (0.30).
 - [x] Open it from the MCP server: one tool that starts the local Studio and returns its address, which works in every client, Claude Code included (0.30, agreed December 21, 2026).
-- [ ] Show the comparison inside the chat as an MCP App (`ui://` resource) in clients that render them, with the host's model doing the writing (proposed, after 0.30).
+- [ ] Show the comparison inside the chat as an MCP App (`ui://` resource) in clients that render them (0.31, agreed December 23, 2026). View only at first: the versions side by side, with no refining or saving from the chat. Use the official `@modelcontextprotocol/ext-apps` package, 1.7.x while the server is on MCP SDK 1.x (2.x needs SDK 2). `open_studio` stays the route in clients that do not render MCP Apps. Start after the 0.30 hand test.
+- [ ] Let the host's model write the versions from that in-chat view (proposed, after the view-only comparison).
 - [x] Capture the goal, audience, constraints, optional data and desired output.
 - [x] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.
 - [x] Let the user refine a candidate, choose a winner and save interactive HTML or a static image.
