@@ -41,8 +41,15 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] 0.34 · Remote planning pilot with local rendering ([guide](docs/v0.34.md))
   - [ ] Owner's decision on hosting it: where, who may call and how they sign in ([what is open](docs/v0.34.md#before-anyone-hosts-it)).
 - [ ] 0.35 · 1.0 candidate: library major upgrades, frozen contracts, screen-reader walkthrough, documentation
+- [ ] 0.36 · Lessons that travel: three new gallery lessons, links that open one lesson, image and clip export
+  - [ ] **MCP tool calling** (first, with the most care): who asks, who answers, what the model sees. Done when the sequence, the story and the who-has-seen-what table pass at every mix of controls and the check fails on a leak from server to model.
+  - [ ] **Medallion layers**: what bronze, silver and gold each add to one customer's records. Done when gold matches a total worked out by hand and every raw row is accounted for in silver.
+  - [ ] **Evals**: a suite catching a regression that the average hides. Done when the ship or block decision follows from the counted cases at every mix of controls.
+  - [ ] **Deep links** (product task 4 below).
+  - [ ] **Image and clip export** (product task 5 below).
+  - [ ] Someone who teaches MCP looks at the lesson and says what a newcomer would misread.
 
-Where the open tasks below land: *Automated generation check* (9) and *Verify lab-built lessons* (10) in 0.28; *Bring your own data* (14) in 0.31; *User test of the generation flow* (8) in 0.32; *Save to gallery from the page* and the Google Slides export in 0.33; *Generation on your own host* after 1.0 (0.34 plans on another computer and generates on yours); *Major-version upgrades* and *Accessibility, next* in 0.35. Gallery lessons are a standing track of two or three a release (see *Gallery balance*).
+Where the open tasks below land: *Automated generation check* (9) and *Verify lab-built lessons* (10) in 0.28; *Bring your own data* (14) in 0.31; *User test of the generation flow* (8) in 0.32; *Save to gallery from the page* and the Google Slides export in 0.33; *Generation on your own host* after 1.0 (0.34 plans on another computer and generates on yours); *Major-version upgrades* and *Accessibility, next* in 0.35; *Deep links* (4) and *Image and video export* (5) in 0.36. Gallery lessons are a standing track of two or three a release (see *Gallery balance*).
 
 ## Visualization Studio
 
