@@ -13,6 +13,8 @@ const HELP = `Visualization Lab ${read('package.json').version}
   visualization-lab review    blind scoring by people         pack [project] | report [folder]
   visualization-lab gallery   the shared gallery's address    set VISLAB_GALLERY to a folder a team shares
   visualization-lab mcp       the MCP server, over stdio      (your MCP client runs this one)
+  visualization-lab planner   the planning tools, over HTTP   [--port 8791] a pilot, for this computer
+  visualization-lab from-plan plan there, build here          --planner <address> --goal "what to explain"
 
 Studio projects are kept in ${places().projects}
 The shared gallery is in    ${places().gallery}
@@ -37,6 +39,7 @@ if (name === 'mcp') await import('../mcp/server.mjs');
 else if (name === 'studio') await (await import('../studio/server.mjs')).main(args);
 else if (name === 'review') await (await import('../studio/review.mjs')).main(args).catch(e => { console.error(e.message); process.exitCode = 1; });
 else if (name === 'gallery') await (await import('../studio/gallery.mjs')).main();
+else if (name === 'planner' || name === 'from-plan') await (await import(name === 'planner' ? '../mcp/remote.mjs' : '../studio/planned.mjs')).main(args).catch(e => { console.error(e.message); process.exitCode = 1; });
 else if (name === 'setup') await setup();
 else if (['-v', '--version'].includes(name)) console.log(read('package.json').version);
 else if (!name || ['help', '-h', '--help'].includes(name)) console.log(HELP);

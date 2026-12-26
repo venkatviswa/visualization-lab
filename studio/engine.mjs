@@ -232,14 +232,14 @@ export function createEngine({ dir = places().projects, gallery = places().galle
   async function runClaude(job, signal) {
     job.stage = 'Drafting the shared model'; save(job);
     // A table of messages, connections, amounts or dates is drawn as it is, with no call to Claude.
-    const kind = job.request.table?.kind; let own = null, table;
+    const kind = !job.plan && job.request.table?.kind; let own = null, table;
     if (kind) try {
       table = inputFrom(job.request.table, 'Your data'); dataLesson(table.input);
       own = { lib: 'svg', form: KINDS[kind], why: WHY[kind], fill: kind, source: 'table' }; job.notice = table.notes.join(' ');
     } catch (e) { job.notice = 'Your table could not be drawn as it is, so Claude draws it. ' + e.message; }
     const { spec, forms } = await draftSpec(job, signal, own);
     job.spec = spec; job.title = spec.title;
-    if (compared) forms.splice(0, forms.length, ...compared);
+    const given = job.plan?.forms || compared; if (given) forms.splice(0, forms.length, ...given);
     job.candidates = forms.map((f, i) => ({ id: 'ABCDE'[i], libName: LIBS[f.lib].name, source: 'claude', ...f, status: 'queued', revisions: [], current: null, score: null, error: '' }));
     job.stage = 'Building and checking the visuals'; save(job);
     await Promise.all(job.candidates.map(c => guard(job, c, () => {
@@ -317,9 +317,10 @@ export function createEngine({ dir = places().projects, gallery = places().galle
   const idle = c => { if (!['ready', 'failed'].includes(c.status)) throw Error('Version ' + c.id + ' is still being worked on.'); };
   return {
     dir, gallery, get, folder, current,
-    create(raw) {
-      const request = cleanRequest(raw); if (request.mode === 'claude') needClaude();
-      const job = { id: randomUUID(), at: new Date().toISOString(), request, status: 'working', stage: '', title: '', spec: null, candidates: [], bestFit: null, winner: null, scoring: null, notice: '', error: '' };
+    // plan: forms from a remote planner, already checked here (studio/planned.mjs). They take the place of the ones Claude would choose.
+    create(raw, { plan = null } = {}) {
+      const request = cleanRequest(plan ? { ...raw, mode: 'claude', alternatives: plan.forms.length } : raw); if (request.mode === 'claude') needClaude();
+      const job = { id: randomUUID(), at: new Date().toISOString(), request, status: 'working', stage: '', title: '', spec: null, candidates: [], bestFit: null, winner: null, scoring: null, notice: '', error: '', ...(plan && { plan }) };
       jobs.set(job.id, job); save(job);
       const done = run(job); Object.defineProperty(job, 'finished', { value: done, enumerable: false, configurable: true }); return job;
     },
