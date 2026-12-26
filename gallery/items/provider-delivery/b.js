@@ -14,7 +14,7 @@ async function paint(p,t) {
   if (ticket !== generation) return;
   const box = target.lastChild;
   box.innerHTML = svg;
-  box.firstElementChild.style.cssText = 'width:100%;height:100%;display:block';
+  Object.assign(box.firstElementChild.style, { width:'100%', height:'100%', maxWidth:'none', display:'block' });
 }
 let parameters, phase;
 window.lab = {

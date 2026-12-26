@@ -26,7 +26,7 @@ async function render() {
   if (n !== renderN || !box) return;
   box.innerHTML = out.svg;
   svg = box.querySelector('svg');
-  svg.removeAttribute('style'); svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
+  svg.style.maxWidth = 'none'; svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
   svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Sequence diagram of the sign-in, one message per step');
   // Each message renders as text.messageText, then its arrow, then the number badge, in step order.
