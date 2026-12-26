@@ -188,6 +188,8 @@ test('Direct mode: every version is a picture of the table, the columns can be c
     await page.fill('#alternatives', '2'); await build(['stacked bar chart', 'bars side by side']);
     await back(); await page.selectOption('#measure', 'Rate'); assert.match(await shared(), /Choose what to do/, 'a rate is not added up because orders were'); assert.equal(await page.locator('button:text-is("Add them up")').count(), 0); await page.selectOption('#same', 'average'); assert.match(await shared(), /Average Rate, percent/);
     await page.fill('#table', 'Reason,Tickets\nPassword reset after a holiday,800\nBilling question,400\nShipping delay on foreign orders,200\nBroken link,100\nFeature request,50\nAccount closed by mistake,25\nOther,12\nRefund,6'); await page.fill('#goal', 'Show a Pareto of the reasons'); await page.fill('#alternatives', '1'); await build(['Pareto chart']);
+    // long names on two lines, on rows too small for their own height, stay off each other
+    await back(); await page.fill('#goal', 'Show a Sankey of the reasons'); await page.fill('#alternatives', '1'); await build(['Sankey']);
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });

@@ -299,7 +299,9 @@ function drawFlow(ui, m, w, h) {
     const most = Math.max(...m.flows.map(l => l.amount));
     ui.listing(m.stages.filter(s => s.sent).sort((a, b) => a.column - b.column).map(s => { const rows = m.flows.filter(l => l.from === s.name); return { title: s.name + ' · ' + num(s.amount), on: rows.some(r => r.on), rows: rows.map(l => ({ title: '→ ' + l.to, value: num(l.amount), bar: l.amount / most, on: l.on })) }; }), w); return;
   }
-  const index = new Map(m.stages.map((s, i) => [s.name, i])), gap = 34, busiest = Math.max(...Array.from({ length: m.columns }, (_, c) => m.stages.filter(s => s.column === c).length + m.flows.filter(l => m.stages[index.get(l.from)].column < c && m.stages[index.get(l.to)].column > c).length));
+  const tags = m.stages.map(s => lines(s.name, 12, (s.column === m.columns - 1 ? side : pitch - bar) - 12, 2));
+  // room between two stages for a name and its amount, so a name on two lines never reaches the next one
+  const index = new Map(m.stages.map((s, i) => [s.name, i])), gap = Math.max(...tags.map(t => t.length)) * 15 + 19, busiest = Math.max(...Array.from({ length: m.columns }, (_, c) => m.stages.filter(s => s.column === c).length + m.flows.filter(l => m.stages[index.get(l.from)].column < c && m.stages[index.get(l.to)].column > c).length));
   const height = Math.max(h, busiest * (gap + 6) + 40) - 36, load = c => m.stages.filter(s => s.column === c).reduce((v, s) => v + s.amount, 0) + m.flows.filter(l => m.stages[index.get(l.from)].column < c && m.stages[index.get(l.to)].column > c).reduce((v, l) => v + l.amount, 0);
   const scale = (height - (busiest - 1) * gap) * 0.92 / Math.max(...Array.from({ length: m.columns }, (_, c) => load(c)));
   const nodes = m.stages.map(s => ({ column: s.column, size: Math.max(2, s.amount * scale) })), links = m.flows.map(l => ({ a: index.get(l.from), b: index.get(l.to), size: Math.max(1, l.amount * scale), on: l.on }));
@@ -316,7 +318,7 @@ function drawFlow(ui, m, w, h) {
     add(s, 'path', { d, fill: 'none', stroke: focus ? l.on ? HOT : LINE : BLUE, 'stroke-opacity': focus && !l.on ? 0.35 : 0.3, 'stroke-width': +l.size.toFixed(2) });
   }
   m.stages.forEach((g, i) => {
-    const n = nodes[i], near = !focus || links.some(l => l.on && (l.a === i || l.b === i)), room = (g.column === m.columns - 1 ? side : pitch - bar) - 12, top = lines(g.name, 12, room, 2), at = x(g.column) + bar + 6, y = n.at + 16;
+    const n = nodes[i], near = !focus || links.some(l => l.on && (l.a === i || l.b === i)), top = tags[i], at = x(g.column) + bar + 6, y = n.at + 16;
     add(s, 'rect', { x: x(g.column), y: n.at - n.size / 2 + 16, width: bar, height: n.size, rx: Math.min(2, n.size / 2), fill: near ? BLUE : LINE });
     text(s, top, at, y - 7.5, { weight: 600, fill: near ? INK : SOFT }); text(s, [num(g.amount)], at, y + top.length * 7.5, { fill: near ? INK : SOFT });
   });

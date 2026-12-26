@@ -6,6 +6,7 @@
 - **A form is offered only when the table supports it.** Rates get no total, a table that does not add up gets no shares, and the Studio says how many pictures the table gives and why others are missing. **Shared data** lists them before you build.
 - **Verified examples no longer fill the gaps by themselves.** Tick a box to have them. Without a table they appear as before.
 - **Columns.** Choose the names, the numbers and up to three more columns. Rows with the same name are added up or averaged, on your word. A total row in the table is taken as the total: the pictures show whether the rows reach it, and what is not accounted for.
+- **Flow names on two lines** no longer touch the next name on a narrow screen.
 - Claude mode gets the chosen columns and the table's own total too. See the [0.37 guide](docs/v0.37.md).
 
 ## 0.36.1 — numbers are read as you wrote them (in progress)
