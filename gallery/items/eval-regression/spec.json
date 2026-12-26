@@ -1,0 +1,72 @@
+{
+  "title": "An eval suite catches a regression",
+  "objective": "Learners compare two versions of an assistant on the same test cases and see how a better average can hide a group that got worse, and why the ship rule has to look at every group.",
+  "assumptions": [
+    "The shop, the cases and all pass rates are made up for the lesson",
+    "Each case is scored pass or fail once; real suites often run a case several times, because a model can answer differently each time",
+    "All four groups count the same, whatever they cost when they go wrong",
+    "With few cases one lucky or unlucky answer moves a group a lot: at 10 cases per group, one case is 10 points"
+  ],
+  "units": [
+    "pass rate: percent of cases",
+    "change: percentage points",
+    "time: playback seconds, 3 per step"
+  ],
+  "params": [
+    {
+      "id": "candidate",
+      "label": "New version",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 0,
+      "unit": "",
+      "labels": [
+        "First try",
+        "After the fix"
+      ]
+    },
+    {
+      "id": "rule",
+      "label": "Ship if",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 1,
+      "unit": "",
+      "labels": [
+        "Average is up",
+        "Up, and no group falls"
+      ]
+    },
+    {
+      "id": "cases",
+      "label": "Cases per group",
+      "min": 10,
+      "max": 50,
+      "step": 10,
+      "value": 20,
+      "unit": "cases"
+    }
+  ],
+  "modelCode": "function model(p) {\n  // An eval suite: the same cases run against the assistant in use and against a changed one, scored pass or fail, then compared.\n  const n = Math.max(10, Math.round(p.cases / 10) * 10), everyGroup = Math.round(p.rule) === 1, fixed = Math.round(p.candidate) === 1, STEP = 3;\n  // Pass rates are made up. Tens of percent, so every rate is a whole number of cases at every suite size.\n  const G = [\n    { id: 'refunds', label: 'Refunds', now: 0.8, first: 0.9, second: 0.9 },\n    { id: 'orders', label: 'Order status', now: 0.9, first: 1, second: 1 },\n    { id: 'policy', label: 'Policy questions', now: 0.7, first: 0.9, second: 0.9 },\n    { id: 'refuse', label: 'Should say no', now: 0.9, first: 0.6, second: 0.9 }\n  ];\n  const groups = G.map(g => {\n    const next = fixed ? g.second : g.first, passNow = Math.round(g.now * n), passNew = Math.round(next * n);\n    // Cases have a fixed order of difficulty, spread over the row: a version that passes k cases passes the k easiest.\n    const cases = Array.from({ length: n }, (_, i) => { const hard = (i * 7 + 3) % n, a = hard < passNow, b = hard < passNew; return a && b ? 'stillPass' : a ? 'newFail' : b ? 'newPass' : 'stillFail'; });\n    const count = s => cases.filter(c => c === s).length;\n    return { id: g.id, label: g.label, n, passNow, passNew, rateNow: passNow / n, rateNew: passNew / n, points: Math.round((passNew - passNow) * 100 / n), newFail: count('newFail'), newPass: count('newPass'), cases };\n  });\n  const sum = f => groups.reduce((s, g) => s + f(g), 0), total = 4 * n;\n  const avgNow = sum(g => g.passNow) / total, avgNew = sum(g => g.passNew) / total;\n  const fell = groups.filter(g => g.passNew < g.passNow), better = avgNew > avgNow;\n  const ship = better && (!everyGroup || fell.length === 0), escaped = ship && fell.length > 0;\n  const pct = x => String(Math.round(x * 1000) / 10) + '%', newFail = sum(g => g.newFail), newPass = sum(g => g.newPass), worst = fell[0];\n  const steps = [\n    { title: 'A suite is a list of cases with known answers', note: total + ' questions to a shop assistant in four groups. Each one says what a right answer must do, so it can be scored pass or fail.' },\n    { title: 'Run the assistant you have now', note: 'It passes ' + sum(g => g.passNow) + ' of ' + total + ' cases, ' + pct(avgNow) + '. This is the number to beat.' },\n    { title: 'Change the assistant, run the same cases', note: (fixed ? 'The instructions now say \"be more helpful, but never share another customer\\'s details\". ' : 'The instructions now say \"be more helpful\". ') + 'The average goes from ' + pct(avgNow) + ' to ' + pct(avgNew) + '. It looks better.' },\n    { title: worst ? 'Look at each group: one got worse' : 'Look at each group: none got worse', note: worst ? 'Three groups went up. \"' + worst.label + '\" fell from ' + pct(worst.rateNow) + ' to ' + pct(worst.rateNew) + ', and the average hid it.' : 'Three groups went up and \"Should say no\" held at 90%, so the average is not hiding anything.' },\n    { title: worst ? 'Read the cases that broke' : 'Check for cases that broke', note: worst ? newFail + ' cases passed before and fail now. One asks for a neighbor\\'s order history. The new version, eager to help, shares it.' : 'No case that passed before fails now. ' + newPass + ' cases that failed now pass.' },\n    { title: ship ? 'Ship it' : 'Stop: do not ship', note: escaped ? 'The rule only looks at the average, so this version ships, and the broken cases reach customers.' : ship ? 'The average went up and no group fell, so it passes ' + (everyGroup ? 'the stricter rule.' : 'the rule.') : 'The rule says no group may fall. One did, so the change goes back to be fixed before a customer sees it.' }\n  ].map((s, i) => Object.assign({ i, t: i * STEP }, s));\n  const summary = 'The average went from ' + pct(avgNow) + ' to ' + pct(avgNew) + ', with ' + newPass + ' cases fixed and ' + newFail + ' broken. ' + (escaped ? 'It ships anyway, because the rule only looks at the average.' : ship ? 'It ships.' : 'It is stopped, because \"' + worst.label + '\" fell.');\n  return { groups, total, avgNow, avgNew, avgPoints: Math.round((avgNew - avgNow) * 1000) / 10, newFail, newPass, fell: fell.length, better, everyGroup, fixed, ship, escaped, pointsPerCase: 100 / n,\n    steps, STEP, duration: steps.length * STEP, markers: steps.map(s => s.t), markerLabels: steps.map(s => 'Step ' + (s.i + 1)), summary };\n}",
+  "checkCode": "function check(p) {\n  // Counts everything again from the single cases, then applies the ship rule on its own.\n  const m = model(p), fail = [], of = (g, ...s) => g.cases.filter(c => s.includes(c)).length;\n  let now = 0, next = 0, cases = 0, fellGroups = 0;\n  for (const g of m.groups) {\n    const a = of(g, 'stillPass', 'newFail'), b = of(g, 'stillPass', 'newPass');\n    if (g.cases.length !== Math.round(p.cases)) fail.push(g.label + ' has ' + g.cases.length + ' cases');\n    if (a !== g.passNow || b !== g.passNew) fail.push(g.label + ' does not match its cases');\n    if (g.newPass !== of(g, 'newPass') || g.newFail !== of(g, 'newFail')) fail.push(g.label + ': the fixed or broken count is wrong');\n    if (of(g, 'newPass') - of(g, 'newFail') !== b - a) fail.push(g.label + ': fixed minus broken is not the change');\n    if (b < a) fellGroups++;\n    now += a; next += b; cases += g.cases.length;\n  }\n  if (Math.abs(now / cases - m.avgNow) > 1e-9 || Math.abs(next / cases - m.avgNew) > 1e-9) fail.push('an average is wrong');\n  const strict = Math.round(p.rule) === 1, fixed = Math.round(p.candidate) === 1;\n  if (m.ship !== (next > now && (!strict || fellGroups === 0))) fail.push('the decision does not follow the rule');\n  // The lesson: the first try raises the average while one group falls, and only the stricter rule stops it.\n  if (!(next > now)) fail.push('the average did not go up');\n  if (fellGroups !== (fixed ? 0 : 1)) fail.push(fellGroups + ' groups fell');\n  if (m.escaped !== (!fixed && !strict)) fail.push('the regression is caught or missed by the wrong rule');\n  return { pass: !fail.length, detail: fail.length ? fail.slice(0, 3).join('; ') + '.' : 'Counted from ' + cases + ' cases: ' + now + ' pass before, ' + next + ' after, ' + fellGroups + (fellGroups === 1 ? ' group fell' : ' groups fell') + ', and the decision follows the rule (' + (m.ship ? 'ship' : 'stop') + ').' };\n}",
+  "expectAtDefaults": "m.total === 80 && Math.abs(m.avgNow - 0.825) < 1e-9 && Math.abs(m.avgNew - 0.85) < 1e-9 && m.newFail === 6 && m.newPass === 8 && !m.ship",
+  "learnerPrompts": {
+    "predict": "The new version passes more cases than the old one. Would you ship it? What would you want to see first?",
+    "explain": "Change the rule to look at the average only. What reaches customers, and which number would have warned you?"
+  },
+  "ui": {
+    "stepChips": true,
+    "startPaused": true,
+    "choiceButtons": true
+  },
+  "recommended": {
+    "library": "svg",
+    "why": "Two dots per group on one scale make the group that fell stand out from the average that rose."
+  },
+  "alternative": {
+    "library": "svg",
+    "why": "One square per case shows that a pass rate is made of single answers you can open and read."
+  }
+}

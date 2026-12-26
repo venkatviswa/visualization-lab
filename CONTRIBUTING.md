@@ -7,6 +7,7 @@ For each milestone, update [ROADMAP.md](ROADMAP.md) and [BACKLOG.md](BACKLOG.md)
 ```
 src/vislab.html        the page, with build placeholders (/*@LIBS@*/, @@SPEC_RULES@@ …)
 src/starters.json      the starter chips in step 1
+src/clip.js            Save image or clip: reads a version back as pictures and writes PNG, GIF, MP4 and WebM (loaded when first opened)
 kit/                   the toolkit: template.html, build.mjs, verify.mjs, check_spec.mjs, story3d_kit.js, look2d.js, reactflow.css, libraries.json,
                        offline.js (inlines libraries into a page), textview.js (the text version of a lesson),
                        transport.js (play-bar rules shared by the template and the lab's previews)
@@ -111,7 +112,7 @@ Keep the workflow files' `with:` blocks in block style. A one-line `{ ... }` map
 
 ## Publishing
 
-The published artifact is `dist/vislab.html` plus `dist/vendor/`, `dist/gallery/`, `dist/kit/`, `dist/examples/`, `dist/README.md`, `dist/AUTHORING.md`, `dist/THIRD-PARTY-NOTICES.md` and `dist/licenses/`. Publish all of them together; the page loads `vendor/codemirror.min.js` and `gallery/data.js` by relative path.
+The published artifact is `dist/vislab.html` plus `dist/clip.js`, `dist/vendor/`, `dist/gallery/`, `dist/kit/`, `dist/examples/`, `dist/README.md`, `dist/AUTHORING.md`, `dist/THIRD-PARTY-NOTICES.md` and `dist/licenses/`. Publish all of them together; the page loads `vendor/codemirror.min.js`, `gallery/data.js` and `clip.js` by relative path, each the first time it is needed.
 
 After publishing, read the first lines of the stored page. The artifact service can put the page inside a small outer document with a base style of its own (a font, a body margin and `[hidden]{display:none!important}`); it says so in a warning. The page needs none of it: delete that first `<style>` element from the stored page. The lab's own rules hold either way (a browser test adds the viewer's rule before and after the page's styles), so this is tidiness, not a fix.
 

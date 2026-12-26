@@ -77,7 +77,7 @@ Three rules follow from this:
 - Use real units and constants where they exist. Name every simplification in assumptions, and say when numbers, names or scores are illustrative rather than measured.
 - The objective is one sentence from the learner's side. The predict question is asked before exploring and the explain question after.
 - view is "2D" or "3D": choose 3D only when depth or spatial relationships are the lesson. recommended.library and alternative.library are library ids; alternative.why is one sentence on what comparing the two versions teaches.
-- For a lesson told in discrete steps (a process, a before/after, who-sees-what at each stage), give each step a fixed slot of playback time, return markers at the slot starts and a markerLabels array naming them, and set "ui": {"stepChips": true}. Add "startPaused" when a presenter will walk through it, and "choiceButtons" for 2 to 4 named choices.
+- For a lesson told in discrete steps (a process, a before/after, who-sees-what at each stage), give each step a fixed slot of playback time, return markers at the slot starts and a markerLabels array naming them, and set "ui": {"stepChips": true}. Add "startPaused" when a presenter will walk through it, and "choiceButtons" for 2 to 4 named choices. Keep the names of one control short, about 40 characters together: the buttons share one row, and a phone in a course page has 338 px for it.
 <!-- /lab -->
 
 ---
@@ -219,7 +219,7 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 <!-- lab:forms -->
 | Form | Fits | Libraries | In the gallery |
 | --- | --- | --- | --- |
-| step-by-step story | a process or journey told one scene at a time with a narrator caption | story | agent pipeline, address change, identity resolution, data platform, where the records go, PHI, the data model comes alive, GitHub workflow, one claim four desks, agent loop, next token, OAuth sign-in |
+| step-by-step story | a process or journey told one scene at a time with a narrator caption | story | agent pipeline, address change, identity resolution, data platform, where the records go, PHI, the data model comes alive, GitHub workflow, one claim four desks, agent loop, next token, OAuth sign-in, MCP tool call, bronze silver gold |
 | 3D story | the same story as a camera journey between stations, when the spatial path helps | story3d | agent pipeline, lead to cash, address change, data platform |
 | flow chart | every possible route through a process, with the route taken lit up | reactflow, svg | claims lifecycle, agent pipeline, lead to cash, from the lab to the gallery |
 | swimlane | process steps in the lane of whoever acts, with hand-offs and waiting visible | svg, reactflow | claims lifecycle, one claim four desks, from the lab to the gallery |
@@ -227,7 +227,7 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | dependency graph | upstream services and downstream dependencies | cytoscape | provider directory delivery |
 | architecture diagram | layered systems and their integrations, as a design review draws them | reactflow, svg | address change, data platform |
 | loop diagram | a cycle with its gates and exits | reactflow | agent loop |
-| sequence diagram | messages between participants in time order, one numbered message lit per step | mermaid, svg | OAuth sign-in |
+| sequence diagram | messages between participants in time order, one numbered message lit per step | mermaid, svg | OAuth sign-in, MCP tool call |
 | layered graph | nodes in columns by hop count or layer, with algorithm state on nodes and edges | cytoscape | fewest hops |
 | network map | places or systems hand-placed where they are, with the links between them and the chosen route lit | reactflow | fewest hops |
 | Gantt timeline | steps as bars on a time axis: where the minutes go, what waits on what | chartjs, plotly, d3, svg | GitHub workflow, one claim four desks, from the lab to the gallery |
@@ -238,7 +238,7 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | ring network | systems on a ring with every integration drawn between them | d3 | spaghetti hub |
 | arc diagram | links as arcs above a line of items, weight as thickness | d3 | attention |
 | heatmap | a matrix of values shown by colour | svg, plotly, d3 | attention |
-| highlight table | a grid of states by colour and word, for exposure, permission or coverage matrices | svg | PHI |
+| highlight table | a grid of states by colour and word, for exposure, permission or coverage matrices | svg | PHI, MCP tool call, eval regression |
 | line chart | a quantity over time or over a parameter, one line per series | chartjs, d3, plotly | regional hires, spaghetti hub, ticket backlog, model learning, fraud threshold, pendulum, collisions |
 | ranked bar chart | items sorted by value, largest first | chartjs, d3 | key terms |
 | grouped bar chart | two or more series side by side per category | chartjs | Simpson's paradox |
@@ -259,10 +259,11 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | stacked blocks | a budget filling toward a limit, block by block | p5 | context window |
 | 2D simulation | motion drawn from the model's physics | p5 | projectile, rocket, pendulum, orbits, collisions |
 | 3D simulation | the same motion with depth | three, plotly | projectile, orbits |
-| Sankey | flows between stages, width as volume, drop-offs labelled | plotly, d3sankey, svg | where the records go |
+| Sankey | flows between stages, width as volume, drop-offs labelled | plotly, d3sankey, svg | where the records go, bronze silver gold |
 | control chart | a metric over time with control limits and breaches marked | chartjs, plotly | is the agent healthy |
 | distribution plot | a box, violin or ridge of a measure such as latency | plotly, d3 | is the agent healthy |
 | slope chart | before and after for each item, as a line | d3, chartjs | before and after |
+| dumbbell chart | two values per item on one scale joined by a line, such as before and after, when values tie and a slope chart would overlap | svg, d3 | eval regression |
 | dot plot with ranges | an estimate per item with its uncertainty bar | d3, chartjs, svg | before and after |
 | cohort chart | a measure by cohort over time, as a grid or stacked lines | svg, chartjs, d3 | before and after |
 | ER diagram | objects and their relations in a data model | reactflow | the data model comes alive |

@@ -1,6 +1,6 @@
-# Visualization Lab roadmap · 0.16–0.35
+# Visualization Lab roadmap · 0.16–0.36
 
-**Updated December 26, 2026 · Working version 0.35 · 0.32 and 0.35 in progress until people have tested them · No milestone is planned after 0.35**
+**Updated December 26, 2026 · Working version 0.36 · 0.32 and 0.35 in progress until people have tested them · No milestone is planned after 0.36**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -30,10 +30,11 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.33 | Implemented | Outputs and hand-offs: a slide with a link, a course bundle and a shared gallery folder, each saved from the revision on screen | [Guide](docs/v0.33.md) |
 | 0.34 | Implemented | Remote planning pilot: the planning tools over Streamable HTTP with tokens and limits, and a local host that builds, checks and scores the plan. Hosting is the owner's call | [Guide](docs/v0.34.md) |
 | 0.35 | In progress | 1.0 candidate: p5 and Plotly upgraded and three majors held, contracts frozen, clearer text versions, documentation. The full gallery run and the screen-reader walkthrough remain | [Guide](docs/v0.35.md) |
+| 0.36 | In progress | Lessons that travel: MCP tool calling, medallion layers and evals in the gallery; a link that opens one lesson or one version; an image or a short clip saved from a version | [Backlog](BACKLOG.md#milestone-checklist) |
 
 Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25 were reviewed as their own pull requests (#7 and #9 to #14); those were closed when the whole stack reached `main` in #15.
 
-**Current coverage** includes 15 primary renderers, 16 recommendation intents, eleven MCP tools and 42 gallery lessons with 108 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
+**Current coverage** includes 15 primary renderers, 16 recommendation intents, eleven MCP tools and 45 gallery lessons with 115 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
 
 **Open verification.** 0.28 measured what a machine can: every gallery version at its defaults and extremes, offline, and under an accessibility audit, plus the keyword retrieval benchmark ([results](docs/v0.28.md)). Three runs are built and waiting on something this repository does not hold: the generation check needs a model key, the fill check (0.31) needs live Claude, and semantic and hybrid retrieval need a local embedding model. What needs people (independent judging with real reviewers, the user test) is 0.32, where the Studio is the instrument for running it. Live embedding comparisons need a local model and are reported when one is available. The [Studio](BACKLOG.md#visualization-studio) is 0.29; its tasks and open decisions are in the backlog.
 
@@ -50,6 +51,7 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 - **0.34 pays off once other people use the tool**, so it follows the user test and the hand-offs.
 
 - **0.35 takes a new major version only when saved lessons keep working.** That let p5 and Plotly in and held Mermaid 13, d3-cloud 2 and React Flow 13, each with its reason in the [guide](docs/v0.35.md#why-three-are-held). The owner can overrule it for any of them.
+- **0.36 was agreed on December 26, 2026**, with the MCP lesson first. It adds no library, no MCP tool and no change to a frozen contract, so it can ship before or after the open 0.32 and 0.35 sessions.
 
 **Gallery lessons are a standing track, not a milestone**: two or three a release, vocabulary first, then the topics with no lesson yet. Physics stays paused. The list is in the [backlog](BACKLOG.md#gallery-balance).
 
@@ -75,6 +77,7 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 | 0.33 | A winner exports to slides as an image with a link to the interactive page, to a course-ready embed the masterclass takes without edits, and to a shared gallery without a repository step. Each export is tested from a saved revision. |
 | 0.34 | A remote client obtains a validated plan over Streamable HTTP. A local host builds, verifies and scores the lesson and returns a course-ready artifact. Confirm parity with local planning and document access controls and costs. |
 | 0.35 | Each library with a newer major version is upgraded on its own, with its generator notes re-read and a full gallery run. The composition schema, the rubric version and the eleven tool contracts are frozen and documented. A screen-reader walkthrough with a real user is done and its findings fixed or listed. The documentation matches the product. |
+| 0.36 | Three lessons are in the gallery, each with two or three versions, passing at every combination of their controls. The MCP lesson names the messages of the published specification, and its check fails if the model ever holds what only the server saw. A link opens a lesson, a lesson and version, and says so when the name is unknown; it never replaces the designer's own work without a second click. **Save image** and **Save clip** work for every library the guide lists as covered, are made by stepping the lesson's own clock, and say plainly when a version is not covered. |
 
 Packaging is scheduled for 0.30, after the Studio (0.29), so that one package carries the server and the Studio and the schema and tool contracts have settled. Local checkout installation remains usable throughout. A release candidate can be packed and tested earlier.
 

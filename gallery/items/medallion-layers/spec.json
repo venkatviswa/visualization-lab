@@ -1,0 +1,63 @@
+{
+  "title": "Bronze, silver, gold: what each layer adds",
+  "objective": "Learners follow six messy sales rows through the three layers of a data platform and can say what each layer adds, and what goes wrong in the final number when one cleaning rule is missing.",
+  "assumptions": [
+    "People, orders and email addresses are made up",
+    "Dates with slashes are month first (03/02/2026 is March 2), and every amount is in US dollars",
+    "A repeat is a row with the same order number, amount and date from the same source",
+    "Real silver layers also match people across different email addresses; that is the identity resolution lesson",
+    "Teams draw the line between layers in different places; this follows the common pattern of raw, cleaned, ready to use"
+  ],
+  "units": [
+    "amounts: US dollars",
+    "time: playback seconds, 3 per step"
+  ],
+  "params": [
+    {
+      "id": "cleanEmail",
+      "label": "One form for email addresses",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 1,
+      "unit": "",
+      "labels": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "id": "dedupe",
+      "label": "Drop repeated rows",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "value": 1,
+      "unit": "",
+      "labels": [
+        "Off",
+        "On"
+      ]
+    }
+  ],
+  "modelCode": "function model(p) {\n  // Six raw sales rows go through a bronze, silver and gold layer. Every number is worked out from the raw text here.\n  const cleanEmail = Math.round(p.cleanEmail) === 1, dedupe = Math.round(p.dedupe) === 1, STEP = 3;\n  const raw = [\n    { id: 'W-101', source: 'web shop', email: 'Maya.Chen@Example.com', amount: '$120.00', date: '03/02/2026' },\n    { id: 'W-101', source: 'web shop', email: 'Maya.Chen@Example.com', amount: '$120.00', date: '03/02/2026' },\n    { id: 'S-77', source: 'store', email: 'maya.chen@example.com', amount: '80', date: '2026-03-05' },\n    { id: 'P-9', source: 'phone', email: 'MAYA.CHEN@example.com', amount: '45.50 USD', date: '7 Mar 2026' },\n    { id: 'W-102', source: 'web shop', email: 'li.wei@example.com', amount: '$60.00', date: '03/06/2026' },\n    { id: 'S-78', source: 'store', email: 'li.wei@example.com', amount: 'n/a', date: '2026-03-06' }\n  ];\n  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], two = n => String(n).padStart(2, '0');\n  const toAmount = s => { const n = parseFloat(s.replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : null; };\n  const toDate = s => {\n    let q = s.match(/^(\\d{4})-(\\d\\d)-(\\d\\d)$/); if (q) return s;\n    q = s.match(/^(\\d\\d)\\/(\\d\\d)\\/(\\d{4})$/); if (q) return q[3] + '-' + q[1] + '-' + q[2];\n    q = s.match(/^(\\d+) (\\w{3}) (\\d{4})$/); return q ? q[3] + '-' + two(MONTHS.indexOf(q[2].toLowerCase()) + 1) + '-' + two(+q[1]) : null;\n  };\n  // Bronze: the text exactly as it came, plus where it came from and when it was loaded.\n  const bronze = raw.map((r, i) => Object.assign({ row: i + 1, loaded: '2026-03-08 02:00' }, r));\n  // Silver: one form for amounts, dates and email addresses; repeats dropped; rows it cannot read are held, with the reason.\n  const seen = {}, silver = bronze.map(r => {\n    const amount = toAmount(r.amount), date = toDate(r.date), customer = cleanEmail ? r.email.trim().toLowerCase() : r.email.trim();\n    const key = r.id + '|' + r.amount + '|' + r.date, repeat = dedupe && !!seen[key]; seen[key] = true;\n    const state = repeat ? 'dropped' : amount === null || date === null ? 'held' : 'kept';\n    return { row: r.row, id: r.id, source: r.source, customer, amount, date, state, reason: state === 'dropped' ? 'same as row ' + (r.row - 1) : state === 'held' ? 'amount is not a number' : 'kept' };\n  });\n  const kept = silver.filter(r => r.state === 'kept');\n  // Gold: one row per customer, the question the business asked.\n  const gold = [];\n  for (const r of kept) {\n    let g = gold.find(q => q.customer === r.customer);\n    if (!g) gold.push(g = { customer: r.customer, total: 0, orders: 0, rows: [] });\n    g.total = Math.round((g.total + r.amount) * 100) / 100; g.orders++; g.rows.push(r.row);\n  }\n  const money = n => '$' + n.toFixed(2), maya = gold.filter(g => /^maya/i.test(g.customer)), mayaTrue = 245.5, right = maya.length === 1 && maya[0].total === mayaTrue;\n  const n = gold.length, mayaTotal = maya.reduce((s, g) => s + g.total, 0);\n  const steps = [\n    { layer: 'bronze', title: 'Bronze keeps every row as it came', note: 'Six rows arrive from three systems, each with its own spelling. Bronze changes nothing. It adds where a row came from and when it was loaded.' },\n    { layer: 'silver', title: 'Silver gives amounts and dates one form', note: '\"$120.00\", \"80\" and \"45.50 USD\" become plain numbers, and three ways of writing a date become one.' },\n    { layer: 'silver', title: cleanEmail ? 'Silver gives email addresses one form' : 'Email addresses are left as they came', note: cleanEmail ? 'Capital letters go, so three spellings of Maya\\'s address become one customer.' : 'This rule is off. Three spellings of Maya\\'s address stay three different customers.' },\n    { layer: 'silver', title: dedupe ? 'Silver drops the repeated row' : 'The repeated row stays in', note: dedupe ? 'The web shop sent order W-101 twice. Silver keeps one copy. Bronze still has both.' : 'This rule is off. The web shop sent order W-101 twice, and both copies move on.' },\n    { layer: 'silver', title: 'Silver holds back a row it cannot read', note: 'Order S-78 has \"n/a\" for its amount. Silver sets it aside with the reason, so someone can fix it. It does not guess.' },\n    { layer: 'gold', title: 'Gold answers one question', note: 'How much did each customer spend? ' + (right ? 'Maya spent ' + money(mayaTrue) + ' on 3 orders.' : maya.length > 1 ? 'Maya shows up as ' + maya.length + ' customers, so no row has her real total.' : 'It says Maya spent ' + money(mayaTotal) + ', which is ' + money(mayaTotal - mayaTrue) + ' too much.') },\n    { layer: 'trace', title: 'Any gold number can be traced back', note: right ? 'Maya\\'s ' + money(mayaTrue) + ' comes from silver rows ' + maya[0].rows.join(', ') + ', and each of those from a raw row that bronze still holds.' : 'Follow the wrong number back and bronze still has the raw rows. Turn the rule on, run silver and gold again, and it is fixed.' }\n  ].map((s, i) => Object.assign({ i, t: i * STEP }, s));\n  const summary = right ? 'Bronze kept 6 rows, silver passed on ' + kept.length + ', and gold has ' + n + ' customers. Maya spent ' + money(mayaTrue) + '.'\n    : maya.length > 1 ? 'Without one form for email addresses, Maya becomes ' + maya.length + ' customers' + (dedupe ? '.' : ', and one order is counted twice.') : 'Without dropping repeats, Maya\\'s total is ' + money(mayaTotal) + ' instead of ' + money(mayaTrue) + '.';\n  return { bronze, silver, kept: kept.length, gold, mayaTrue, mayaTotal, mayaRows: maya.length, right, cleanEmail, dedupe, steps, STEP, duration: steps.length * STEP, markers: steps.map(s => s.t), markerLabels: steps.map(s => 'Step ' + (s.i + 1)), summary };\n}",
+  "checkCode": "function check(p) {\n  const m = model(p), clean = Math.round(p.cleanEmail) === 1, dedupe = Math.round(p.dedupe) === 1, fail = [], cents = x => Math.round(x * 100);\n  // Bronze must still hold the raw text, faults included.\n  const text = m.bronze.map(r => r.email + '|' + r.amount + '|' + r.date).join('/');\n  if (m.bronze.length !== 6 || !text.includes('Maya.Chen@Example.com|$120.00|03/02/2026') || !text.includes('MAYA.CHEN@example.com|45.50 USD|7 Mar 2026') || !text.includes('n/a')) fail.push('bronze changed a raw row');\n  // Every raw row is kept, dropped or held, once, with a reason.\n  const by = s => m.silver.filter(r => r.state === s);\n  if (m.silver.map(r => r.row).join() !== '1,2,3,4,5,6' || by('kept').length + by('dropped').length + by('held').length !== 6) fail.push('a row went missing');\n  if (by('held').length !== 1 || by('dropped').length !== (dedupe ? 1 : 0)) fail.push('the wrong rows were set aside');\n  if (by('kept').some(r => typeof r.amount !== 'number' || !/^\\d{4}-\\d\\d-\\d\\d$/.test(r.date))) fail.push('silver let through a value in the wrong form');\n  // Worked out by hand from the raw rows: 120 + 80 + 45.50 for Maya and 60 for Li; the repeat adds 120.\n  const hand = 12000 + 8000 + 4550 + 6000 + (dedupe ? 0 : 12000), gold = m.gold.reduce((s, g) => s + cents(g.total), 0);\n  if (gold !== hand) fail.push('gold adds up to ' + gold / 100 + ', not ' + hand / 100);\n  const traced = m.gold.flatMap(g => g.rows).sort((a, b) => a - b).join();\n  if (traced !== by('kept').map(r => r.row).join()) fail.push('gold cannot be traced back to silver');\n  if (m.gold.length !== (clean ? 2 : 4)) fail.push(m.gold.length + ' customers');\n  if (m.right !== (clean && dedupe)) fail.push('the right answer appears with a rule off, or the wrong one with both on');\n  return { pass: !fail.length, detail: fail.length ? fail.join('; ') + '.' : 'Bronze still holds all 6 raw rows, every row is kept, dropped or held with a reason, and gold adds up to ' + (gold / 100).toFixed(2) + ' across ' + m.gold.length + ' customers, as worked out by hand.' };\n}",
+  "expectAtDefaults": "m.right && m.gold.length === 2 && m.gold[0].total === 245.5 && m.gold[0].orders === 3 && m.gold[1].total === 60 && m.kept === 4",
+  "learnerPrompts": {
+    "predict": "The web shop sent one order twice. If silver does not drop the repeat, how far off will Maya's total be?",
+    "explain": "Turn off one form for email addresses. The money still adds up, so why is the gold table wrong?"
+  },
+  "ui": {
+    "stepChips": true,
+    "startPaused": true,
+    "choiceButtons": true
+  },
+  "recommended": {
+    "library": "story",
+    "why": "The rows move from layer to layer and you can read each one before and after."
+  },
+  "alternative": {
+    "library": "svg",
+    "why": "Strands from raw row to final number show which rows a total is made of."
+  }
+}

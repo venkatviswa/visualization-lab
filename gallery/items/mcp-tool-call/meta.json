@@ -1,0 +1,34 @@
+{
+  "slug": "mcp-tool-call",
+  "category": "ML and LLM",
+  "title": "An MCP tool call",
+  "goal": "Follow one MCP tool call from your message to the answer, one message at a time: you, the host app, the model, the MCP server and the order system behind it. Show that the model only writes a request, that the host asks you and makes the call, and what the model does and does not see. Let me send a bad date so the first call fails and the model corrects itself, let me say no to the call, and let me connect more tools to see their descriptions fill what the model reads.",
+  "a": {
+    "lib": "story",
+    "form": "step-by-step story",
+    "explanation": "Five lanes with icons, one message travelling at a time, and two panels under them. The left panel lists what the model reads on its latest call, with a bar for each block, so you see the conversation sent again each time and how much of it is tool descriptions. The right panel lists what has reached the MCP server: a tool name and two inputs, never your message. Turn on the bad date and the error appears in the model's list before its corrected request. It shows both sides at once, which a sequence diagram cannot.",
+    "caveats": [
+      "Token counts are round illustrative numbers (150 per tool description), so read the proportions and not the totals",
+      "One host, one server and one tool call: real sessions hold several servers and many calls",
+      "On a phone the bars are left out and only the tool descriptions keep their number"
+    ]
+  },
+  "b": {
+    "lib": "svg",
+    "form": "sequence diagram",
+    "explanation": "A sequence diagram, the notation the MCP specification uses: one lifeline per participant and one numbered arrow per message, replies dashed. Each message lights up in turn while the ones still to come stay faint, and the caption says what it does. Blue arrows are between you, the host and the model; orange arrows cross to the MCP server. It is the version to keep beside the specification. What each participant knows has to be read from the arrows; it is not drawn.",
+    "caveats": [
+      "Message labels are plain words, not the JSON-RPC bodies; only tools/list and tools/call are the protocol's own names",
+      "With the bad date there are 18 rows, so on a phone the text is small (11 px) and one long label is cut short"
+    ]
+  },
+  "c": {
+    "lib": "svg",
+    "form": "highlight table",
+    "explanation": "A table of every piece of information against every participant. A cell fills in at the step when that participant first has it, and is outlined where the information starts. At the end the empty cells say never, and the ones that matter are outlined: the model never gets the server's key or the full order record, and the MCP server never gets your message. It answers the question a security reviewer asks. It does not show the order of messages as clearly as the other two.",
+    "caveats": [
+      "It shows the first time each participant sees something, not every time: the model rereads the whole conversation on each call",
+      "What a server or host keeps afterwards, such as logs, is outside this table"
+    ]
+  }
+}

@@ -234,6 +234,14 @@ iframe.frame[hidden]{display:block!important;position:absolute;inset:0 auto auto
 .chat textarea{min-height:60px}
 .banner{font-size:13px;border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:8px 12px}
 .banner.bad{color:var(--bad)}
+.clipbox{width:min(720px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.clipbox::backdrop{background:rgba(10,14,24,.45)}
+.clipbody{display:grid;gap:12px;padding:0 16px 16px}
+.clipstage{position:relative;overflow:hidden;background:var(--sunk);border:1px solid var(--line);border-radius:8px;margin:0 auto}
+.clipstage iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
+.cliprow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.cliprow label{display:flex;gap:8px;align-items:center;font-size:13px}
+.clipbox progress{width:100%;accent-color:var(--accent)}
 .guide-backdrop{position:fixed;inset:0;background:rgba(10,14,24,.35);z-index:90}
 .guide-backdrop[hidden]{display:none}
 .guide{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);z-index:91;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(0,0,0,.18)}
@@ -403,6 +411,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
   <div class="ggrid" id="galGrid"></div>
 </main>
 
+<dialog class="clipbox" id="clipBox" aria-labelledby="clipTitle"></dialog>
 <div class="guide-backdrop" id="guideBackdrop" hidden></div>
 <div class="guide" id="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle" hidden>
   <div class="guide-head">
@@ -1055,7 +1064,9 @@ function buildPane(id) {
       el("div", { class: "foot-actions" },
         el("button", { class: "btn small", type: "button", "data-r": "repair", hidden: true, "data-gen": "1", "data-claude": "1", text: "Fix errors", onclick: () => repair(id) }),
         el("button", { class: "btn small", type: "button", text: "Reload preview", onclick: () => loadPreview(id) }),
+        el("button", { class: "btn small", type: "button", "data-r": "link", hidden: true, text: "Copy link", title: linkTitle("this version full screen, with the look and control values you have set"), onclick: e => copyLink(e.currentTarget, state.source, id) }),
         el("button", { class: "btn small", type: "button", "data-r": "dl", text: "Download HTML", title: "This version as a standalone page with its controls", onclick: () => download(id) }),
+        el("button", { class: "btn small", type: "button", "data-r": "clip", text: "Save image or clip", title: "A picture of any moment, or the whole lesson played once as a video or GIF: for slides, articles and chat", onclick: () => openClip(id) }),
         el("label", { class: "chk", title: "Put the libraries inside the downloaded file (adds 0.1 to 4.6 MB) so it runs with no internet: for a workshop, a classroom or a locked-down network" },
           el("input", { type: "checkbox", "data-r": "offline", checked: state.offlineDl ? "checked" : null, onchange: e => setOfflineDl(e.target.checked) }), " Works offline"),
         el("button", { class: "btn small", type: "button", "data-r": "course", text: "Export for course", title: "This version as a lesson page: objective, predict prompt, the visual, the check, explain prompt, assumptions", onclick: () => download(id, true) }),
@@ -1174,7 +1185,7 @@ function runEdit(id) {
   const pn = panes[id], v = state.versions.find(x => x.id === id); if (!v) return;
   if (isEdited(id)) {
     v.history = (v.history || []).concat([{ lib: v.lib, code: v.code, explanation: v.explanation, caveats: v.caveats }]).slice(-5);
-    v.code = pn.draft; v.handEdited = true; state.source = null; dropScore(id);
+    v.code = pn.draft; v.handEdited = true; state.source = null; dropLink(); dropScore(id);
     save();
   }
   pn.draft = null; pn.tab = "preview";
@@ -1313,6 +1324,7 @@ function renderPaneStatus(id) {
     pn.errLine && pn.errLine[m] ? el("button", { class: "linkbtn", type: "button", text: "Line " + pn.errLine[m], title: "Show this line in the Source tab", onclick: () => goToLine(id, pn.errLine[m]) }) : null))));
   node.querySelector("[data-r=repair]").hidden = !!pn.libFail || (!pn.errors.length && !(pn.check && !pn.check.pass) && pn.hasContent !== false);
   node.querySelector("[data-r=undo]").hidden = !(v && v.history && v.history.length);
+  node.querySelector("[data-r=link]").hidden = !v || !state.source || state.source === "example";   // only a gallery lesson has a place a link can open
   syncGenButtons();
 }
 
@@ -1491,7 +1503,7 @@ async function draftSpec() {
   try {
     const raw = await sample.json(SPEC_PROMPT + "\n\nRequest: " + JSON.stringify({ goal, view: state.view, library: state.libChoice }), { cache: false });
     const s = validateSpec(raw);
-    state.spec = s; state.specCheck = null; state.editingSpec = false; state.source = null;
+    state.spec = s; state.specCheck = null; state.editingSpec = false; state.source = null; dropLink();
     state.versions = []; for (const id in panes) { panes[id].node?.remove(); delete panes[id]; }
     resetParams(); save(); renderAll(); runSpecCheck();
   } catch (e) {
@@ -1528,7 +1540,7 @@ async function callRenderer(id, lib, mode, extra, busyText) {
     if (prev?.composition && prev.lib === lib && mode !== "fresh") v.composition = prev.composition;
     if (prev && mode !== "fresh") v.history = (prev.history || []).concat([{ lib: prev.lib, composition: prev.composition, code: prev.code, explanation: prev.explanation, caveats: prev.caveats }]).slice(-5);
     state.versions = state.versions.filter(x => x.id !== id).concat(v).sort((a, b) => a.id.localeCompare(b.id));
-    pn.draft = null; state.source = null; dropScore(id);
+    pn.draft = null; state.source = null; dropLink(); dropScore(id);
     save();
     pn.busy = false;
     loadPreview(id);
@@ -1701,6 +1713,7 @@ $("examplePick").addEventListener("change", e => {
 $("btnNew").addEventListener("click", e => confirmReplace(e.currentTarget, "new", () => { resetLab({ goal: "", view: "Auto", libChoice: "recommend", spec: null, versions: [], chat: [] }); $("goal").focus(); }));
 function resetLab(next) {
   for (const id in panes) { panes[id].ctl?.abort(); panes[id].node?.remove(); delete panes[id]; }
+  if (linkName() && !String(linkName()).startsWith(next.source || "\n")) dropLink();   // the address names the lesson on screen, or nothing
   state = next; state.specCheck = null; resetParams(); save(); renderAll(); if (state.spec) runSpecCheck();
 }
 
@@ -1801,6 +1814,7 @@ function renderGallery() {
     img.addEventListener("error", () => img.replaceWith(el("div", { class: "gthumb missing", text: it.title })));
     const open = el("button", { class: "btn small primary", type: "button", text: "Open in lab", onclick: e => galAct(e.currentTarget, "open:" + it.slug, () => openGallery(it)) });
     const reuse = el("button", { class: "btn small", type: "button", text: "Use this prompt", title: "Start a new lesson from this prompt and choose your own view and library", onclick: e => galAct(e.currentTarget, "reuse:" + it.slug, () => reusePrompt(it)) });
+    const link = el("button", { class: "btn small", type: "button", text: "Copy link", title: linkTitle("this lesson"), onclick: e => copyLink(e.currentTarget, it.slug) });
     grid.append(el("article", { class: "gcard", "data-slug": it.slug, "aria-label": it.title },
       img,
       el("div", { class: "gbody" },
@@ -1809,7 +1823,7 @@ function renderGallery() {
         el("p", { class: "ggoal", title: lab.goal, text: lab.goal }),
         el("div", { class: "glibs" }, lab.versions.map(v => el("span", { class: "glib" }, el("span", { class: "tag " + v.id, text: v.id }), libName(v.lib) + " · " + (v.form || (LIBS[v.lib] ? LIBS[v.lib].dim : ""))))),
         el("p", { class: "gteach" }, el("b", { text: "Compare: " }), galTeaches(lab)),
-        el("div", { class: "gact" }, open, reuse))));
+        el("div", { class: "gact" }, open, reuse, link))));
   }
 }
 $("galLib").addEventListener("change", e => { gal.lib = e.target.value; renderGallery(); });
@@ -1840,6 +1854,155 @@ function showPage(p) {
   else renderGallery();
 }
 $("pageSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showPage(b.dataset.page); });
+
+/* ---------- Save image or clip (clip.js, loaded the first time) ----------
+   The version runs again in a frame of its own at the chosen size; every picture is read from there, one moment at a time. */
+let clipLoad = null, clipRun = null;
+function loadClip() {
+  if (window.labClip) return Promise.resolve(window.labClip);
+  if (!clipLoad) clipLoad = new Promise(res => {
+    const sc = document.createElement("script"); sc.src = "clip.js";
+    sc.onload = () => res(window.labClip || null); sc.onerror = () => { clipLoad = null; res(null); };
+    document.head.append(sc);
+  });
+  return clipLoad;
+}
+function closeClip() {
+  if (clipRun) { clipRun.stopped = true; if (clipRun.stage) clipRun.stage.close(); clipRun = null; }
+  if ($("clipBox").open) $("clipBox").close();
+}
+$("clipBox").addEventListener("close", closeClip);
+async function openClip(id) {
+  const v = state.versions.find(x => x.id === id), pn = panes[id], box = $("clipBox"); if (!v || !v.code || !pn || !pn.iframe) return;
+  closeClip();
+  const run = clipRun = { id, stopped: false, busy: false, stage: null, frac: pn.time ? pn.time.frac : null };
+  const now = run.frac, seen = pn.iframe.getBoundingClientRect(), even = n => Math.max(2, Math.round(n / 2) * 2), title = state.spec.title;
+  const sizes = [["Wide, 1280 \u00d7 720", 1280, 720]];
+  if (seen.width > 200 && seen.height > 200) sizes.push(["As in the lab, " + even(seen.width) + " \u00d7 " + even(seen.height), even(seen.width), even(seen.height)]);
+  const stageBox = el("div", { class: "clipstage" }), note = el("p", { class: "note", role: "status", "data-r": "clipnote" }), bar = el("progress", { max: 1, value: 0, hidden: true, "aria-label": "Saving" });
+  const size = el("select", { onchange: () => start() }, sizes.map((z, i) => el("option", { value: String(i), text: z[0] })));
+  const moments = [["Now", now], ["35%", 0.35], ["70%", 0.7], ["End", 1]];
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Moment" }, moments.map(([t, f]) => el("button", { type: "button", text: t, "aria-pressed": String(t === "Now"), onclick: e => {
+    run.frac = f; for (const b of seg.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); show(); } })));
+  const when = el("div", { class: "cliprow", hidden: true }, el("span", { text: "Moment" }), seg);
+  const btn = (key, text, primary) => el("button", { class: "btn" + (primary ? " primary" : ""), type: "button", "data-r": key, text, disabled: true });
+  const png = btn("clippng", "Save image", true), video = btn("clipvideo", "Save video"), gif = btn("clipgif", "Save GIF"), stop = el("button", { class: "btn", type: "button", "data-r": "clipstop", hidden: true, text: "Stop" });
+  box.innerHTML = "";
+  box.append(el("div", { class: "guide-head", style: "border:0" }, el("h2", { id: "clipTitle", text: "Save version " + id + " as an image or a clip" }), el("button", { class: "btn small", type: "button", text: "Close", onclick: closeClip })),
+    el("div", { class: "clipbody" }, stageBox, el("div", { class: "cliprow" }, el("label", {}, "Size", size)), when, el("div", { class: "cliprow" }, png, video, gif, stop), bar, note));
+  box.showModal();
+  const kit = await loadClip(); if (run.stopped) return;
+  if (!kit) { note.textContent = "This part of the lab couldn't load. Check your connection, then close this and try again."; return; }
+  const show = () => { if (run.stage && run.stage.timeline) run.stage.frame.contentWindow.postMessage({ __host: 1, type: "seek", frac: run.frac == null ? 1 : run.frac }, "*"); };
+  const enable = () => { const off = run.busy || !run.ready; for (const b of [png, video, gif, size, ...seg.children]) b.disabled = off; stop.hidden = !run.busy; bar.hidden = !run.busy; };
+  async function start() {
+    const [, w, h] = sizes[Number(size.value)], k = Math.min(1, (box.clientWidth - 34) / w, 400 / h);
+    if (run.stage) run.stage.close();
+    run.ready = false; enable(); note.textContent = "Getting the picture ready\u2026";
+    stageBox.style.width = w * k + "px"; stageBox.style.height = h * k + "px";
+    const S = run.stage = kit.stage(buildDoc(v.lib, v.code, state.spec, Object.assign({}, params), v.composition), w, h, stageBox);
+    S.frame.style.transform = "scale(" + k + ")";
+    try { await S.ready; } catch (e) { if (run.stage === S && !run.stopped) note.textContent = "This version can't be saved as a picture: " + e.message + "."; return; }
+    const format = S.timeline ? await kit.videoFormat(w, h, 25) : null; if (run.stage !== S || run.stopped) return;
+    run.ready = true; when.hidden = !S.timeline; gif.hidden = !S.timeline; video.hidden = !format;
+    if (format) video.textContent = "Save video (" + { mp4: "MP4", webm: "WebM" }[format.ext] + ")";
+    note.textContent = S.timeline ? "A clip plays the lesson once (" + S.duration.toFixed(0) + " seconds) with the controls as you set them, then holds the end for a second." + (format ? "" : " This browser can't make a video, so the clip is a GIF.") : "This version has no steps to play, so it saves as an image.";
+    show(); enable();
+  }
+  // make() returns { blob, ext }; the file name says which moment or clip it is
+  async function save(tail, make) {
+    run.busy = true; bar.value = 0; enable(); note.textContent = tail === "clip" ? "Drawing the clip, frame by frame. Keep this tab in front." : "Saving\u2026";
+    try {
+      const f = await make(), name = slug(title) + "-" + id + (tail ? "-" + tail : "") + "." + f.ext;
+      if (run.stopped) return;
+      await saveTextFile(name, f.blob, f.blob.type);
+      const mb = f.blob.size / 1048576; note.textContent = "Saved " + name + " (" + (mb < 0.95 ? Math.max(1, Math.round(f.blob.size / 1024)) + " KB" : mb.toFixed(1) + " MB") + ", " + f.width + " \u00d7 " + f.height + ").";
+    } catch (e) {
+      if (run.stopped) return;
+      note.textContent = run.halt ? "Stopped. Nothing was saved." : e && e.code === "declined" ? "Not saved." : "That didn't work: " + (e && e.message || e) + ".";
+    } finally { run.halt = false; run.busy = false; if (!run.stopped) enable(); }
+  }
+  const clip = format => () => save("clip", () => kit.clip(run.stage, { format, fps: format === "gif" ? 10 : 25, progress: x => { bar.value = x; }, stopped: () => run.stopped || run.halt }));
+  png.addEventListener("click", () => save(run.stage.timeline ? "t" + Math.round((run.frac == null ? 1 : run.frac) * 100) : "", async () => { const px = await run.stage.grab(run.frac, 2); return { blob: await kit.png(px), ext: "png", width: px.width, height: px.height }; }));
+  video.addEventListener("click", clip("video")); gif.addEventListener("click", clip("gif"));
+  stop.addEventListener("click", () => { run.halt = true; });
+  start();
+}
+
+/* ---------- Links that open one lesson ----------
+   #mcp-tool-call opens the lesson, #mcp-tool-call-b its version B full screen. Letters, digits and hyphens only: inside Claude
+   nothing else of an address reaches the page. A copy on a web server also reads ?look=studio&path=2 for the look and controls. */
+const LOOKS = ["night", "studio", "blueprint", "slate", "graphite", "forest", "paper"];
+function linkName() { const h = location.hash.slice(1).toLowerCase(); return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(h) && !document.getElementById(h) ? h : ""; }
+function parseLink(name, slugs) {
+  if (slugs.includes(name)) return { slug: name, id: null };
+  const m = /^(.+)-([a-f])$/.exec(name);
+  return m && slugs.includes(m[1]) ? { slug: m[1], id: m[2].toUpperCase() } : null;
+}
+// Control values from the query: known controls only, inside the control's range and on its steps
+function linkValues(search, spec) {
+  const q = new URLSearchParams(search), out = {};
+  for (const c of spec.params) {
+    const v = q.get(c.id) === null || q.get(c.id).trim() === "" ? NaN : Number(q.get(c.id));
+    if (isFinite(v)) out[c.id] = Number((c.min + Math.round((Math.min(c.max, Math.max(c.min, v)) - c.min) / c.step) * c.step).toFixed(6));
+  }
+  return { look: LOOKS.includes(q.get("look")) ? q.get("look") : null, params: out };
+}
+function dropLink() { if (linkName()) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+function linkFor(slug, id) {
+  const hash = "#" + slug + (id ? "-" + id.toLowerCase() : ""), q = new URLSearchParams();
+  if (window.claude) return hash;
+  if (id) {
+    if (state.theme && state.theme !== "night") q.set("look", state.theme);
+    for (const c of state.spec.params) if (params[c.id] !== c.value) q.set(c.id, params[c.id]);
+  }
+  return location.href.replace(/[?#].*$/, "") + (String(q) ? "?" + q : "") + hash;
+}
+function linkTitle(what) { return "Copy a link that opens " + what + (window.claude ? ". Inside Claude this copies the ending, such as #mcp-tool-call-b: add it to the address of this page" : ""); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const t = el("textarea", { class: "sr", "aria-hidden": "true" }); t.value = text; document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  t.remove(); return ok;
+}
+async function copyLink(btn, slug, id) {
+  const text = linkFor(slug, id), ok = await copyText(text);
+  btn.dataset.link = text; btn.textContent = !ok ? "Copy failed" : window.claude ? "Copied " + text : "Link copied"; btn.focus();
+  setTimeout(() => { btn.textContent = "Copy link"; }, 2500);
+}
+function linkBanner(text, ...acts) {
+  const box = $("specBox"); box.querySelectorAll(".banner.bad").forEach(n => n.remove());
+  const b = el("div", { class: "banner bad", role: "alert", "data-r": "linkask" }, text + " ", acts.flatMap(([label, run]) => [el("button", { class: "btn small", type: "button", text: label, onclick: () => { b.remove(); run(); } }), " "]));
+  box.prepend(b); b.scrollIntoView({ block: "nearest" });
+}
+async function followLink() {
+  const name = linkName(); if (!name) return;
+  const items = await loadGallery();
+  if (name !== linkName()) return;                                   // another link was followed while the gallery loaded
+  if (!items) { showPage("lab"); linkBanner("The gallery couldn't load, so this link can't open its lesson. Check your connection, then reload the page."); galLoad = null; return; }
+  const to = parseLink(name, items.map(it => it.slug));
+  if (!to) { showPage("lab"); linkBanner("No lesson here is called \u201c" + name + "\u201d. It may have been renamed.", ["Browse all lessons", () => { dropLink(); showPage("inspire"); }]); return; }
+  const open = () => openLink(items.find(it => it.slug === to.slug), to.id);
+  if (!hasOwnWork()) { open(); return; }
+  showPage("lab");
+  linkBanner("This link opens \u201c" + items.find(it => it.slug === to.slug).title + "\u201d. Replace your current lesson?", ["Replace", open], ["Keep mine", dropLink]);
+}
+function openLink(it, id) {
+  document.querySelectorAll(".pane.max").forEach(n => n.classList.remove("max")); document.body.classList.remove("has-max");
+  if (state.source === it.slug) showPage("lab"); else openGallery(it);
+  const { look, params: values } = linkValues(location.search, state.spec);
+  Object.assign(params, values);
+  if (look) state.theme = look;
+  if (look || Object.keys(values).length) { save(); renderAll(); for (const k in panes) loadPreview(k); }
+  if (!id) return;
+  const pn = panes[id];
+  if (!pn || !state.versions.some(v => v.id === id)) { linkBanner("This lesson has no version " + id + ", so the whole lesson is open."); return; }
+  if (pn.tab !== "preview") { pn.tab = "preview"; renderPaneBody(id); }
+  // Full screen proper needs a click from the reader, so a link fills the window; Esc or Exit full screen shows the lesson
+  pn.node.classList.add("max"); document.body.classList.add("has-max"); updateFsBtn(id);
+  pn.node.querySelector("[data-r=fs]").focus({ preventScroll: true });
+}
+window.addEventListener("hashchange", followLink);
 
 /* ---------- Export and import a lesson as JSON ---------- */
 const LESSON_FORMAT = 1;
@@ -1874,7 +2037,7 @@ function parseLesson(text, chartOnly = false) {
   if (!L || typeof L !== "object") throw new Error("That file isn't a Visualization Lab lesson (no \"lesson\" with a spec and versions).");
   const out = { goal: String(L.goal || ""), view: ["Auto", "2D", "3D"].includes(L.view) ? L.view : "Auto", libChoice: typeof L.libChoice === "string" ? L.libChoice : "recommend",
     spec: null, versions: [], chat: Array.isArray(L.chat) ? L.chat.filter(m => m && typeof m.content === "string" && /^(user|assistant)$/.test(m.role)).map(m => ({ role: m.role, content: m.content })) : [],
-    theme: ["night", "studio", "blueprint", "slate", "graphite", "forest", "paper"].includes(L.theme) ? L.theme : "night", sync: L.sync !== false };
+    theme: LOOKS.includes(L.theme) ? L.theme : "night", sync: L.sync !== false };
   if (L.spec) out.spec = validateSpec(L.spec);
   if (Array.isArray(L.versions)) for (const v of L.versions) {
     if (!v || !/^[A-F]$/.test(v.id) || typeof v.code !== "string") continue;
@@ -2008,6 +2171,7 @@ renderAll();
 if (state.spec && !state.specCheck) runSpecCheck();
 syncGenButtons();
 try { if (localStorage.getItem("vislab:page") === "inspire") showPage("inspire"); } catch (e) {}
+followLink();
 $("galSearch").placeholder = "Search " + GALLERY_COUNT + " lessons\u2026";
 (async () => {
   try {

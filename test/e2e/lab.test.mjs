@@ -233,6 +233,57 @@ test('gallery: loads on demand, filters, surprise me, open in lab, use this prom
   await ctx.close();
 });
 
+test('links: #lesson opens a gallery lesson, #lesson-b its version B full screen with the look and controls of the address', async () => {
+  const at = tail => url.replace(/[?#].*$/, '') + tail;
+  const { ctx, page, errors } = await fresh();
+  await page.goto('about:blank'); await page.goto(at('?look=studio&path=2&otherTools=999#mcp-tool-call-b')); await page.waitForSelector('.pane.max');
+  assert.equal(await page.$eval('#specBox h3', n => n.textContent), 'An MCP tool call, end to end');
+  assert.equal(await page.$eval('.pane.max', n => n.dataset.vid), 'B');
+  assert.equal(await page.$eval('#themeSel', n => n.value), 'studio');
+  assert.equal(await page.$eval('#p-path [aria-pressed="true"]', n => n.textContent), 'You say no');
+  assert.equal(await page.$eval('#p-otherTools', n => n.value), '60', 'a value past the end of a control stops at the end');
+  assert.ok(allPass(await statuses(page)), JSON.stringify(await statuses(page)));
+  await page.keyboard.press('Escape');
+  assert.equal(await page.$$eval('.pane.max', n => n.length), 0);
+  // the version's own Copy link gives the same address back
+  await page.click('.pane[data-vid="B"] [data-r=link]');
+  await page.waitForFunction(() => document.querySelector('.pane[data-vid="B"] [data-r=link]').dataset.link);
+  assert.equal(await page.$eval('.pane[data-vid="B"] [data-r=link]', n => n.dataset.link), at('?look=studio&path=2&otherTools=60#mcp-tool-call-b'));
+  // another link while the page is open, then a name no lesson has
+  await page.evaluate(() => { location.hash = '#eval-regression'; });
+  await page.waitForFunction(() => document.querySelector('#specBox h3')?.textContent === 'An eval suite catches a regression');
+  await page.evaluate(() => { location.hash = '#no-such-lesson'; });
+  await page.waitForSelector('[data-r=linkask]');
+  assert.match(await page.$eval('[data-r=linkask]', n => n.textContent), /No lesson here is called .no-such-lesson/);
+  assert.equal(await page.$eval('#specBox h3', n => n.textContent), 'An eval suite catches a regression', 'the lesson on screen stays');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('links: a link asks before it replaces the designer\'s own work, and the gallery cards copy one', async () => {
+  const { ctx, page } = await fresh();
+  await openEditor(page, 'A');
+  await page.evaluate(() => { const ed = CM.EditorView.findFromDOM(document.querySelector('.pane[data-vid="A"] .cm-editor')); ed.dispatch({ changes: { from: 0, insert: '// mine\n' } }); });
+  await page.click('.pane[data-vid="A"] [data-r=run]'); await sleep(800);
+  assert.equal(await page.$eval('.pane[data-vid="A"] [data-r=link]', n => n.hidden), true, 'an edited lesson has no link: the gallery holds the original');
+  const mine = await page.$eval('#specBox h3', n => n.textContent);
+  await page.evaluate(() => { location.hash = '#medallion-layers'; });
+  await page.waitForSelector('[data-r=linkask]');
+  await page.click('[data-r=linkask] button:nth-of-type(2)');
+  assert.equal(await page.$eval('#specBox h3', n => n.textContent), mine);
+  assert.equal(await page.evaluate(() => location.hash), '', 'Keep mine clears the link, so a reload does not ask again');
+  await page.evaluate(() => { location.hash = '#medallion-layers'; });
+  await page.waitForSelector('[data-r=linkask]');
+  await page.click('[data-r=linkask] button:nth-of-type(1)');
+  await page.waitForFunction(() => document.querySelector('#specBox h3')?.textContent !== '' && !document.querySelector('[data-r=linkask]'));
+  assert.notEqual(await page.$eval('#specBox h3', n => n.textContent), mine);
+  await page.click('#pageSeg [data-page="inspire"]'); await page.waitForSelector('.gcard[data-slug="mcp-tool-call"]');
+  await page.click('.gcard[data-slug="mcp-tool-call"] .gact button:nth-child(3)');
+  await page.waitForFunction(() => document.querySelector('.gcard[data-slug="mcp-tool-call"] .gact button:nth-child(3)').dataset.link);
+  assert.match(await page.$eval('.gcard[data-slug="mcp-tool-call"] .gact button:nth-child(3)', n => n.dataset.link), /vislab\.test\.html#mcp-tool-call$/);
+  await ctx.close();
+});
+
 test('empty state offers the examples; the header shows the current lesson; typing in search opens Get inspired', async () => {
   const { ctx, page, errors } = await fresh();
   // the lab opens on the gallery opener, so the chip names it; New lab clears to the empty state with its example chips

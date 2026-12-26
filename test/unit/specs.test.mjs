@@ -117,3 +117,10 @@ test('lesson claims: key terms are unique, in weight order, and the count follow
     assert.ok(m.terms.every((t, i) => i === 0 || m.terms[i - 1].weight >= t.weight));
   }
 });
+
+test('choice buttons fit one row in a course page on a phone (338 px): about 6.6 px a letter and 22 px a button', () => {
+  for (const s of fs.readdirSync(path.join(root, 'gallery/items'))) {
+    const j = json(`gallery/items/${s}/spec.json`); if (!(j.ui && j.ui.choiceButtons)) continue;
+    for (const p of j.params) if (p.labels) { const w = p.labels.join('').length * 6.6 + p.labels.length * 22 + 8; assert.ok(w <= 338, `${s}: "${p.labels.join('", "')}" needs about ${Math.round(w)} px`); }
+  }
+});
