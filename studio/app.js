@@ -126,11 +126,27 @@ function refine() {
   const claude = job.request.mode === 'claude' && boot.claude.ready, busy = working(c), change = data => attempt(async () => { job = await api('/' + job.id + '/change/' + c.id, data); draw(); poll(); });
   const ask = h('textarea', { id: 'ask', rows: '3', maxlength: '1000', placeholder: 'For example: make the review path stand out' }), title = h('input', { id: 'title', type: 'text', maxlength: '100', value: r.title }), theme = h('select', { id: 'theme' }, ...boot.THEMES.map(t => h('option', { value: t, selected: t === r.theme }, t[0].toUpperCase() + t.slice(1)))), notes = h('textarea', { id: 'notes', rows: '4', maxlength: '1000' }, r.notes);
   const values = r.params.map(p => h('input', { id: 'v-' + p.id, type: 'number', min: String(p.min), max: String(p.max), step: String(p.step), value: String(p.value) }));
-  const save = (format, text, sub) => btn([h('span', { style: 'flex:1;text-align:left' }, text, h('small', { style: 'display:block;font-weight:400;color:var(--soft)' }, sub))], e => attempt(async () => {
+  const row = (text, sub) => h('span', { style: 'flex:1;text-align:left' }, text, h('small', { style: 'display:block;font-weight:400;color:var(--soft);overflow-wrap:anywhere' }, sub));
+  const file = (format, text, address = '') => async e => {
     const b = e.currentTarget; b.disabled = true; say('Preparing ' + text);
-    try { const f = await fetch('/api/jobs/' + job.id + '/save/' + c.id + '?format=' + format, { headers: { 'x-studio-token': boot.token } }); if (!f.ok) throw Error((await f.json()).error);
+    try { const f = await fetch('/api/jobs/' + job.id + '/save/' + c.id + '?format=' + format + (address && '&address=' + encodeURIComponent(address)), { headers: { 'x-studio-token': boot.token } }); if (!f.ok) throw Error((await f.json()).error);
       const a = h('a', { href: URL.createObjectURL(await f.blob()), download: f.headers.get('x-file-name') }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); say(text + ' saved'); } finally { b.disabled = false; }
-  }), { 'data-format': format, disabled: busy || !r.pass, style: 'min-height:54px' });
+  };
+  const out = (format, text, sub, act) => btn([row(text, sub)], act, { 'data-format': format, disabled: busy || !r.pass, style: 'min-height:54px' });
+  const save = (format, text, sub) => out(format, text, sub, e => attempt(() => file(format, text)(e)));
+  // The slide links to the page, so it asks where the page is. The answer can wait: without one, both files come together.
+  const slides = () => {
+    const address = h('input', { id: 'address', type: 'url', maxlength: '500', placeholder: 'https://' }), problem = h('p', { cls: 'note bad', role: 'alert', hidden: true });
+    show('Save as a slide', h('div', { cls: 'field' }, h('label', { for: 'address' }, 'Web address of the interactive page (optional)'), address,
+      h('span', { cls: 'soft small' }, 'With an address you get one slide file that links to it. Google Slides needs this. Without one you get a zip with the slide and the page: keep them in the same folder and the link works in PowerPoint.')), problem,
+    h('div', { cls: 'row' }, btn('Save the slide', async e => { problem.hidden = true; try { await file('slides', 'Slide', address.value.trim())(e); $('dialog').close(); } catch (x) { problem.textContent = x.message; problem.hidden = false; } }, { cls: 'go', id: 'saveSlide' })));
+  };
+  const share = e => attempt(async () => {
+    const b = e.currentTarget; b.disabled = true; say('Adding to the gallery');
+    try { const g = await api('/' + job.id + '/gallery/' + c.id, {}); say(g.updated ? 'Updated in the gallery' : 'Added to the gallery');
+      show(g.updated ? 'Updated in the gallery' : 'Added to the gallery', h('p', {}, 'Open this address in your browser to see all ' + g.count + ':'), h('p', { cls: 'small', style: 'overflow-wrap:anywhere;user-select:all' }, g.address),
+        h('p', { cls: 'soft small' }, 'Your brief and speaker notes are not in it. To take it out again, delete its folder: ' + g.folder)); } finally { b.disabled = false; }
+  });
   main.replaceChildren(heading('Refine and save', c.id + ' · ' + c.form + ' · revision ' + r.n, h('a', { cls: 'btn', href: '#compare/' + job.id }, 'Compare options')), ...banner(), c.error && !busy ? h('p', { cls: 'note bad', role: 'alert', style: 'margin-bottom:14px' }, c.error) : '',
   h('div', { cls: 'split' }, h('section', { cls: 'card', style: 'flex:1 1 270px', 'aria-label': 'Edit' }, h('h2', {}, 'Edit'),
     claude ? h('div', { cls: 'field' }, h('label', { for: 'ask' }, 'Ask Claude for a change'), ask, h('div', { cls: 'row' }, ...['Simplify it', 'Larger labels'].map(t => btn(t, () => { ask.value = t; ask.focus(); }))), btn('Apply as a new revision', () => ask.value.trim() ? change({ ask: ask.value }) : ask.focus(), { disabled: busy, id: 'apply' })) : h('p', { cls: 'note' }, 'Direct edits use the fields below. A change in your own words needs Claude mode.'),
@@ -139,7 +155,7 @@ function refine() {
     h('div', { cls: 'field' }, h('label', { for: 'notes' }, 'Speaker notes'), notes, h('span', { cls: 'soft small' }, 'Saved pages carry them in a closed section at the bottom.')), btn('Save revision', () => change({ title: title.value, theme: theme.value, notes: notes.value, values: Object.fromEntries(r.params.map((p, i) => [p.id, values[i].valueAsNumber])) }), { cls: 'go', disabled: busy, id: 'saveRevision' })),
   h('section', { cls: 'card', style: 'flex:2 1 420px', 'aria-label': 'Visual' }, busy ? h('div', { cls: 'soft', style: 'text-align:center;padding:120px 0' }, h('div', { cls: 'spin' }), STAGES[c.status], h('div', { style: 'margin-top:14px' }, stopButton())) : frame(c, r), h('p', { cls: 'small ' + (r.pass ? 'ok' : 'fail') }, passed(r) + ' passed'),
     h('div', { cls: 'field' }, h('span', { cls: 'label' }, 'History'), h('div', { cls: 'row' }, ...c.revisions.map(x => btn(x.n + ' · ' + x.label, () => attempt(async () => { job = await api('/' + job.id + '/restore/' + c.id, { revision: x.n }); draw(); }), { 'aria-pressed': String(x.n === c.current), disabled: busy }))))),
-  h('section', { cls: 'card', style: 'flex:1 1 240px', 'aria-label': 'Save' }, h('h2', {}, 'Take it with you'), save('html', 'Interactive page', job.request.offline ? 'One HTML file, works offline' : 'One HTML file, needs internet'), save('course', 'Lesson page', 'With the objective and questions'), save('png', 'PNG image', '1600 × 900'), save('lesson', 'Lab lesson file', 'Opens in Visualization Lab'), h('p', { cls: 'soft small' }, 'Saves the revision shown. Nothing is uploaded.'))));
+  h('section', { cls: 'card', style: 'flex:1 1 240px', 'aria-label': 'Save' }, h('h2', {}, 'Take it with you'), save('html', 'Interactive page', job.request.offline ? 'One HTML file, works offline' : 'One HTML file, needs internet'), save('course', 'Lesson page', 'With the objective and questions'), save('png', 'PNG image', '1600 × 900'), out('slides', 'Slide', 'PowerPoint or Google Slides, with a link', slides), save('bundle', 'Course bundle', 'For the masterclass skill'), save('lesson', 'Lab lesson file', 'Opens in Visualization Lab'), out('gallery', 'Add to the shared gallery', 'A folder: ' + boot.gallery, share), h('p', { cls: 'soft small' }, 'Saves the revision shown. Nothing is uploaded, but a gallery folder that syncs is seen by everyone who shares it.'))));
 }
 
 function draw() {

@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root, read, json, launch, audit } from '../helpers.mjs';
+import { unzip } from '../../src/zip.mjs';
+import { pictureSize } from '../../studio/slides.mjs';
 import { serve } from '../../studio/server.mjs';
 import { rubric } from '../../kit/scoring.mjs';
 import { collect, agreement } from '../../studio/review.mjs';
@@ -26,7 +28,7 @@ const ask = async (prompt, images, signal) => {
 };
 async function open(claude, name) {
   const dir = path.join(root, '.work', name); fs.rmSync(dir, { recursive: true, force: true });
-  const s = await serve({ claude, dir }), ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, acceptDownloads: true }), page = await ctx.newPage(), errors = [];
+  const s = await serve({ claude, dir, gallery: path.join(dir, 'gallery') }), ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, acceptDownloads: true }), page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); await page.goto(s.url);
   return { s, page, errors, dir, close: async () => { await ctx.close(); await s.close(); } };
 }
@@ -35,7 +37,7 @@ const phone = async (page, where) => { await page.setViewportSize({ width: 390, 
 const settled = (page, n) => page.waitForFunction(n => { const bad = document.querySelector('[role=alert]'); if (bad) throw Error(bad.textContent); const v = [...document.querySelectorAll('[data-version]')]; return v.length === n && v.every(x => ['ready', 'failed'].includes(x.dataset.status)) && ![...document.querySelectorAll('button')].some(b => b.textContent === 'Stop'); }, n, { timeout: 400000 });
 const save = async (page, format) => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.click(`[data-format=${format}]`)]); return { name: d.suggestedFilename(), data: fs.readFileSync(await d.path()) }; };
 
-test('Claude mode: brief, three versions, a repair, the review, a change in words, a pick and four files', { timeout: 900000 }, async () => {
+test('Claude mode: brief, three versions, a repair, the review, a change in words, a pick, and every file it saves', { timeout: 900000 }, async () => {
   const { page, errors, close, s, dir } = await open({ ask, via: 'cli', label: 'a stand-in' }, 'studio-claude');
   try {
     await clean(page, 'Describe'); await phone(page, 'Describe');
@@ -64,6 +66,36 @@ test('Claude mode: brief, three versions, a repair, the review, a change in word
     assert.deepEqual([...(await save(page, 'png')).data.subarray(1, 4)].map(b => String.fromCharCode(b)).join(''), 'PNG');
     assert.match(String((await save(page, 'course')).data), /learnerPrompts|predict/i);
     const lesson = JSON.parse((await save(page, 'lesson')).data); assert.equal(lesson.lesson.versions[0].lib, 'svg'); assert.equal(lesson.lesson.notes, 'Say "why" first <b>& pause</b>');
+    // a slide: the finished picture and a link, to the page beside it or to the address given
+    const slide = async address => {
+      await page.click('[data-format=slides]'); await clean(page, 'Save as a slide'); if (address) await page.fill('#address', address);
+      const [d] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.click('#saveSlide')]); return { name: d.suggestedFilename(), files: unzip(fs.readFileSync(await d.path())) };
+    };
+    const both = await slide(''), deck = Object.keys(both.files).find(f => f.endsWith('.pptx')), beside = Object.keys(both.files).find(f => f.endsWith('.html'));
+    assert.match(both.name, /-slide\.zip$/); assert.match(String(both.files[beside]), /#0b6b3a/, 'the page of the revision shown');
+    assert.ok(String(unzip(both.files[deck])['ppt/slides/_rels/slide1.xml.rels']).includes('Target="' + path.basename(beside) + '" TargetMode="External"'));
+    const one = await slide('https://example.org/visual?a=1&b=2'); assert.match(one.name, /\.pptx$/);
+    assert.ok(String(one.files['ppt/slides/_rels/slide1.xml.rels']).includes('Target="https://example.org/visual?a=1&amp;b=2"'));
+    assert.match(String(one.files['ppt/notesSlides/notesSlide1.xml']), /Say &quot;why&quot; first/);
+    const drawn = await page.evaluate(async b64 => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, one.files['ppt/media/image1.png'].toString('base64'));
+    assert.deepEqual(drawn, [pictureSize.width, pictureSize.height]);
+    for (const [name, data] of Object.entries(one.files)) if (/xml$|rels$/.test(name)) assert.equal(await page.evaluate(x => new DOMParser().parseFromString(x, 'application/xml').querySelector('parsererror')?.textContent || '', String(data)), '', name);
+    await page.click('[data-format=slides]'); await page.fill('#address', 'example'); await page.click('#saveSlide'); await page.waitForSelector('dialog [role=alert]:visible'); await page.click('#closeDialog');
+    // the course bundle: pasted into another page as it is, it runs in its frame and passes its check
+    const course = unzip((await save(page, 'bundle')).data), inBundle = f => String(course[Object.keys(course).find(k => k.endsWith('/' + f))]), handed = JSON.parse(inBundle('lesson.json'));
+    assert.deepEqual([handed.winner, handed.revision, handed.check.pass, handed.speakerNotes], ['A', 2, true, 'Say "why" first <b>& pause</b>']); assert.doesNotMatch(inBundle('visual.html'), /Say "why" first/);
+    const deckPage = await page.context().newPage(); await deckPage.setContent('<!doctype html><title>Course</title><style>body{color:red}</style><h1>Slide</h1>' + inBundle('embed.html'));
+    const lab = await (await deckPage.waitForSelector('iframe.lab-embed')).contentFrame(); await lab.waitForFunction(() => window.__ready);
+    assert.equal(await lab.evaluate(() => window.__check.pass), true); assert.equal(await lab.evaluate(() => { try { return parent.document.title; } catch { return 'blocked'; } }), 'blocked');
+    assert.ok(await lab.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), 'the whole visual fits its frame'); await deckPage.close();
+    // the shared gallery: a folder with an index, no server and no repository; adding again replaces
+    await page.click('[data-format=gallery]'); await page.waitForSelector('dialog[open]', { timeout: 120000 }); assert.match(await page.textContent('dialog'), /Added to the gallery/); await clean(page, 'Added to the gallery'); await page.click('#closeDialog');
+    await page.click('[data-format=gallery]'); await page.waitForSelector('dialog[open]', { timeout: 120000 }); assert.match(await page.textContent('dialog'), /Updated in the gallery/); await page.click('#closeDialog');
+    const shared = await page.context().newPage(), seen = []; shared.on('pageerror', e => seen.push(e.message)); await shared.goto(pathToFileURL(path.join(dir, 'gallery/index.html')).href);
+    assert.equal(await shared.locator('li').count(), 1); assert.ok(await shared.evaluate(async () => { const i = document.images[0]; i.loading = 'eager'; await i.decode(); return i.naturalWidth === 1600; })); assert.deepEqual(await audit(shared), [], 'the gallery index');
+    await shared.click('li a'); await shared.waitForFunction(() => window.__ready); assert.deepEqual(seen, []); await shared.close();
+    const added = path.join(dir, 'gallery', fs.readdirSync(path.join(dir, 'gallery')).find(f => !f.endsWith('.html'))), all = fs.readdirSync(added).filter(f => !f.endsWith('.png')).map(f => fs.readFileSync(path.join(added, f), 'utf8')).join('');
+    assert.ok(!all.includes('Say \\"why\\"') && !all.includes('id="speakerNotes"'), 'speaker notes stay with the speaker');
     // the saved page opens on its own, with the notes closed until the speaker opens them
     const file = path.join(dir, 'saved.html'), saved = await page.context().newPage(), bad = []; fs.writeFileSync(file, html.data);
     saved.on('pageerror', e => bad.push(e.message)); await saved.goto(pathToFileURL(file).href);

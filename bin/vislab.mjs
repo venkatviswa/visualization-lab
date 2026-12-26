@@ -11,9 +11,11 @@ const HELP = `Visualization Lab ${read('package.json').version}
   visualization-lab setup     once: Chromium for the checks, and the drawing libraries
   visualization-lab studio    open the Studio in a browser    [--port 8790] [--no-open]
   visualization-lab review    blind scoring by people         pack [project] | report [folder]
+  visualization-lab gallery   the shared gallery's address    set VISLAB_GALLERY to a folder a team shares
   visualization-lab mcp       the MCP server, over stdio      (your MCP client runs this one)
 
 Studio projects are kept in ${places().projects}
+The shared gallery is in    ${places().gallery}
 `;
 const [name, ...args] = process.argv.slice(2);
 
@@ -34,6 +36,7 @@ async function setup() {
 if (name === 'mcp') await import('../mcp/server.mjs');
 else if (name === 'studio') await (await import('../studio/server.mjs')).main(args);
 else if (name === 'review') await (await import('../studio/review.mjs')).main(args).catch(e => { console.error(e.message); process.exitCode = 1; });
+else if (name === 'gallery') await (await import('../studio/gallery.mjs')).main();
 else if (name === 'setup') await setup();
 else if (['-v', '--version'].includes(name)) console.log(read('package.json').version);
 else if (!name || ['help', '-h', '--help'].includes(name)) console.log(HELP);

@@ -100,9 +100,10 @@ test('package: open_studio starts the Studio, which builds and checks a visual, 
 });
 
 test('places: a checkout keeps things in itself, an installed package in the home folder, and VISLAB_HOME wins', () => {
-  assert.deepEqual(places({}, true), { projects: path.join(root, '.work/studio'), libraries: path.join(root, '.cdn') });
+  assert.deepEqual(places({}, true), { gallery: path.join(root, '.work/gallery'), projects: path.join(root, '.work/studio'), libraries: path.join(root, '.cdn') });
   assert.equal(places({}, false).projects, path.join(os.homedir(), '.visualization-lab/studio'));
   assert.equal(places({ VISLAB_HOME: tmp }, true).libraries, path.join(tmp, 'lib'));
+  assert.deepEqual([places({ VISLAB_HOME: tmp }, true).gallery, places({ VISLAB_HOME: tmp, VISLAB_GALLERY: '/team/visuals' }, false).gallery], [path.join(tmp, 'gallery'), path.resolve('/team/visuals')]);
   assert.deepEqual([command('studio', true), command('studio', false)], ['npm run studio', 'visualization-lab studio']);
 });
 

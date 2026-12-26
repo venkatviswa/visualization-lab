@@ -19,6 +19,10 @@ import { libraryFiles } from '../scripts/libfiles.mjs';
 import { parseTable, inputFrom, titleFrom } from './table.mjs';
 import { FILL_NOTE, fillPrompt, fill } from './fill.mjs';
 import { fromProject, makePack, folder as reviews } from './review.mjs';
+import { slide, linkTo, pictureSize } from './slides.mjs';
+import { bundle } from './course.mjs';
+import { add as addToGallery } from './gallery.mjs';
+import { zip } from '../src/zip.mjs';
 
 const kit = f => path.join(root, 'kit', f);
 // Node 20 and early 22 know the same lock under its first name.
@@ -91,7 +95,7 @@ const withNotes = (html, notes) => {
 };
 
 // compared: the forms every Claude job builds, in place of the ones Claude proposes (scripts/fill_check.mjs).
-export function createEngine({ dir = places().projects, ask = null, advise = configuredAdvisor(), parallel = 2, compared = null } = {}) {
+export function createEngine({ dir = places().projects, gallery = places().gallery, ask = null, advise = configuredAdvisor(), parallel = 2, compared = null } = {}) {
   const jobs = new Map(), stops = new Map();
   // What Stop ends: a job's first run, and every change to one of its versions.
   const begin = id => { const ctl = new AbortController(); if (!stops.has(id)) stops.set(id, new Set()); stops.get(id).add(ctl); return ctl; };
@@ -140,7 +144,7 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       if (!lineOut) throw Error(noBrowser(v.err) || 'The checks did not run: ' + (reason(v.err) || 'no result'));
       const r = { ...JSON.parse(lineOut), selfContained };
       const checks = checksFrom(r), pass = r.pass && checks.every(k => k.pass !== false);
-      Object.assign(rev, { pass, checks, kb: r.kb, loadMs: r.loadMs, status: r.status, problems: pass ? '' : why(r, checks),
+      Object.assign(rev, { pass, checks, check: r.check && { pass: r.check.pass, detail: r.check.detail }, kb: r.kb, loadMs: r.loadMs, status: r.status, problems: pass ? '' : why(r, checks),
         shot: path.basename(r.shots.find(f => f.endsWith('t100.png')) || r.shots[0]), phone: 'phone.png' });
     });
     c.revisions.push(rev); c.current = rev.n; c.status = rev.pass ? 'ready' : 'failed'; c.error = rev.pass ? '' : rev.problems.split('\n')[0]; save(job);
@@ -298,10 +302,21 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     catch (e) { job.status = ctl.signal.aborted ? 'stopped' : 'failed'; job.error = ctl.signal.aborted ? '' : e.message; }
     job.stage = ''; end(job.id, ctl); save(job);
   }
+  // ---- What leaves the Studio
+  const shown = (id, version) => { const job = get(id), c = candidate(job, version), rev = current(c); if (!rev) throw Error('There is nothing to save yet.');
+    return { job, c, rev, name: (rev.spec.title || 'visual').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'visual' }; };
+  const made = (job, file, data, name, type) => { const to = path.join(folder(job.id), file); fs.writeFileSync(to, data); return { file: to, name, type }; };
+  async function picture(job, c, rev, file, { width = 1600, height = 900 } = {}) {
+    const to = path.join(folder(job.id), file), r = await node([path.join(root, 'studio/shot.mjs'), path.join(folder(job.id), c.id + '.' + rev.n + '.html'), to, String(width), String(height)]);
+    if (r.code) throw Error('The image was not made: ' + (noBrowser(r.err) || reason(r.err))); return { file: to, ...JSON.parse(r.out.trim().split('\n').at(-1)) };
+  }
+  const labLesson = (job, c, rev, { goal = job.request.goal, notes = rev.notes } = {}) => JSON.stringify({ visualizationLab: 1, lesson: { goal, theme: rev.theme, view: 'Auto', libChoice: 'recommend', chat: [], spec: rev.spec, notes,
+    versions: [{ id: 'A', lib: c.lib, ...(c.composition ? { composition: c.composition } : {}), form: c.form, code: rev.code, explanation: rev.explanation, caveats: [] }] } }, null, 1);
+
   const needClaude = () => { if (!ask) throw Error('Claude is not connected. Use Direct mode, or sign in to Claude Code and restart the Studio.'); };
   const idle = c => { if (!['ready', 'failed'].includes(c.status)) throw Error('Version ' + c.id + ' is still being worked on.'); };
   return {
-    dir, get, folder, current,
+    dir, gallery, get, folder, current,
     create(raw) {
       const request = cleanRequest(raw); if (request.mode === 'claude') needClaude();
       const job = { id: randomUUID(), at: new Date().toISOString(), request, status: 'working', stage: '', title: '', spec: null, candidates: [], bestFit: null, winner: null, scoring: null, notice: '', error: '' };
@@ -342,25 +357,41 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       const job = get(id); if (!job) throw Error('No such project.'); if (job.status === 'working' || job.candidates.some(c => !['ready', 'failed'].includes(c.status))) throw Error('Wait until every version is finished.');
       return makePack(reviews(dir), ...fromProject(job, folder(job.id)));
     },
-    async output(id, version, format) {
-      const job = get(id), c = candidate(job, version), rev = current(c); if (!rev) throw Error('There is nothing to save yet.');
-      const name = (rev.spec.title || 'visual').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'visual';
+    // A copy of the version shown, in one of FORMATS. address: where the interactive page is online, for the link on a slide.
+    async output(id, version, format, { address = '' } = {}) {
+      const { job, c, rev, name } = shown(id, version), offline = job.request.offline;
       if (format === 'html' || format === 'course') {
-        const course = format === 'course', { file } = await build(job, c, rev, { offline: job.request.offline, course, name: course ? 'export-course' : 'export' });
+        const course = format === 'course', { file } = await build(job, c, rev, { offline, course, name: course ? 'export-course' : 'export' });
         if (rev.notes) fs.writeFileSync(file, withNotes(fs.readFileSync(file, 'utf8'), rev.notes));
         return { file, name: name + (course ? '-lesson.html' : '.html'), type: 'text/html' };
       }
-      if (format === 'png') {
-        const to = path.join(folder(job.id), 'export.png'), r = await node([path.join(root, 'studio/shot.mjs'), path.join(folder(job.id), c.id + '.' + rev.n + '.html'), to]);
-        if (r.code) throw Error('The image was not made: ' + reason(r.err)); return { file: to, name: name + '.png', type: 'image/png' };
+      if (format === 'png') return { file: (await picture(job, c, rev, 'export.png')).file, name: name + '.png', type: 'image/png' };
+      if (format === 'lesson') return made(job, 'export.lesson.json', labLesson(job, c, rev), name + '.lesson.json', 'application/json');
+      if (format === 'slides') {
+        const link = linkTo(address), { file, summary, colors } = await picture(job, c, rev, 'slide.png', pictureSize);
+        const notes = [rev.notes, 'What it shows: ' + (rev.spec.objective || rev.spec.title), ...(rev.spec.assumptions || []).map(a => 'Assumption: ' + a), ...(link ? ['Interactive version: ' + link] : [])].filter(Boolean).join('\n');
+        const deck = slide({ title: rev.spec.title, picture: fs.readFileSync(file), alt: summary || rev.spec.objective || rev.spec.title, link: link || name + '.html', notes, colors });
+        const type = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+        if (link) return made(job, 'export.pptx', deck, name + '.pptx', type);
+        // with no web address the link is to the page beside the presentation, so both go in one folder
+        const page = (await build(job, c, rev, { offline, name: 'export' })).file;
+        return made(job, 'export-slide.zip', zip([{ name: name + '/' + name + '.pptx', data: deck }, { name: name + '/' + name + '.html', data: fs.readFileSync(page) }]), name + '-slide.zip', 'application/zip');
       }
-      if (format === 'lesson') {
-        const to = path.join(folder(job.id), 'export.lesson.json');
-        fs.writeFileSync(to, JSON.stringify({ visualizationLab: 1, lesson: { goal: job.request.goal, theme: rev.theme, view: 'Auto', libChoice: 'recommend', chat: [], spec: rev.spec, notes: rev.notes,
-          versions: [{ id: 'A', lib: c.lib, ...(c.composition ? { composition: c.composition } : {}), form: c.form, code: rev.code, explanation: rev.explanation, caveats: [] }] } }, null, 1));
-        return { file: to, name: name + '.lesson.json', type: 'application/json' };
+      if (format === 'bundle') {
+        const visual = fs.readFileSync((await build(job, c, rev, { offline, name: 'export' })).file, 'utf8'), passing = job.candidates.filter(x => current(x)?.pass);
+        // Only versions of one shared model can stand in for each other, and Direct mode's do not share one.
+        const flat = LIBS[c.lib].dim === '3D' && job.spec ? passing.filter(x => x !== c && LIBS[x.lib].dim !== '3D').sort((a, b) => (b.score?.total || 0) - (a.score?.total || 0))[0] : null;
+        const fallback = flat ? fs.readFileSync((await build(job, flat, current(flat), { offline, name: 'export-fallback' })).file, 'utf8') : null;
+        return made(job, 'export-bundle.zip', bundle({ slug: name, spec: rev.spec, notes: rev.notes, check: rev.check, picked: c.id, revision: rev.n, visual, fallback, offline, code: rev.code, lesson: labLesson(job, c, rev),
+          picture: fs.readFileSync(path.join(folder(job.id), 'shots', c.id + '.' + rev.n, rev.shot)), versions: passing.map(x => ({ id: x.id, form: x.form, library: x.libName, score: x.score && { total: x.score.total, why: x.score.why, revision: x.score.revision } })) }), name + '-course.zip', 'application/zip');
       }
       throw Error('Unknown format.');
+    },
+    // Add the version shown to the gallery folder. The brief and the speaker notes stay here: other people read that folder.
+    async share(id, version) {
+      const { job, c, rev, name } = shown(id, version), html = (await build(job, c, rev, { offline: job.request.offline, name: 'export' })).file, shot = await picture(job, c, rev, 'export.png');
+      return addToGallery(gallery, { key: job.id + '/' + c.id, slug: name, html: fs.readFileSync(html), picture: fs.readFileSync(shot.file), lesson: labLesson(job, c, rev, { goal: rev.spec.objective || rev.spec.title, notes: '' }),
+        title: rev.spec.title, objective: rev.spec.objective || '', form: c.form, library: c.libName, audience: job.request.audience, alt: shot.summary, needsInternet: !job.request.offline });
     }
   };
 }

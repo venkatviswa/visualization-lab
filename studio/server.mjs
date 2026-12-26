@@ -33,7 +33,7 @@ export function serve({ port = 0, claude = connect(), ...options } = {}) {
     const url = new URL(req.url, 'http://localhost'), parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
     try {
       if (req.method === 'GET' && !parts.length) return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(here, 'index.html'), 'utf8')
-        .replace('{{BOOT}}', () => JSON.stringify({ token, claude: { ready: !!claude.ask, via: claude.via, label: claude.label }, THEMES, PURPOSES, AUDIENCES, PLACES, STYLES }).replace(/[<&"]/g, c => '&#' + c.charCodeAt(0) + ';')), { 'Content-Security-Policy': PAGE });
+        .replace('{{BOOT}}', () => JSON.stringify({ token, claude: { ready: !!claude.ask, via: claude.via, label: claude.label }, gallery: engine.gallery, THEMES, PURPOSES, AUDIENCES, PLACES, STYLES }).replace(/[<&"]/g, c => '&#' + c.charCodeAt(0) + ';')), { 'Content-Security-Policy': PAGE });
       if (req.method === 'GET' && ['app.js', 'table.mjs', 'studio.css'].includes(parts[0]) && parts.length === 1) return send(200, parts[0] === 'studio.css' ? 'text/css' : 'text/javascript', fs.readFileSync(path.join(here, parts[0])));
       if (req.method === 'GET' && (parts[0] === 'preview' || parts[0] === 'shot')) {
         const job = engine.get(parts[1]), c = job?.candidates.find(x => x.id === parts[2]), rev = c?.revisions.find(r => r.n === Number(parts[3]));
@@ -48,7 +48,7 @@ export function serve({ port = 0, claude = connect(), ...options } = {}) {
       const job = parts[1] === 'jobs' && engine.get(id); if (!job) return json(404, { error: 'That project is not here any more.' });
       if (req.method === 'GET' && !action) return json(200, view(job));
       if (req.method === 'GET' && action === 'save') {
-        const f = await engine.output(id, version, url.searchParams.get('format'));
+        const f = await engine.output(id, version, url.searchParams.get('format'), { address: url.searchParams.get('address') || '' });
         return send(200, f.type, fs.readFileSync(f.file), { 'Content-Disposition': 'attachment; filename="' + f.name + '"', 'X-File-Name': f.name });
       }
       if (req.method === 'GET' && action === 'review' && /^[0-9a-f]{10}$/.test(version || '')) return send(200, 'text/html', fs.readFileSync(path.join(path.dirname(engine.folder(id)), 'reviews', version, 'review.html')));
@@ -58,6 +58,7 @@ export function serve({ port = 0, claude = connect(), ...options } = {}) {
         if (action === 'change') return json(200, view(engine.change(id, version, b)));
         if (action === 'restore') return json(200, view(engine.restore(id, version, b.revision)));
         if (action === 'review') { const { pack, dir } = engine.review(id); return json(200, { pack, dir, report: command('review') + (checkout ? ' --' : '') + ' report ' + dir }); }
+        if (action === 'gallery') { const { folder, file, count, updated } = await engine.share(id, version); return json(200, { folder, index: file, address: pathToFileURL(file).href, count, updated }); }
         if (action === 'choose') return json(200, view(engine.choose(id, version)));
       }
       return json(404, { error: 'Unknown request.' });
