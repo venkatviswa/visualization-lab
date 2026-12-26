@@ -61,7 +61,8 @@ test('save a clip: a video that plays the whole lesson and holds the end, and a 
   // Stop keeps the dialog open and saves nothing
   let saved = 0; page.on('download', () => saved++); await page.click('[data-r=clipgif]'); await page.click('[data-r=clipstop]');
   await page.waitForFunction(() => /^Stopped/.test(document.querySelector('[data-r=clipnote]').textContent)); assert.equal(saved, 0);
-  await page.keyboard.press('Escape'); assert.deepEqual(await page.evaluate(() => [document.querySelector('#clipBox').open, document.querySelectorAll('.clipstage iframe').length]), [false, 0]);
+  // the browser closes the box first and tells the page a moment later, so wait for the lesson inside it to be gone
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#clipBox').open && !document.querySelector('.clipstage iframe'), null, { timeout: 5000 });
   assert.deepEqual(errors, []); await ctx.close();
 });
 
