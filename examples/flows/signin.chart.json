@@ -1,0 +1,16 @@
+{
+  "kind": "sequence",
+  "title": "Signing in with a code challenge",
+  "messages": [
+    { "from": "Mobile app", "to": "Browser", "text": "Open the sign-in page with a code challenge" },
+    { "from": "Browser", "to": "Auth server", "text": "Authorization request" },
+    { "from": "Auth server", "to": "Browser", "text": "Sign-in form" },
+    { "from": "Browser", "to": "Auth server", "text": "User name and password" },
+    { "from": "Auth server", "to": "Auth server", "text": "Check the password and store the challenge" },
+    { "from": "Auth server", "to": "Mobile app", "text": "Authorization code" },
+    { "from": "Mobile app", "to": "Auth server", "text": "Code and verifier" },
+    { "from": "Auth server", "to": "Mobile app", "text": "Access token" },
+    { "from": "Mobile app", "to": "Orders API", "text": "Request with the token" },
+    { "from": "Orders API", "to": "Mobile app", "text": "Orders" }
+  ]
+}

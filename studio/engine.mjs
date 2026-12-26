@@ -1,6 +1,6 @@
 // The Studio's work, with no web server in it: a request becomes one to five candidates, each built and checked by the kit.
 // Claude mode: Claude drafts one shared spec, writes a renderer per form, and a second call scores the ones that pass.
-// Direct mode: no model. The planner ranks forms, a chart is built from the user's table, the rest are verified gallery lessons.
+// Direct mode: no model. The planner ranks forms, a chart or a diagram is built from the user's table, the rest are verified gallery lessons.
 // Prompts come from dist/generator.mjs (the lab's own); building, checking and scoring are kit/build.mjs, kit/verify.mjs, kit/scoring.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,12 +9,12 @@ import { spawn } from 'node:child_process';
 import { read } from '../src/lab.mjs';
 import { propose } from '../src/planning.mjs';
 import { configuredAdvisor } from '../src/semantic.mjs';
-import { chartLesson } from '../kit/declarative.mjs';
+import { dataLesson, KINDS } from '../kit/builders.mjs';
 import { rubric, rubricVersion, total, compare } from '../kit/scoring.mjs';
 import { SPEC_PROMPT, LIBS, validateSpec, renderPrompt } from '../dist/generator.mjs';
 import { root, places, checkout, command } from '../src/home.mjs';
 import { libraryFiles } from '../scripts/libfiles.mjs';
-import { parseTable, chartFrom, titleFrom } from './table.mjs';
+import { parseTable, inputFrom, titleFrom } from './table.mjs';
 
 const kit = f => path.join(root, 'kit', f);
 // Node 20 and early 22 know the same lock under its first name.
@@ -24,14 +24,17 @@ export const PURPOSES = { process: 'Explain a process', trend: 'Compare outcomes
 export const AUDIENCES = ['Architects', 'Executives', 'Operations', 'Developers', 'Students', 'General audience'];
 export const PLACES = ['Presentation', 'Interactive page', 'Dashboard', 'Training module', 'Print handout'];
 export const STYLES = ['Automatic', 'Clean 2D', 'Illustrated', 'Explore 3D'];
+const WHY = { flow: 'See where the amounts in your table go.', sequence: 'Follow the messages in your table in order.', architecture: 'See what your table connects.', timeline: 'See when the tasks in your table run.' };
 const FALLBACK = { any: ['svg', 'd3', 'chartjs', 'story', 'reactflow'], '3D': ['three', 'story3d', 'plotly', 'svg', 'd3'], Illustrated: ['story', 'svg', 'p5', 'd3', 'reactflow'] };
 
 export function cleanRequest(r) {
   const pick = (v, list) => list.includes(v) ? v : list[0], goal = String(r.goal || '').trim().slice(0, 600);
   if (!goal) throw Error('Describe what you want to explain first.');
-  return { mode: r.mode === 'direct' ? 'direct' : 'claude', goal, audience: pick(r.audience, AUDIENCES), purpose: pick(r.purpose, Object.keys(PURPOSES)),
+  const mode = r.mode === 'direct' ? 'direct' : 'claude', purpose = pick(r.purpose, Object.keys(PURPOSES)), table = parseTable(r.table, purpose);
+  if (mode === 'direct' && table) dataLesson(inputFrom(table, 'Your data').input);   // what the builder refuses is said before anything starts
+  return { mode, goal, audience: pick(r.audience, AUDIENCES), purpose,
     place: pick(r.place, PLACES), style: pick(r.style, STYLES), offline: !!r.offline, accessible: !!r.accessible,
-    alternatives: Math.min(5, Math.max(1, Math.round(Number(r.alternatives)) || 3)), table: parseTable(r.table) };
+    alternatives: Math.min(5, Math.max(1, Math.round(Number(r.alternatives)) || 3)), table };
 }
 export function jsonFrom(text) {
   try { return JSON.parse(text); } catch {}
@@ -146,7 +149,8 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     const context = { goal: q.goal, view: want, library: 'recommend', audience: q.audience, purpose: PURPOSES[q.purpose], usedIn: q.place, visualStyle: q.style, accessible: q.accessible };
     let prompt = SPEC_PROMPT + '\n\nAlso add one more key, "forms": an array of exactly ' + q.alternatives + ' objects {"library": id, "form": "two to four words", "why": "one sentence on what this form shows best"}. Each uses a different library and a different visual form of the same model.'
       + (q.style === 'Illustrated' ? ' Prefer illustrated, story-like forms.' : '')
-      + (q.table ? '\nUse exactly these numbers as the default values of the model, and reconcile them in the check: ' + JSON.stringify({ columns: [q.table.x, q.table.y], rows: q.table.rows.map(r => [r.name, r.value]) }) : '\nThe request gives no data. Use plausible sample numbers and say in assumptions that they are illustrative.')
+      + (q.table?.kind ? '\nThis is the data for a ' + KINDS[q.table.kind] + '. Use every row exactly as given in the model, and compare with them in the check: ' + JSON.stringify({ columns: q.table.columns, rows: q.table.cells })
+        : q.table ? '\nUse exactly these numbers as the default values of the model, and reconcile them in the check: ' + JSON.stringify({ columns: [q.table.x, q.table.y], rows: q.table.rows.map(r => [r.name, r.value]) }) : '\nThe request gives no data. Use plausible sample numbers and say in assumptions that they are illustrative.')
       + '\n\nRequest: ' + JSON.stringify(context);
     for (let attempt = 0; ; attempt++) {
       const raw = jsonFrom(await ask(prompt, [], signal)), spec = validateSpec(structuredClone(raw)), file = path.join(folder(job.id), 'spec.json');
@@ -231,13 +235,13 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     let plan = await ranked(undefined); job.rankedBy = 'brief';
     if (!plan.list.length) { plan = await ranked(q.purpose); job.rankedBy = 'goal'; }
     const used = new Set(), libs = new Set();
-    job.title = titleFrom(q.goal, q.table ? 'Your numbers' : 'Your visual');
+    job.title = titleFrom(q.goal, q.table ? q.table.kind ? 'Your data' : 'Your numbers' : 'Your visual');
     const add = c => job.candidates.push({ id: 'ABCDE'[job.candidates.length], libName: LIBS[c.lib].name, status: 'queued', revisions: [], current: null, score: null, error: '', ...c });
     const start = [];
     if (q.table) {
-      const { chart, notes } = chartFrom(q.table, job.title), { spec, versions } = chartLesson(chart).lesson, v = versions[0];
-      job.chart = chart; job.notice = notes.join(' '); libs.add(v.lib);
-      add({ lib: v.lib, form: v.form, why: 'Compare the values in your table directly.', source: 'table' });
+      const { input, notes } = inputFrom(q.table, job.title), { spec, versions } = dataLesson(input).lesson, v = versions[0];
+      job.chart = input; job.notice = notes.join(' '); libs.add(v.lib);
+      add({ lib: v.lib, form: v.form, why: q.table.kind ? WHY[q.table.kind] : 'Compare the values in your table directly.', source: 'table' });
       start.push({ spec, code: v.code, explanation: v.explanation });
     }
     for (const r of plan.list) {
@@ -286,7 +290,7 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
         const title = String(change.title ?? rev.spec.title).replace(/[<>{}]/g, '').trim().slice(0, 100) || rev.spec.title, theme = THEMES.includes(change.theme) ? change.theme : rev.theme;
         const notes = String(change.notes ?? rev.notes).slice(0, 1000), values = change.values || {};
         let spec = structuredClone(rev.spec);
-        if (c.source === 'table' && title !== spec.title) spec = { ...chartLesson({ ...job.chart, title }).lesson.spec, params: spec.params };
+        if (c.source === 'table' && title !== spec.title) spec = { ...dataLesson({ ...job.chart, title }).lesson.spec, params: spec.params };
         spec.title = title; const said = [];
         for (const p of spec.params) if (Number.isFinite(values[p.id])) { const v = Math.min(p.max, Math.max(p.min, values[p.id])); if (v !== p.value) { p.value = v; said.push(p.label); } }
         if (title !== rev.spec.title) said.push('title'); if (theme !== rev.theme) said.push(theme + ' look');

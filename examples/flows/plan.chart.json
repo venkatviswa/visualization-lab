@@ -1,0 +1,13 @@
+{
+  "kind": "timeline",
+  "title": "CRM migration plan",
+  "tasks": [
+    { "name": "Discovery workshops", "start": "2026-01-05", "end": "2026-01-23" },
+    { "name": "Data model design", "start": "2026-01-19", "end": "2026-02-13" },
+    { "name": "Build integrations", "start": "2026-02-02", "end": "2026-04-10" },
+    { "name": "Data migration rehearsal", "start": "2026-03-16", "end": "2026-03-27" },
+    { "name": "User acceptance test", "start": "2026-04-06", "end": "2026-04-24" },
+    { "name": "Go live", "start": "2026-04-27" },
+    { "name": "Hypercare", "start": "2026-04-28", "end": "2026-05-29" }
+  ]
+}

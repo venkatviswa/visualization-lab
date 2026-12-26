@@ -1,0 +1,21 @@
+{
+  "kind": "architecture",
+  "title": "Provider directory",
+  "systems": [
+    { "name": "Web app", "layer": "Channels" },
+    { "name": "API gateway", "layer": "Integration" },
+    { "name": "Mobile app", "layer": "Channels" },
+    { "name": "Provider service", "layer": "Services" },
+    { "name": "Search service", "layer": "Services" },
+    { "name": "Provider database", "layer": "Data" },
+    { "name": "Search index", "layer": "Data" }
+  ],
+  "connections": [
+    { "from": "Web app", "to": "API gateway", "label": "HTTPS" },
+    { "from": "Mobile app", "to": "API gateway", "label": "HTTPS" },
+    { "from": "API gateway", "to": "Provider service", "label": "REST" },
+    { "from": "API gateway", "to": "Search service", "label": "REST" },
+    { "from": "Provider service", "to": "Provider database", "label": "SQL" },
+    { "from": "Search service", "to": "Search index", "label": "query" }
+  ]
+}

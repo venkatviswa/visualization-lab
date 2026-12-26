@@ -28,6 +28,7 @@
     "docs/v0.17.md",
     "docs/v0.29.md",
     "docs/v0.30.md",
+    "docs/v0.31.md",
     "./THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {

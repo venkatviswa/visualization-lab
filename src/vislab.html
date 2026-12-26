@@ -1682,7 +1682,7 @@ async function askChat(text) {
 }
 
 /* ---------- Top actions ---------- */
-const EXAMPLES = { projectile: () => EXAMPLE, rocket: () => ROCKET, pipeline: () => PIPELINE, terms: () => TERMS, weekly: () => chartLesson(WEEKLY).lesson };
+const EXAMPLES = { projectile: () => EXAMPLE, rocket: () => ROCKET, pipeline: () => PIPELINE, terms: () => TERMS, weekly: () => dataLesson(WEEKLY).lesson };
 function loadExample(key, btn) {
   const get = EXAMPLES[key]; if (!get) return;
   const run = () => resetLab(Object.assign(clone(get()), { source: "example" }));
@@ -1866,9 +1866,9 @@ async function exportLesson() {
 }
 function parseLesson(text, chartOnly = false) {
   let d; try { d = JSON.parse(text); } catch (e) { throw new Error("That file isn't JSON."); }
-  if (chartOnly || (d && typeof d === "object" && ("mark" in d || "encoding" in d || "data" in d))) {
+  if (chartOnly || (d && typeof d === "object" && ["kind", "mark", "encoding", "data"].some(k => k in d))) {
     if (new TextEncoder().encode(text).length > 65536) throw Error("Chart input exceeds 64 KiB");
-    d = chartLesson(d);
+    d = dataLesson(d);
   }
   const L = d && d.visualizationLab ? d.lesson : (d && d.spec && d.versions ? d : null);   // also accept a bare lab state
   if (!L || typeof L !== "object") throw new Error("That file isn't a Visualization Lab lesson (no \"lesson\" with a spec and versions).");

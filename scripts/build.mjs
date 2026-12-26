@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { chartLesson } from '../kit/declarative.mjs';
+import { dataLesson } from '../kit/builders.mjs';
 import { createPlanner, inputSchema } from '../kit/composition.mjs';
 import { libraryFiles } from './libfiles.mjs';
 import { BUILT_IN, TOOLKIT_EXAMPLES, KIT_FILES } from './skill_files.mjs';
@@ -125,9 +125,9 @@ const ${id}_SRC = '(' + install_${name}.toString() + ')();';
 fill('/*@LIBS_STORY3D_AND_RUNTIME@*/\n', STORY3D);
 // Keep the browser on the same planner and dependency rules as the standalone kit.
 const registry = { composition: libj.composition, libraries: libs.map(({ id, name, dim, head }) => ({ id, name, dim, head })) };
-fill('/*@CHART@*/\n', 'const chartLesson = (() => {\n' +
-  inlineJs('kit/declarative.mjs').replaceAll('export function ', 'function ') +
-  '\nreturn chartLesson; })();\n');
+fill('/*@CHART@*/\n', 'const dataLesson = (() => {\n' +
+  [inlineJs('kit/declarative.mjs'), inlineJs('kit/builders.mjs')].join('\n').replace(/^import .*$/gm, '').replace(/^export (?=function |const )/gm, '') +
+  '\nreturn dataLesson; })();\n');
 fill('/*@SCORING@*/\n', 'const scoring = (() => {\n' +
   inlineJs('kit/scoring.mjs').replaceAll('export ', '') +
   '\nreturn { rubric, rubricVersion, total, compare }; })();\n');
@@ -201,9 +201,9 @@ for (const [name, slug] of Object.entries(TOOLKIT_EXAMPLES.lessons)) {
   const lesson = galleryLesson(slug);
   fs.writeFileSync(path.join(exd, name + '.lesson.json'), JSON.stringify({ visualizationLab: 1, lesson }, null, 2));
 }
-// One importable, runnable example for both the browser and the packaged skill.
+// Bounded data inputs with the lesson each one becomes: a chart (also importable in the browser), and the four diagrams of kit/builders.mjs.
 for (const [name, source] of Object.entries(TOOLKIT_EXAMPLES.fromCharts)) {
-  const { spec, versions } = chartLesson(JSON.parse(read(source))).lesson;
+  const { spec, versions } = dataLesson(JSON.parse(read(source))).lesson;
   fs.copyFileSync(path.join(root, source), path.join(exd, name + '.chart.json'));
   fs.writeFileSync(path.join(exd, name + '.spec.json'), JSON.stringify(spec, null, 2));
   for (const v of versions) fs.writeFileSync(path.join(exd, name + '_' + v.lib + '.js'), v.code);

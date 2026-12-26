@@ -1,0 +1,16 @@
+{
+  "kind": "flow",
+  "title": "Where 2,000 provider records go",
+  "measure": "Records",
+  "links": [
+    { "from": "CRM export", "to": "Profile check", "amount": 1500 },
+    { "from": "Claims export", "to": "Profile check", "amount": 500 },
+    { "from": "Profile check", "to": "Duplicate check", "amount": 1880 },
+    { "from": "Profile check", "to": "Rejected", "amount": 120 },
+    { "from": "Duplicate check", "to": "Loaded into CRM", "amount": 1700 },
+    { "from": "Duplicate check", "to": "Manual review", "amount": 150 },
+    { "from": "Duplicate check", "to": "Merged duplicates", "amount": 30 },
+    { "from": "Manual review", "to": "Loaded into CRM", "amount": 110 },
+    { "from": "Manual review", "to": "Rejected", "amount": 40 }
+  ]
+}

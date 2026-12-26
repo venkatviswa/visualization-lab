@@ -102,3 +102,27 @@ test('Direct mode: no model, a chart from the table, verified examples for the r
     await clean(page, 'Direct refine'); assert.deepEqual(errors, []);
   } finally { await close(); }
 });
+
+test('Direct mode draws a flow, a sequence, an architecture diagram and a timeline from a pasted table', { timeout: 900000 }, async () => {
+  const { page, errors, close } = await open({ ask: null, via: null, label: 'Claude is not connected.' }, 'studio-builders');
+  const tables = [...read('docs/v0.31.md').matchAll(/```csv\n([\s\S]*?)```/g)].map(m => m[1]);
+  try {
+    await page.fill('#alternatives', '1');
+    await page.fill('#table', 'From,To,Amount\nA,B,5\nB,A,3'); await page.click('#go');
+    await page.waitForFunction(() => /circle/.test(document.querySelector('[role=alert]')?.textContent), null, { timeout: 10000 });
+    for (const [i, kind] of ['flow', 'sequence', 'architecture', 'timeline'].entries()) {
+      await page.evaluate(() => { location.hash = ''; }); await page.waitForSelector('#table');
+      await page.fill('#alternatives', '1'); await page.fill('#table', tables[i]);
+      assert.match(await page.textContent('[aria-label="Shared data"]'), new RegExp(kind, 'i')); await clean(page, kind + ' preview'); await phone(page, kind + ' preview');
+      await page.click('#go'); await settled(page, 1);
+      assert.equal(await page.getAttribute('[data-version=A]', 'data-status'), 'ready', await page.textContent('#cards'));
+      await clean(page, kind + ' compare');
+      await page.click('[aria-label="Inspect A"]'); await page.waitForSelector('iframe');
+      const inner = page.frames().find(f => f.url().includes('/preview/')); await inner.waitForFunction(() => window.__ready); assert.equal(await inner.evaluate(() => window.__check.pass), true);
+    }
+    await page.click('text=Use this version'); await page.waitForSelector('#title');
+    await page.fill('#title', 'The plan in weeks'); await page.click('#saveRevision');
+    await page.waitForFunction(() => /revision 2/.test(document.querySelector('h1').parentElement.textContent), null, { timeout: 200000 });
+    assert.match(String((await save(page, 'html')).data), /The plan in weeks/); assert.deepEqual(errors, []);
+  } finally { await close(); }
+});

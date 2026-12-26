@@ -10,11 +10,11 @@ export const BUILT_IN = ['projectile', 'rocket', 'pipeline', 'terms'];
 export const TOOLKIT_EXAMPLES = {
   fromExamples: ['flows'],
   lessons: { delivery: 'provider-delivery', migration: 'migration-errors', regions: 'regional-rates', descent: 'descent-step', journey: 'ea-address-change', incident: 'agent-observability' },
-  fromCharts: { weekly: 'examples/flows/weekly.chart.json' },
+  fromCharts: { weekly: 'examples/flows/weekly.chart.json', ...Object.fromEntries(['amounts', 'signin', 'systems', 'plan'].map(n => [n, 'examples/flows/' + n + '.chart.json'])) },
   fromGallery: { regions: 'regional-rates', migration: 'migration-errors', delivery: 'provider-delivery', oauth: 'oauth-sign-in', routes: 'fewest-hops', records: 'ea-record-flow', hires: 'regional-hires' }
 };
 
 // Every file in kit/. A unit test fails when kit/ gains a file that is not listed here.
-export const KIT_FILES = ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'compose.mjs', 'composition.mjs', 'scoring.mjs', 'bakeoff.mjs', 'chart.mjs', 'declarative.mjs', 'look2d.js', 'offline.js', 'textview.js', 'transport.js'];
+export const KIT_FILES = ['template.html', 'build.mjs', 'verify.mjs', 'check_spec.mjs', 'story3d_kit.js', 'reactflow.css', 'libraries.json', 'compose.mjs', 'composition.mjs', 'scoring.mjs', 'bakeoff.mjs', 'chart.mjs', 'declarative.mjs', 'builders.mjs', 'look2d.js', 'offline.js', 'textview.js', 'transport.js'];
 
 export const SKILL_NAME = 'lesson-visual-bakeoff';

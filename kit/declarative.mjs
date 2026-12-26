@@ -1,10 +1,10 @@
 // Also inlined into the Lab. Only validated scalar values enter the fixed model.
 // Never pass the user's object directly to the Vega-Lite compiler.
-function record(value, keys, path) {
+export function record(value, keys, path) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error(path + ' must be an object');
   for (const key of Object.keys(value)) if (!keys.includes(key)) throw Error('Unsupported ' + path + '.' + key);
 }
-function label(value, max, path) {
+export function label(value, max, path) {
   if (typeof value !== 'string' || !value.trim() || value.length > max || /[<>{}\x00-\x1f]|(?:https?|file|data|javascript):|\/\//i.test(value))
     throw Error(path + ' must be short, plain text without URLs');
   return value.trim();

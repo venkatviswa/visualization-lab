@@ -416,6 +416,8 @@ Rebuilding the page copies the marked blocks into the prompts and regenerates th
 
 For a single nominal category and quantitative measure, start with [the weekly handoffs example](examples/flows/weekly.chart.json). Save your data as a bounded `.chart.json` file. Run `node kit/chart.mjs input.chart.json > comparison.lesson.json` to generate three versions. Zero exit status indicates successful conversion. Build with `kit/build.mjs --lesson` using A for Chart.js, B for Vega-Lite or C for D3. See the [chart contract](docs/v0.22.md) for limits, verification and offline exports.
 
+The same command draws four diagrams when the input has a `kind`: `flow` ([amounts](examples/flows/amounts.chart.json)), `sequence` ([signin](examples/flows/signin.chart.json)), `architecture` ([systems](examples/flows/systems.chart.json)) and `timeline` ([plan](examples/flows/plan.chart.json)). Each becomes a lesson with one plain SVG version, a check that recomputes the picture another way, and one control that highlights a part. The Studio builds the same inputs from a pasted table: see [diagrams from your own table](docs/v0.31.md).
+
 ## Routing a diagram with ELK.js
 
 For an architecture diagram use a composition with `primary: "reactflow"` and `layout: "elkjs"`. Assign stable identifiers to each port and use those identifiers on both ELK edges and React Flow handles. Draw the edge sections and bends returned by ELK. Use one coordinate system for nodes, ports and paths. Discard stale asynchronous layout results after teardown. See [provider delivery](docs/v0.23.md) for the comparison and offline commands.
