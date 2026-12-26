@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0 — lessons that travel (in progress)
+
+- **Three gallery lessons.** *An MCP tool call, end to end* follows one question through the model, the host and the server, with a bad argument the model corrects and a call you turn down. *Bronze, silver, gold* follows one customer record through the three layers. *An eval suite catches a regression* shows a better average hiding cases that broke. The gallery now has 45 lessons.
+- **Links that open one lesson.** **Copy link** on a gallery card or a version gives an address that opens it, with the look and the control values. A link never replaces your own work without asking.
+- **Save image or clip.** A PNG of any moment, or the whole lesson as a video (MP4 or WebM, by browser) or a GIF. No recording, no new library.
+- See the [0.36 guide](docs/v0.36.md).
+
 ## 0.35.0 — the 1.0 candidate (in progress)
 
 - **p5 moves to 2.4.0 and Plotly to 4.4.0,** each on its own, with the notes Claude writes from read again. A saved lesson that uses `preload()`, `curveVertex` or a plain-string Plotly title may need **Fix errors** once; the [0.35 guide](docs/v0.35.md) lists what to change. Pages you already downloaded stay as they are.

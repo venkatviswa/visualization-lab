@@ -234,7 +234,7 @@ test('gallery: loads on demand, filters, surprise me, open in lab, use this prom
 });
 
 test('links: #lesson opens a gallery lesson, #lesson-b its version B full screen with the look and controls of the address', async () => {
-  const at = tail => labUrl.replace(/[?#].*$/, '') + tail;
+  const at = tail => url.replace(/[?#].*$/, '') + tail;
   const { ctx, page, errors } = await fresh();
   await page.goto('about:blank'); await page.goto(at('?look=studio&path=2&otherTools=999#mcp-tool-call-b')); await page.waitForSelector('.pane.max');
   assert.equal(await page.$eval('#specBox h3', n => n.textContent), 'An MCP tool call, end to end');

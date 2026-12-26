@@ -231,6 +231,8 @@ When the suggested library starts one of these pairs, the comparison is set auto
 | **Reload preview** | Restarts the preview without changing code |
 | **Download HTML** | Saves this version as a standalone page with its own sliders, play bar and the current Look |
 | **Works offline** | When ticked (one setting for every version), Download HTML and Export for course put the libraries inside the file, so it runs with no internet: a workshop, a classroom, a locked-down network. The file grows by 0.1 MB (Chart.js) to 4.6 MB (Plotly); the name ends in `.offline.html`. |
+| **Copy link** | On a gallery lesson: copies a link that opens this lesson with this version filling the window, with the look and the control values you have set |
+| **Save image or clip** | A PNG of any moment, or the whole lesson played once as a video or a GIF: for a slide, an article or a chat message. The clip is drawn frame by frame, so it is smooth on a slow computer too. |
 | **Export for course** | Saves this version as a lesson page: title, objective, the **Predict** prompt, the visual with its controls, a live "What the model confirms" line, the **Explain** prompt, assumptions and units. Ready to drop into a course. |
 | **Undo last change** | Steps back through the last 5 revisions (generations, refines, fixes and your own edits) |
 | **Remove B … F** | Deletes a comparison version (A can be regenerated but not removed) |

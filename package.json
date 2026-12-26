@@ -1,6 +1,6 @@
 {
   "name": "visualization-lab",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "description": "Build interactive teaching visuals from one spec with many JavaScript libraries and compare them. An MCP server that plans them and a local Studio that builds and checks them.",
   "type": "module",
   "private": true,
@@ -33,6 +33,7 @@
     "docs/v0.33.md",
     "docs/v0.34.md",
     "docs/v0.35.md",
+    "docs/v0.36.md",
     "docs/contracts.md",
     "docs/screen-reader-walkthrough.md",
     "docs/user-test.md",

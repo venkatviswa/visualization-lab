@@ -133,7 +133,7 @@ test('docs: generated tables match libraries.json', () => {
 });
 
 test('dist: toolkit and examples are published next to the page', () => {
-  for (const f of ['dist/kit/build.mjs', 'dist/kit/verify.mjs', 'dist/kit/check_spec.mjs', 'dist/kit/template.html', 'dist/kit/story3d_kit.js', 'dist/kit/libraries.json', 'dist/vendor/codemirror.min.js', 'dist/examples/rocket.spec.json', 'dist/README.md', 'dist/AUTHORING.md'])
+  for (const f of ['dist/kit/build.mjs', 'dist/kit/verify.mjs', 'dist/kit/check_spec.mjs', 'dist/kit/template.html', 'dist/kit/story3d_kit.js', 'dist/kit/libraries.json', 'dist/clip.js', 'dist/vendor/codemirror.min.js', 'dist/examples/rocket.spec.json', 'dist/README.md', 'dist/AUTHORING.md'])
     assert.ok(fs.existsSync(path.join(root, f)), f);
 });
 

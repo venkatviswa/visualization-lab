@@ -130,8 +130,12 @@ sequenceDiagram
 | frame → host | `libload` | a library file failed to load; the version is not mounted |
 | host → frame | `params` | new control values: `update(params)` |
 | host → frame | `play`, `pause`, `seek`, `speed`, `replay` | the shared playback clock |
+| host → frame | `capture` | only in the frame of **Save image or clip**: send back the picture at this moment |
+| frame → host | `frame` | the answer: the pixels, or why there are none |
 
 With **Keep versions in sync** on, the host sends the same params and clock to every frame, so all versions show the same moment of the same model.
+
+**Save image or clip** (`src/clip.js`, loaded the first time it is opened) runs the version once more, in a frame of its own at the chosen size and with the same sandbox. The host sends `seek`, then `capture`, and waits for the `frame` before it asks for the next one, so a clip does not depend on how fast the computer is. A page that is only canvases is copied canvas by canvas; any other page is redrawn from its own markup and styles as an SVG picture. The same file writes the GIF, and puts the frames that the browser's video encoder returns into an MP4 or WebM file.
 
 ## 4. Downloads, the text version and accessibility
 

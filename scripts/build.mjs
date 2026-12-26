@@ -165,6 +165,8 @@ for (const [name, data] of [['composition-catalog', catalog], ['composition-sche
 }
 fs.copyFileSync(path.join(root, 'vendor/codemirror.min.js'), path.join(dist, 'vendor/codemirror.min.js'));
 for (const f of KIT_FILES) fs.copyFileSync(path.join(root, 'kit', f), path.join(dist, 'kit', f));
+// Save image or clip in the lab: loaded by the page when it is first opened, so it is not part of the page's size
+fs.copyFileSync(path.join(root, 'src/clip.js'), path.join(dist, 'clip.js'));
 // The library files themselves, beside the page in dist/lib/ (from the mirror in .cdn/): a hosted copy loads its previews from
 // here first, and "Works offline" downloads inline them from here, so neither depends on a CDN. Skipped with a warning without a mirror.
 const libFiles = libraryFiles(libs, libj.composition), haveMirror = libFiles.every(f => fs.existsSync(path.join(root, '.cdn', f)));
