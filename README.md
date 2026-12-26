@@ -321,7 +321,7 @@ All libraries load at fixed versions: from `lib/` beside the page on a hosted co
 | D3 7.9.0 | 2D | Custom data graphics with full control over scales and marks |
 | Word cloud (D3 + d3-cloud 1.2.9) | 2D | Vocabulary and key terms, sized by importance and coloured by theme |
 | Sankey (D3 + d3-sankey 0.12.3) | 2D | Flows between stages with width as volume: records through a platform, tokens through a context window |
-| Plotly.js 2.35.2 | 2D / 3D | Scientific plots and 3D surfaces |
+| Plotly.js 4.4.0 | 2D / 3D | Scientific plots and 3D surfaces |
 | React Flow 12 (React 18.3) | 2D | Interactive process, workflow and architecture diagrams |
 | Cytoscape.js 3.34 | 2D | Network graphs laid out automatically (routing, dependencies), with algorithm state on nodes and edges |
 | Mermaid 12.2 | 2D | Sequence diagrams of messages between people and systems, one message at a time |

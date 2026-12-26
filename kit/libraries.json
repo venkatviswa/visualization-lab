@@ -72,9 +72,9 @@
       "module": false,
       "global": "Plotly",
       "purpose": "scientific plots, 3D surfaces",
-      "head": "<script src=\"{{CDN}}plotly.js-dist-min@2.35.2/plotly.min.js\"></script>",
-      "runtime": "classic <script> tag loads plotly.js-dist-min 2.35.2; global Plotly exists before the code.",
-      "notes": "Plotly.js 2.35.2 is loaded as the global Plotly. Plot into a div filling root with Plotly.newPlot(div, data, layout, {responsive: true, displaylogo: false}). update() uses Plotly.react; destroy() calls Plotly.purge(div). No MathJax, no remote fonts or map tiles."
+      "head": "<script src=\"{{CDN}}plotly.js-dist-min@4.4.0/plotly.min.js\"></script>",
+      "runtime": "classic <script> tag loads plotly.js-dist-min 4.4.0; global Plotly exists before the code.",
+      "notes": "Plotly.js 4.4.0 is loaded as the global Plotly. Plot into a div filling root with Plotly.newPlot(div, data, layout, {responsive: true, displayModeBar: false}); if the lesson needs the mode bar, set displaylogo: false and showSendToCloud: false in its place, because version 4 shows a button that sends the chart to Plotly's site. update() uses Plotly.react; destroy() calls Plotly.purge(div). Titles are objects, title: {text, font, side}; a plain string, titlefont and transforms are gone, and so are heatmapgl and pointcloud (use heatmap and scattergl). Write colors as #hex or rgb()/rgba() with 0 to 255. Set the font color of text inside bars and cells yourself. No MathJax, no remote fonts or map tiles."
     },
     {
       "id": "d3",
