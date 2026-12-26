@@ -146,3 +146,17 @@ test('dist/lib: every library file the lessons load is there, as plain text (no 
     assert.ok(!/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffd]/.test(t), f + ' has a raw control character or U+FFFD');
   }
 });
+
+test('p5 loads without asking the network for its translations, and fetch is back for the lesson', async () => {
+  // p5 2 fetches two translation files in the microtasks after its script runs. This stand-in does the same.
+  const { head } = json('kit/libraries.json').libraries.find(l => l.id === 'p5');
+  const asked = [], fetch = u => { asked.push(u); return Promise.resolve({}); };
+  const page = vm.createContext({ fetch, Promise, Error }); page.window = page;
+  const library = "Promise.resolve().then(() => fetch('./en-US.json')).catch(() => fetch('https://cdn/translations/en-US/extracted.json')).catch(() => {})";
+  const scripts = [...head.matchAll(/<script( src="[^"]+")?>([\s\S]*?)<\/script>/g)].map(m => m[1] ? library : m[2]);
+  assert.equal(scripts.filter(s => s === library).length, 1);
+  for (const s of scripts) { vm.runInContext(s, page); await new Promise(r => setImmediate(r)); }
+  assert.deepEqual(asked, []);
+  assert.equal(page.fetch, fetch);
+  assert.ok(!('__fetch' in page));
+});
