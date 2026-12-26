@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.0 — tested by people (in progress)
+
+- **People can score the versions blind.** In Claude mode, **Ask people to score** on the Compare step saves one HTML page to send to reviewers. It shows the versions in a mixed order, with no library, form or score, and asks the eight questions Claude answers. `npm run review -- report` reads their files and counts where they agree with Claude and with each other. See the [0.32 guide](docs/v0.32.md).
+- **The same for a bake-off.** `npm run review -- pack --lesson` makes the page from a Solo, Composite or Hybrid file, and the report sets the better baseline against the better combination.
+- **A script for the user test.** [docs/user-test.md](docs/user-test.md) has the tasks, the targets and the findings log.
+- **Not done yet.** Nobody has scored or tested anything so far. Solo stays the default bake-off mode until people have.
+
 ## 0.31.0 — your data, more forms
 
 - **Direct mode draws four more pictures from your own table.** Paste a table or open a CSV and the Studio builds a flow, a sequence, an architecture diagram or a timeline, with no model and nothing sent out. The headings decide which: From, To and an amount make a flow; Task, Start and End make a timeline. See the [0.31 guide](docs/v0.31.md) for tables to try.
