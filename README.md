@@ -32,7 +32,7 @@ Two kinds of people use it. Educators and L&D designers who know **what** they w
 
 ## Visualization Studio
 
-To go from a brief to a finished visual without the workbench, run `npm run studio` in a checkout. Describe what you want to explain, paste numbers if you have them, compare up to five versions side by side, refine one and save it as a page or an image. **Claude** mode writes the versions and scores them, using the Claude Code sign-in on your computer or an API key. **Direct** mode uses no model and sends nothing out: paste a table and it draws a chart, a flow, a sequence, an architecture diagram or a timeline. The [0.29 guide](docs/v0.29.md) has the details, and the [0.31 guide](docs/v0.31.md) has tables to try.
+To go from a brief to a finished visual without the workbench, run `npm run studio` in a checkout. Describe what you want to explain, paste numbers if you have them, compare up to five versions side by side, refine one and save it as a page or an image. **Claude** mode writes the versions and scores them, using the Claude Code sign-in on your computer or an API key. **Direct** mode uses no model and sends nothing out: paste a table and it draws a chart, a flow, a sequence, an architecture diagram or a timeline. The [0.29 guide](docs/v0.29.md) has the details, the [0.31 guide](docs/v0.31.md) has tables to try, and the [0.36.1 guide](docs/v0.36.1.md) says how decimal commas, percentages and currencies are read.
 
 To hear what people think of the versions, press **Ask people to score**: it saves one page that hides who made each picture and what Claude gave it. The [0.32 guide](docs/v0.32.md) covers it.
 

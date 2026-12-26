@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.1 — numbers are read as you wrote them (in progress)
+
+- **A number is never guessed.** "1,5" was read as 15. The Studio now asks when a number such as 1,5 or 1.234 can be read in two ways, and **Number format** holds your choice. Decimal commas, semicolon CSVs and Indian grouping are read as written.
+- **One unit in a column.** A table that mixes 20% with 3, or dollars with euros, is refused with both rows named. The picture names the unit.
+- **Columns that are not drawn are named**, in **Shared data** and above the versions.
+- Both modes and the amounts of a flow are covered. See the [0.36.1 guide](docs/v0.36.1.md).
+
 ## 0.36.0 — lessons that travel (in progress)
 
 - **Three gallery lessons.** *An MCP tool call, end to end* follows one question through the model, the host and the server, with a bad argument the model corrects and a call you turn down. *Bronze, silver, gold* follows one customer record through the three layers. *An eval suite catches a regression* shows a better average hiding cases that broke. The gallery now has 45 lessons.

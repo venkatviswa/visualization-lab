@@ -118,7 +118,16 @@ test('Direct mode: no model, a chart from the table, verified examples for the r
     assert.ok(await page.isDisabled('#mode-claude')); assert.equal(await page.getAttribute('#mode-direct', 'aria-pressed'), 'true');
     await page.fill('#table', 'A,B\nx,1'); await page.click('#go'); assert.match(await page.textContent('[role=alert]'), /2 to 32 rows/);
     const shared = () => page.textContent('[aria-label="Shared data"]');
-    await page.fill('#table', 'Records,Outcome\n"€1,200",Loaded\n300,Held'); assert.match(await shared(), /1,500 records.*Loaded80\.0%/);
+    await page.fill('#table', 'Records,Outcome\n"€1,200",Loaded\n€300,Held'); assert.match(await shared(), /1,500 records, euros.*Loaded80\.0%/);
+    // the reviewer's three tables: a number with two readings is asked about, mixed units stop, a column that is not drawn is named
+    await page.fill('#table', 'Outcome,Orders\nA,"1,5"\nB,"2,5"'); assert.match(await shared(), /“1,5” \(row 1, Orders\) is not clear/); await clean(page, 'Number format asked'); await phone(page, 'Number format asked');
+    await page.click('#go'); await page.waitForFunction(() => /is not clear/.test(document.querySelector('[role=alert]')?.textContent));
+    await page.click('text=Decimal comma: 1,5 is 1.5'); assert.match(await shared(), /4 orders.*1\.5.*2\.5.*read with a decimal comma/); assert.equal(await page.inputValue('#numbers'), 'comma');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'numbers', 'the keyboard stays with the choice');
+    await page.selectOption('#numbers', 'point'); assert.match(await shared(), /does not fit a decimal point/); await page.selectOption('#numbers', 'auto');
+    await page.fill('#table', 'Outcome,Orders\nA,20%\nB,3'); assert.match(await shared(), /mix percent with plain numbers/);
+    await page.fill('#table', 'Outcome,Orders\nA,20%\nB,30%'); assert.match(await shared(), /Orders, percent/); assert.doesNotMatch(await shared(), /Share/);
+    await page.fill('#table', 'Outcome,Orders,Revenue\nA,10,300\nB,12,500'); assert.match(await shared(), /22 orders.*Not drawn: Revenue\. One chart shows one column of numbers, here Orders\./);
     await page.fill('#table', 'A,B\nx,1'); assert.match(await shared(), /2 to 32 rows/, 'the preview says why');
     await page.setInputFiles('input[type=file]', { name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.alloc(100001, 'a,1\n') });
     await page.waitForFunction(() => /big\.csv is too large/.test(document.querySelector('[role=alert]')?.textContent));

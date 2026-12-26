@@ -17,6 +17,7 @@ import { SPEC_PROMPT, LIBS, validateSpec, renderPrompt } from '../dist/generator
 import { root, places, checkout, command } from '../src/home.mjs';
 import { libraryFiles } from '../scripts/libfiles.mjs';
 import { parseTable, inputFrom, titleFrom } from './table.mjs';
+import { unitWord } from './numbers.mjs';
 import { FILL_NOTE, fillPrompt, fill } from './fill.mjs';
 import { fromProject, makePack, folder as reviews } from './review.mjs';
 import { slide, linkTo, pictureSize } from './slides.mjs';
@@ -32,17 +33,19 @@ export const PURPOSES = { process: 'Explain a process', trend: 'Compare outcomes
 export const AUDIENCES = ['Architects', 'Executives', 'Operations', 'Developers', 'Students', 'General audience'];
 export const PLACES = ['Presentation', 'Interactive page', 'Dashboard', 'Training module', 'Print handout'];
 export const STYLES = ['Automatic', 'Clean 2D', 'Illustrated', 'Explore 3D'];
+// How a table writes its numbers. Automatic asks when the table leaves it open.
+export const NUMBERS = ['auto', 'point', 'comma'];
 const WHY = { flow: 'See where the amounts in your table go.', sequence: 'Follow the messages in your table in order.', architecture: 'See what your table connects.', timeline: 'See when the tasks in your table run.' };
 const FALLBACK = { any: ['svg', 'd3', 'chartjs', 'story', 'reactflow'], '3D': ['three', 'story3d', 'plotly', 'svg', 'd3'], Illustrated: ['story', 'svg', 'p5', 'd3', 'reactflow'] };
 
 export function cleanRequest(r) {
   const pick = (v, list) => list.includes(v) ? v : list[0], goal = String(r.goal || '').trim().slice(0, 600);
   if (!goal) throw Error('Describe what you want to explain first.');
-  const mode = r.mode === 'direct' ? 'direct' : 'claude', purpose = pick(r.purpose, Object.keys(PURPOSES)), table = parseTable(r.table, purpose);
+  const mode = r.mode === 'direct' ? 'direct' : 'claude', purpose = pick(r.purpose, Object.keys(PURPOSES)), numbers = pick(r.numbers, NUMBERS), table = parseTable(r.table, purpose, numbers);
   if (mode === 'direct' && table) dataLesson(inputFrom(table, 'Your data').input);   // what the builder refuses is said before anything starts
   return { mode, goal, audience: pick(r.audience, AUDIENCES), purpose,
     place: pick(r.place, PLACES), style: pick(r.style, STYLES), offline: !!r.offline, accessible: !!r.accessible,
-    alternatives: Math.min(5, Math.max(1, Math.round(Number(r.alternatives)) || 3)), table };
+    alternatives: Math.min(5, Math.max(1, Math.round(Number(r.alternatives)) || 3)), numbers, table };
 }
 export function jsonFrom(text) {
   try { return JSON.parse(text); } catch {}
@@ -161,11 +164,12 @@ export function createEngine({ dir = places().projects, gallery = places().galle
   async function draftSpec(job, signal, own) {
     const { request: q } = job, draft = asking(job, 'draft', null, signal), want = q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? 'Auto' : '2D';
     const context = { goal: q.goal, view: want, library: 'recommend', audience: q.audience, purpose: PURPOSES[q.purpose], usedIn: q.place, visualStyle: q.style, accessible: q.accessible };
+    const units = q.table?.unit ? '. The values under ' + (q.table.y || q.table.columns[2]) + ' are in ' + unitWord(q.table.unit) + ', so name that unit with every value.' : '';
     let prompt = SPEC_PROMPT + '\n\nAlso add one more key, "forms": an array of exactly ' + q.alternatives + ' objects {"library": id, "form": "two to four words", "why": "one sentence on what this form shows best"}. Each uses a different library and a different visual form of the same model.'
       + (own || want === '3D' ? '' : FILL_NOTE)
       + (q.style === 'Illustrated' ? ' Prefer illustrated, story-like forms.' : '')
-      + (q.table?.kind ? '\nThis is the data for a ' + KINDS[q.table.kind] + '. Use every row exactly as given in the model, and compare with them in the check: ' + JSON.stringify({ columns: q.table.columns, rows: q.table.cells })
-        : q.table ? '\nUse exactly these numbers as the default values of the model, and reconcile them in the check: ' + JSON.stringify({ columns: [q.table.x, q.table.y], rows: q.table.rows.map(r => [r.name, r.value]) }) : '\nThe request gives no data. Use plausible sample numbers and say in assumptions that they are illustrative.')
+      + (q.table?.kind ? '\nThis is the data for a ' + KINDS[q.table.kind] + '. Use every row exactly as given in the model, and compare with them in the check: ' + JSON.stringify({ columns: q.table.columns, rows: q.table.cells }) + units
+        : q.table ? '\nUse exactly these numbers as the default values of the model, and reconcile them in the check: ' + JSON.stringify({ columns: [q.table.x, q.table.y], rows: q.table.rows.map(r => [r.name, r.value]) }) + units : '\nThe request gives no data. Use plausible sample numbers and say in assumptions that they are illustrative.')
       + '\n\nRequest: ' + JSON.stringify(context);
     for (let attempt = 0; ; attempt++) {
       const raw = jsonFrom(await draft(prompt)), spec = validateSpec(structuredClone(raw)), file = path.join(folder(job.id), 'spec.json');
@@ -232,11 +236,11 @@ export function createEngine({ dir = places().projects, gallery = places().galle
   async function runClaude(job, signal) {
     job.stage = 'Drafting the shared model'; save(job);
     // A table of messages, connections, amounts or dates is drawn as it is, with no call to Claude.
-    const kind = !job.plan && job.request.table?.kind; let own = null, table;
+    const kind = !job.plan && job.request.table?.kind; let own = null, table; job.notice = (job.request.table?.notes || []).join(' ');
     if (kind) try {
       table = inputFrom(job.request.table, 'Your data'); dataLesson(table.input);
       own = { lib: 'svg', form: KINDS[kind], why: WHY[kind], fill: kind, source: 'table' }; job.notice = table.notes.join(' ');
-    } catch (e) { job.notice = 'Your table could not be drawn as it is, so Claude draws it. ' + e.message; }
+    } catch (e) { job.notice = ['Your table could not be drawn as it is, so Claude draws it.', e.message, job.notice].filter(Boolean).join(' '); }
     const { spec, forms } = await draftSpec(job, signal, own);
     job.spec = spec; job.title = spec.title;
     const given = job.plan?.forms || compared; if (given) forms.splice(0, forms.length, ...given);

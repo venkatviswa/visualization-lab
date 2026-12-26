@@ -1,6 +1,6 @@
-# Visualization Lab roadmap · 0.16–0.36
+# Visualization Lab roadmap · 0.16–0.39
 
-**Updated December 26, 2026 · Working version 0.36 · 0.32 and 0.35 in progress until people have tested them · No milestone is planned after 0.36**
+**Updated December 26, 2026 · Working version 0.36.1 · 0.32 and 0.35 in progress until people have tested them · 0.37 is next, then 0.38 and 0.39**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -31,6 +31,9 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.34 | Implemented | Remote planning pilot: the planning tools over Streamable HTTP with tokens and limits, and a local host that builds, checks and scores the plan. Hosting is the owner's call | [Guide](docs/v0.34.md) |
 | 0.35 | In progress | 1.0 candidate: p5 and Plotly upgraded and three majors held, contracts frozen, clearer text versions, documentation. The full gallery run and the screen-reader walkthrough remain | [Guide](docs/v0.35.md) |
 | 0.36 | In progress | Lessons that travel: MCP tool calling, medallion layers and evals in the gallery; a link that opens one lesson or one version; an image or a short clip saved from a version | [Backlog](BACKLOG.md#milestone-checklist) |
+| 0.37 | Planned | Direct mode from your own table: several real pictures of the same numbers, and a choice of the columns to draw | [Backlog](BACKLOG.md#milestone-checklist) |
+| 0.38 | Planned | An independent check: every finished version is compared with the original table, not with the values the version was built from | [Backlog](BACKLOG.md#milestone-checklist) |
+| 0.39 | Planned | Easier to install, on Windows too | [Backlog](BACKLOG.md#milestone-checklist) |
 
 Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25 were reviewed as their own pull requests (#7 and #9 to #14); those were closed when the whole stack reached `main` in #15.
 
@@ -52,6 +55,7 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 
 - **0.35 takes a new major version only when saved lessons keep working.** That let p5 and Plotly in and held Mermaid 13, d3-cloud 2 and React Flow 13, each with its reason in the [guide](docs/v0.35.md#why-three-are-held). The owner can overrule it for any of them.
 - **0.36 was agreed on December 26, 2026**, with the MCP lesson first. It adds no library, no MCP tool and no change to a frozen contract, so it can ship before or after the open 0.32 and 0.35 sessions.
+- **0.36.1, 0.37, 0.38 and 0.39 come from an outside review of 0.36**, ordered on December 26, 2026. The numbers come first (0.36.1), because every later picture and check stands on them. The independent check (0.38) follows the new pictures, so it covers them. Course templates, quizzes and lesson ideas come after 0.39.
 
 **Gallery lessons are a standing track, not a milestone**: two or three a release, vocabulary first, then the topics with no lesson yet. Physics stays paused. The list is in the [backlog](BACKLOG.md#gallery-balance).
 
@@ -78,6 +82,10 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 | 0.34 | A remote client obtains a validated plan over Streamable HTTP. A local host builds, verifies and scores the lesson and returns a course-ready artifact. Confirm parity with local planning and document access controls and costs. |
 | 0.35 | Each library with a newer major version is upgraded on its own, with its generator notes re-read and a full gallery run. The composition schema, the rubric version and the eleven tool contracts are frozen and documented. A screen-reader walkthrough with a real user is done and its findings fixed or listed. The documentation matches the product. |
 | 0.36 | Three lessons are in the gallery, each with two or three versions, passing at every combination of their controls. The MCP lesson names the messages of the published specification, and its check fails if the model ever holds what only the server saw. A link opens a lesson, a lesson and version, and says so when the name is unknown; it never replaces the designer's own work without a second click. **Save image** and **Save clip** work for every library the guide lists as covered, are made by stepping the lesson's own clock, and say plainly when a version is not covered. |
+| 0.36.1 | No table is drawn with a value other than the one written. A number with two readings is asked about, and the choice reaches both modes and the saved project. Mixed units or currencies are refused with the rows named. Every column that is not drawn is named. The review's three tables are tests. See the [guide](docs/v0.36.1.md). |
+| 0.37 | From one table of names and numbers, Direct mode builds several pictures of that table, each with its own check. A picture is offered only when the table supports it, no number appears that does not come from the table, and the Studio says when fewer fit than were asked for. The user can choose the columns. A verified example is never shown as if it were the user's data. |
+| 0.38 | Each finished version is opened and its numbers are compared with the table as it was pasted, by code that shares nothing with the builder. A planted wrong value is caught in both modes. |
+| 0.39 | Someone who has not used the project installs it and opens the Studio on macOS and on Windows from the README alone, and the steps are timed. |
 
 Packaging is scheduled for 0.30, after the Studio (0.29), so that one package carries the server and the Studio and the schema and tool contracts have settled. Local checkout installation remains usable throughout. A release candidate can be packed and tested earlier.
 

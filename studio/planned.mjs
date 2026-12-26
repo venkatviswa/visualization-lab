@@ -2,7 +2,7 @@
 // A visual from a remote plan, made here. The planner on another computer (mcp/remote.mjs) says which forms to compare; this
 // computer writes, builds, checks and scores them with the Studio's own engine and saves the course bundle.
 // Usage: npm run from-plan -- --planner https://host/mcp --goal "what to explain" [--audience Architects] [--purpose process]
-//          [--table data.csv] [--mode solo|quick] [--out folder]
+//          [--table data.csv] [--numbers point|comma] [--mode solo|quick] [--out folder]
 //   VISLAB_PLANNER_TOKEN is the token the planner's owner gave you. It is sent to that planner and nowhere else.
 // What goes to the planner: the goal, the audience, the kind of goal and whether it must work offline. The table, the drafted
 // model, the code and the pictures stay here. What comes back is treated as a stranger's data: only the names of registered
@@ -63,7 +63,7 @@ export async function planFrom(address, token, request, { ask = callPlanner } = 
 }
 // The whole run: plan there, everything else here. Returns the project and the bundle of the best version.
 export async function make(engine, { address, token, ...request }, options) {
-  const plan = await planFrom(address, token, request, options), job = engine.create({ goal: request.goal, audience: request.audience, purpose: request.purpose, table: request.table, offline: request.offline ?? true, accessible: true }, { plan });
+  const plan = await planFrom(address, token, request, options), job = engine.create({ goal: request.goal, audience: request.audience, purpose: request.purpose, table: request.table, numbers: request.numbers, offline: request.offline ?? true, accessible: true }, { plan });
   await job.finished;
   const passed = job.candidates.filter(c => engine.current(c)?.pass), scored = passed.filter(c => c.score).sort((a, b) => b.score.total - a.score.total);
   if (!passed.length) throw Error(job.error || 'No version passed its checks: ' + job.candidates.map(c => c.id + ' ' + c.error).join('; '));
@@ -81,7 +81,7 @@ export async function main(args) {
   const [{ connect }, { createEngine }, { command }] = await Promise.all([import('./claude.mjs'), import('./engine.mjs'), import('../src/home.mjs')]);
   const claude = connect(); if (!claude.ask) throw Error(claude.label + ' The planner only plans; writing the versions needs Claude on this computer.');
   const engine = createEngine({ ask: claude.ask }), stop = () => { engine.stopAll(); process.exit(1); }; process.once('SIGINT', stop);
-  const { job, pick, bundle } = await make(engine, { address: opt('planner'), token: process.env.VISLAB_PLANNER_TOKEN, goal, audience, purpose, mode, table: table && fs.readFileSync(table, 'utf8') });
+  const { job, pick, bundle } = await make(engine, { address: opt('planner'), token: process.env.VISLAB_PLANNER_TOKEN, goal, audience, purpose, mode, table: table && fs.readFileSync(table, 'utf8'), numbers: opt('numbers') });
   const out = path.resolve(opt('out', '.')); fs.mkdirSync(out, { recursive: true }); const to = path.join(out, bundle.name); fs.copyFileSync(bundle.file, to);
   for (const c of job.candidates) console.log(`${c.id}  ${c.libName}, ${c.form}: ${c.status === 'ready' ? 'passed' : 'failed (' + c.error + ')'}${c.score ? ', ' + c.score.total + ' of 100' : ''}${c.id === pick ? '  <- saved' : ''}`);
   if (!job.plan.sameAsHere) console.log('This copy would have planned other forms than the planner did.');

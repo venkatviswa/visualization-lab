@@ -20,7 +20,7 @@ test('table: tabs, quoted CSV and thousands separators are read, and a chart spe
   const first = parseTable('Records,Outcome\n5,x\n7,y'); assert.deepEqual([first.x, first.y, first.rows[1]], ['Outcome', 'Records', { name: 'y', value: 7 }]);
   assert.deepEqual(parseTable('Year,Orders\n2024,10\n2025,20').rows, [{ name: '2024', value: 10 }, { name: '2025', value: 20 }]);
   const c = validateChart(chartFrom(parseTable('Region,Amount due ($)\nNorth,1\nSouth,2'), 'T').chart);
-  assert.deepEqual([c.x, c.y, c.mark], ['Region', 'Amount_due', 'bar']);
+  assert.deepEqual([c.x, c.y, c.mark], ['Region', 'Amount_due_dollars', 'bar']);
   assert.equal(chartFrom(parseTable('Month,Total\nJan,1\nFeb,2'), 'T').chart.mark, 'line');
 });
 test('table: what cannot be charted is refused with the reason', () => {
@@ -160,6 +160,7 @@ test('server: other hosts and calls without the token are refused, and previews 
     assert.equal(refused.status, 400); assert.match(refused.text, /Claude is not connected/);
     assert.equal((await call('/preview/../../package.json/A/1')).status, 404);
     assert.match((await call('/table.mjs')).text, /export function parseTable/, 'the page reads a table with the same code as the server');
+    assert.match((await call('/numbers.mjs')).text, /export function readColumn/);
     const page = await call('/'); assert.match(page.headers['content-security-policy'], /default-src 'none'/); assert.ok(!page.text.includes('{{BOOT}}'));
     assert.match(read('studio/server.mjs'), /sandbox allow-scripts; default-src 'none'/);
   } finally { await s.close(); }
