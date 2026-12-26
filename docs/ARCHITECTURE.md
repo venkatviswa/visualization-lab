@@ -137,7 +137,7 @@ With **Keep versions in sync** on, the host sends the same params and clock to e
 
 Download HTML and Export for course fill `kit/template.html`: the spec without its code fields, the model, the check, the renderer and the library head, with the template's own controls and playback (the same harness ideas, outside a sandbox). With **Works offline**, `kit/offline.js` replaces the library tags with the files themselves (classic scripts inline, ES modules as data: URLs in the import map), read from `lib/` beside the page or a CDN. `kit/build.mjs` does the same from the command line (`--course`, `--offline`).
 
-Every preview and every downloaded page also carries a text version built from the model alone by `kit/textview.js`: the summary, the check, the steps with their times, the key numbers and small tables. It is the Text tab in the lab, the first Tab stop in a downloaded page, and the source of the step announcements for screen readers. The e2e tests run axe-core over the lab's states and over downloaded pages.
+Every preview and every downloaded page also carries a text version built from the model alone by `kit/textview.js`: the summary, the check, the steps with their times, the key numbers and small tables. A model with short field names returns `textNames`, which gives each its label or leaves it out. It is the Text tab in the lab, the first Tab stop in a downloaded page, and the source of the step announcements for screen readers. The e2e tests run axe-core over the lab's states and over downloaded pages.
 
 ## 5. The gallery and the lesson's life
 
@@ -176,6 +176,7 @@ The skill is packed from the same sources, so it cannot drift from the lab: `npm
 | Comparison in the chat | `test/unit/compare.test.mjs`, `test/e2e/compare.test.mjs` | what the tool returns, and the view in a sandboxed frame against a stand-in chat client, with the audit |
 | What leaves the Studio | `test/unit/exports.test.mjs`, `test/e2e/studio.test.mjs` | the slide file part by part, the course bundle against the bake-off skill, the gallery folder with other people's files in it, and each saved from an edited revision |
 | Remote planner | `test/unit/remote.test.mjs`, `test/unit/remote-mcp.test.mjs`, `test/e2e/planned.test.mjs` | who gets in, the limits, the log, what the local side accepts, the same answers as stdio over the real protocol, and a plan carried through to a course bundle |
+| What 1.x may not change | `test/unit/contracts.test.mjs`, `test/unit/mcp.test.mjs` | the composition schema, the rubric and every tool's input and answer against [contracts.md](contracts.md), read from the code and from a running server |
 | Package | `test/unit/package.test.mjs` | the packed file unpacked in an empty folder: its contents and imports, the documented client configurations, all eleven tools, the fallback without a local model, and a visual built and checked through `open_studio` |
 | Release report | `scripts/release_report.mjs` | nothing: it gathers what the gallery tests measured (pass rates, page size and load time by library, audit findings, offline results) and the retrieval benchmark into `.work/release/report.md` |
 
@@ -187,7 +188,7 @@ The [0.20 workflow](v0.20.md) shares the pure rubric, totals and tie rules in `k
 
 ## Planning over MCP
 
-The [0.21 tools](v0.21.md) share the configured advisor and its cached examples. The server validates bounded input, then delegates to `src/planning.mjs`. Planning selects a single intent, resolves primary and supporting roles with the kit and returns briefs with the shared rubric. Gallery lookup reads repository sources and checks local verification cache keys using the gallery builder's input hash. An assistant or the standalone skill owns generation, verification and judging.
+The [0.21 tools](v0.21.md) share the configured advisor and its cached examples. The server validates bounded input, then delegates to `src/planning.mjs`. Planning selects a single intent, resolves primary and supporting roles with the kit and returns briefs with the shared rubric. Gallery lookup reads repository sources and checks local verification cache keys using the gallery builder's input hash. An assistant or the standalone skill owns generation, verification and judging. [What stays the same in 1.0](contracts.md) lists every tool's input and answer.
 
 `open_studio` ([0.30](v0.30.md)) is the one tool that starts something. It loads `studio/server.mjs` on first use, runs it inside the MCP process and returns its address; later calls return the same one. Once a Studio is running, the end of the client's input stops the server, the browser and any build. `src/home.mjs` decides where an installed copy and a checkout keep projects and libraries.
 

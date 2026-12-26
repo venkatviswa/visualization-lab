@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.35
 
-**Updated December 26, 2026 · Working version 0.34 · 0.32 in progress until people have tested it · Next planned milestone 0.35**
+**Updated December 26, 2026 · Working version 0.35 · 0.32 and 0.35 in progress until people have tested them · No milestone is planned after 0.35**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -29,7 +29,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.32 | In progress | Studio round two: user test and real-reviewer judging. The blind scoring, its report and the facilitator script are built; the sessions need people | [Guide](docs/v0.32.md) |
 | 0.33 | Implemented | Outputs and hand-offs: a slide with a link, a course bundle and a shared gallery folder, each saved from the revision on screen | [Guide](docs/v0.33.md) |
 | 0.34 | Implemented | Remote planning pilot: the planning tools over Streamable HTTP with tokens and limits, and a local host that builds, checks and scores the plan. Hosting is the owner's call | [Guide](docs/v0.34.md) |
-| 0.35 | Planned | 1.0 candidate: library upgrades, frozen contracts, documentation | Open |
+| 0.35 | In progress | 1.0 candidate: p5 and Plotly upgraded and three majors held, contracts frozen, clearer text versions, documentation. The full gallery run and the screen-reader walkthrough remain | [Guide](docs/v0.35.md) |
 
 Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25 were reviewed as their own pull requests (#7 and #9 to #14); those were closed when the whole stack reached `main` in #15.
 
@@ -48,6 +48,8 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 - **0.31 followed the package** because Direct mode built only a bar, line or dot chart from a user's table; the builders are what make it useful alone. One run in it still waits for live Claude: what filling in data costs, and how often it passes, against drawing code.
 - **0.32 needs three people and two or more reviewers.** It is scheduled after the builders so testers meet both modes at their intended reach.
 - **0.34 pays off once other people use the tool**, so it follows the user test and the hand-offs.
+
+- **0.35 takes a new major version only when saved lessons keep working.** That let p5 and Plotly in and held Mermaid 13, d3-cloud 2 and React Flow 13, each with its reason in the [guide](docs/v0.35.md#why-three-are-held). The owner can overrule it for any of them.
 
 **Gallery lessons are a standing track, not a milestone**: two or three a release, vocabulary first, then the topics with no lesson yet. Physics stays paused. The list is in the [backlog](BACKLOG.md#gallery-balance).
 
