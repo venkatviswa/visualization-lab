@@ -43,7 +43,7 @@ for (const [what, lesson, ids] of [['SVG', '#eval-regression', ['A']], ['canvas 
 test('save a clip: a video that plays the whole lesson and holds the end, and a GIF with the same length', { timeout: 240000 }, async () => {
   const { ctx, page, errors } = await lab(); await page.selectOption('#examplePick', 'projectile'); await open(page, 'A');
   assert.deepEqual(await audit(page), []);
-  const secs = await page.evaluate(() => clipRun.stage.duration), video = await save(page, 'clipvideo', 120000), type = video.name.endsWith('.mp4') ? 'video/mp4' : 'video/webm';
+  const stage = await (await page.$('.clipstage iframe')).contentFrame(), secs = await stage.evaluate(() => window.lab.duration), video = await save(page, 'clipvideo', 120000), type = video.name.endsWith('.mp4') ? 'video/mp4' : 'video/webm';
   const v = await page.evaluate(async ([s, type]) => {
     const n = document.createElement('video'); n.muted = true; n.src = URL.createObjectURL(await (await fetch('data:' + type + ';base64,' + s)).blob());
     await new Promise((ok, bad) => { n.onloadeddata = ok; n.onerror = () => bad(new Error('the video does not open: ' + n.error.message)); });
