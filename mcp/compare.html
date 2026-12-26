@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compare your options</title>
+<style>
+:root{color-scheme:light dark;--ink:var(--color-text-primary,light-dark(#18253e,#eef1f8));--soft:var(--color-text-secondary,light-dark(#55667d,#b4bfd1));--paper:var(--color-background-primary,light-dark(#fff,#1b2130));--back:var(--color-background-secondary,light-dark(#f5f8fc,#242c3d));
+--line:var(--color-border-primary,light-dark(#dce2ed,#3a4458));--good:var(--color-text-success,light-dark(#08705b,#6fd8bd));--bad:var(--color-text-danger,light-dark(#ac361f,#ffab96));--mark:var(--color-text-info,light-dark(#354cd5,#aab9ff))}
+*{box-sizing:border-box}html,body{margin:0;background:transparent}
+body{color:var(--ink);font:14px/1.5 var(--font-sans,system-ui,-apple-system,"Segoe UI",Arial,sans-serif);padding:4px}
+h1,h2,p,ul{margin:0}h1{font-size:18px;line-height:1.3}h2{font-size:15px;line-height:1.35}h2::first-letter{text-transform:uppercase}
+.soft{color:var(--soft)}.small{font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}.mark{color:var(--mark)}
+header{margin-bottom:12px}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;align-items:start}
+article{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;overflow-wrap:anywhere}article.wide{grid-column:1/-1}
+.shot{display:grid;place-items:center;width:100%;aspect-ratio:1000/640;padding:0;border:0;border-bottom:1px solid var(--line);background:var(--back);color:var(--soft);font:inherit;font-size:12px;text-align:center}
+button.shot{cursor:zoom-in}.wide button.shot{cursor:zoom-out;aspect-ratio:auto}.shot img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+button:focus-visible{outline:3px solid var(--mark);outline-offset:-3px}
+.text{display:grid;gap:6px;padding:12px 14px 14px}.row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between}ul{padding-left:18px}
+footer{margin-top:12px}
+</style>
+</head>
+<body>
+<main id="main"><p class="soft" id="wait" role="status">Loading the comparison…</p></main>
+<script type="module">
+const kit = {};
+/*@APP@*/
+const { App } = kit, main = document.getElementById('main');
+const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (v !== undefined) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.flat().filter(k => k || k === 0)); return e; };
+const app = new App({ name: 'visualization-lab-comparison', version: '1' }, {});
+
+function card(v) {
+  const shot = h('div', { className: 'shot' }, v.status === 'in progress' ? 'Still being built' : v.revision ? 'Loading the picture…' : 'Nothing was built');
+  const flag = v.chosen ? 'Your pick' : v.bestFit ? 'Best fit' : v.status === 'failed' ? 'Needs repair' : '';
+  const e = h('article', { 'aria-label': 'Version ' + v.id }, shot, h('div', { className: 'text' },
+    h('div', { className: 'row' }, h('span', { className: 'small soft' }, v.id + ' / ' + v.library), flag && h('b', { className: 'small ' + (v.status === 'failed' ? 'bad' : v.chosen ? 'good' : 'mark') }, flag)),
+    h('h2', {}, v.form), h('p', { className: 'soft' }, v.why), v.from && h('p', { className: 'small soft' }, v.from[0].toUpperCase() + v.from.slice(1)),
+    h('div', { className: 'row' }, v.score && h('b', {}, v.score.total + ' / 100' + (v.score.ofRevision ? ' for revision ' + v.score.ofRevision : '')), v.checks && h('span', { className: 'small ' + (v.checks.failed.length ? 'bad' : 'good') }, v.checks.passed + ' of ' + v.checks.of + ' checks')),
+    v.score?.why && h('p', { className: 'small' }, v.score.why), v.problem && h('p', { className: 'small bad' }, v.problem),
+    v.checks?.failed.length > 0 && h('ul', { className: 'small bad' }, v.checks.failed.map(f => h('li', {}, f)))));
+  return { e, shot };
+}
+let drawn = 0;
+async function draw(result) {
+  const turn = ++drawn, d = result.structuredContent ?? (() => { try { return JSON.parse(result.content[0].text); } catch { return null; } })();
+  if (result.isError || !d?.versions) return main.replaceChildren(h('p', { role: 'status' }, result.content?.find(c => c.type === 'text')?.text || 'The comparison could not be read.'));
+  const cards = d.versions.map(card);
+  main.replaceChildren(h('header', {}, h('h1', {}, d.title), h('p', { className: 'soft small' }, d.scoredBy ? 'Scores are a first opinion from ' + d.scoredBy[0].toLowerCase() + d.scoredBy.slice(1) + '.' : 'Not scored. The checks are automatic and the choice is yours.'), d.notice && h('p', { className: 'soft small' }, d.notice)),
+    h('div', { id: 'cards' }, cards.map(c => c.e)), h('footer', { className: 'soft small' }, 'View only. Open the Studio to try, refine or save a version.'));
+  // one picture at a time, each in a result of its own, so no single result is too large for the client
+  for (const [i, v] of d.versions.entries()) if (v.revision && v.status !== 'in progress') {
+    let image; try { image = (await app.callServerTool({ name: 'show_comparison', arguments: { project: d.project, version: v.id } })).content.find(c => c.type === 'image'); } catch {}
+    if (turn !== drawn) return;   // a newer result is on the page
+    const { e, shot } = cards[i];
+    if (!image) { shot.textContent = 'The picture is in the Studio'; continue; }
+    const b = h('button', { type: 'button', className: 'shot', 'aria-label': 'Enlarge version ' + v.id, 'aria-pressed': 'false' }, h('img', { src: 'data:' + image.mimeType + ';base64,' + image.data, alt: v.form + (v.shows ? ': ' + v.shows : '') }));
+    b.addEventListener('click', () => b.setAttribute('aria-pressed', String(e.classList.toggle('wide')))); shot.replaceWith(b);
+  }
+}
+const look = c => { if (c?.theme) kit.applyDocumentTheme(c.theme); if (c?.styles?.variables) kit.applyHostStyleVariables(c.styles.variables); if (c?.styles?.css?.fonts) kit.applyHostFonts(c.styles.css.fonts); };
+app.ontoolresult = draw;
+app.ontoolcancelled = () => main.replaceChildren(h('p', { role: 'status' }, 'The comparison was stopped.'));
+app.onhostcontextchanged = look;
+await app.connect(); look(app.getHostContext());
+</script>
+</body>
+</html>

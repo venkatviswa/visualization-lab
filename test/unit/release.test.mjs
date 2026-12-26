@@ -32,7 +32,7 @@ test('release report: counts versions, medians by library, audit failures with t
   assert.deepEqual(r.accessibility.rules, [{ id: 'color-contrast', impact: 'serious', versions: 1, nodes: 3 }]);
   assert.deepEqual([r.offline.versions, r.offline.passed, r.offline.askedForWebFonts], [2, 1, 1]);
   assert.deepEqual(r.offline.failed, ['one B (svg): asked the network for https://example.org/data.json']);
-  const md = markdown({ ...r, at: '2026-12-20T00:00:00Z', machine: 'test', generation: { status: 'not run' },
+  const md = markdown({ ...r, at: '2026-12-20T00:00:00Z', machine: 'test', generation: { status: 'not run' }, fill: { status: 'not run: needs Claude' },
     retrieval: [{ dataset: 'original 200', mode: 'keyword', status: 'complete', top1: 0.4056, recallAt3: 0.3667, abstentionAccuracy: 1 }, { dataset: 'original 200', mode: 'semantic', status: 'needs a local embedding model' }] });
   for (const part of ['2 of 3 versions pass', '1 of 2 versions pass', '2 of 3 pass', 'top choice 40.6%', 'not run: needs a local embedding model', '| d3 | 2 | 60 KB (80) | 300 ms (500) | 400 KB |', '- one B (svg): max', '- three'])
     assert.ok(md.includes(part), part + '\n' + md);

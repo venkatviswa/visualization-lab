@@ -27,7 +27,9 @@ Check a box when the implementation and its tests are in the branch. Use the [re
   - [ ] Run Claude mode with a live sign-in on several briefs and record how often first answers pass.
 - [x] 0.30 · Installable local package: the MCP server and the Studio, with a tool that opens the Studio
   - [ ] Owner's decision on passing on GSAP, p5 and ELK, then npm publication (`"private": true` blocks it until then).
-- [ ] 0.31 · Direct builders: flow, sequence, architecture and timeline from a table or CSV, with no model
+- [x] 0.31 · Direct builders: flow, sequence, architecture and timeline from a table or CSV, with no model
+  - [ ] Run `npm run check:fill` with live Claude (about 32 calls) and put its table in the [guide](docs/v0.31.md#what-it-saves).
+  - [ ] Open the comparison in a chat client that renders MCP Apps and look at it.
 - [ ] 0.32 · Studio round two: user test with three people, real-reviewer judging, the Hybrid default decided
 - [ ] 0.33 · Outputs and hand-offs: slides export, course embed, save to a shared gallery
 - [ ] 0.34 · Remote planning pilot with local rendering
@@ -52,14 +54,15 @@ Decided (December 21, 2026): the reworked mockups are agreed and get tweaked in 
 - [x] Launch a local browser UI from a Node.js checkout (0.29).
 - [x] Launch it from the packaged server (0.30).
 - [x] Open it from the MCP server: one tool that starts the local Studio and returns its address, which works in every client, Claude Code included (0.30, agreed December 21, 2026).
-- [ ] Show the comparison inside the chat as an MCP App (`ui://` resource) in clients that render them (0.31, agreed December 23, 2026). View only at first: the versions side by side, with no refining or saving from the chat. Use the official `@modelcontextprotocol/ext-apps` package, 1.7.x while the server is on MCP SDK 1.x (2.x needs SDK 2). `open_studio` stays the route in clients that do not render MCP Apps. Start after the 0.30 hand test.
+- [x] Show the comparison inside the chat as an MCP App (`ui://` resource) in clients that render them (0.31, agreed December 23, 2026). View only at first: the versions side by side, with no refining or saving from the chat. Use the official `@modelcontextprotocol/ext-apps` package, 1.7.x while the server is on MCP SDK 1.x (2.x needs SDK 2). `open_studio` stays the route in clients that do not render MCP Apps.
 - [ ] Let the host's model write the versions from that in-chat view (proposed, after the view-only comparison).
 - [x] Capture the goal, audience, constraints, optional data and desired output.
 - [x] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.
 - [x] Let the user refine a candidate, choose a winner and save interactive HTML or a static image.
 - [ ] Export to Google Slides with an image and a link to the interactive version (0.33). Not in the 0.29 acceptance check.
-- [ ] Direct builders (0.31): a flow from sources, targets and amounts; a sequence from actors and messages; an architecture diagram from nodes and edges; a timeline from tasks and dates. Each takes a pasted table or a CSV file, validates it like `chartLesson` does, and is verified like any lesson. Today Direct builds only a bar, line or dot chart from 2 to 32 rows.
-- [ ] Let Claude mode fill the same specifications in place of drawing code, and measure cost and pass rate against written renderers (0.31).
+- [x] Direct builders (0.31): a flow from sources, targets and amounts; a sequence from actors and messages; an architecture diagram from nodes and edges; a timeline from tasks and dates. Each takes a pasted table or a CSV file, validates it like `chartLesson` does, and is verified like any lesson.
+- [x] Let Claude mode fill the same specifications in place of drawing code (0.31).
+- [ ] Measure its cost and pass rate against written renderers: `npm run check:fill` is ready and needs live Claude (0.31).
 
 ## Product tasks by theme
 

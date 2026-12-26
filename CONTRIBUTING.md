@@ -65,6 +65,7 @@ npm test                    # build, then unit + toolkit + e2e (about 10 minutes
 npm run test:gallery        # every gallery lesson at defaults, min and max, then every version built offline; skips lessons that passed with the same inputs
 npm run verify-lesson -- f.lesson.json   # a lesson exported from the lab, checked like a gallery lesson (build, verify, audit)
 npm run check:generation    # goals through the page's own Draft spec and Generate, with a model key (ANTHROPIC_API_KEY); see below
+npm run check:fill          # Claude mode's two ways to draw a diagram, filling in data and writing code, on eight briefs; about 32 calls to live Claude
 npm run report:release      # .work/release/report.md and .json from what the gallery tests left behind, plus the retrieval benchmark
 npm run check:release       # npm test, both gallery sweeps on every lesson with the accessibility audit, then the report (about two hours)
 ```
@@ -82,6 +83,8 @@ Lesson pages have their own audit: `node kit/verify.mjs <shots> <pages> --audit`
 ## Generation check
 
 `scripts/generation_check.mjs` opens the built page in headless Chromium with a stand-in for the Claude viewer's `sample` capability, so the prompts under test are the ones the page sends (the `AUTHORING.md` blocks, as built). For each goal it runs New lab, Draft spec and Generate for versions A and B, and records each version's status with no repair, because the number wanted is how often a first answer works. `ANTHROPIC_API_KEY=… npm run check:generation` runs the page's eight starter goals (pass a file of goals, one per line, for others; `--limit n`; `--model id`), prints one line per goal and writes `.work/generation/report.json`, which the release report includes. Run it before and after changing a prompt block. `test/e2e/generation.test.mjs` replays the rocket example through the same path, so Draft spec and Generate are tested without a model.
+
+`scripts/fill_check.mjs` asks another question: what does it save when Claude gives a diagram's data and the kit draws it? Each brief in `bench/fill.json` is drafted once and drawn both ways in the Studio's own Claude mode, then checked and scored blind. `npm run check:fill -- --limit 2` tries two briefs first. It writes `.work/fill/report.json`, which the release report picks up, and prints the table for the guide.
 
 ## Continuous integration
 

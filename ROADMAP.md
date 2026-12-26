@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.35
 
-**Updated December 23, 2026 · Working version 0.30 · Next planned milestone 0.31**
+**Updated December 26, 2026 · Working version 0.31 · Next planned milestone 0.32**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -25,7 +25,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.28 | Implemented | Verification and evaluation, the machine-measured part | [Guide](docs/v0.28.md) |
 | 0.29 | Implemented | Visualization Studio, run from a checkout | [Guide](docs/v0.29.md) |
 | 0.30 | Implemented | Installable local package: the MCP server and the Studio, with a tool that opens the Studio | [Guide](docs/v0.30.md) |
-| 0.31 | Planned | Direct builders: your own data in more forms, with no model; a view-only comparison inside the chat | [Tasks](BACKLOG.md#visualization-studio) |
+| 0.31 | Implemented | Direct builders: your own data in more forms, with no model; a view-only comparison inside the chat | [Guide](docs/v0.31.md) |
 | 0.32 | Planned | Studio round two: user test and real-reviewer judging | Open |
 | 0.33 | Planned | Outputs and hand-offs: slides, course embed, shared gallery | Open |
 | 0.34 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
@@ -33,9 +33,9 @@ The goal is to turn a learning objective into comparable, working visualizations
 
 Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25 were reviewed as their own pull requests (#7 and #9 to #14); those were closed when the whole stack reached `main` in #15.
 
-**Current coverage** includes 15 primary renderers, 16 recommendation intents, ten MCP tools and 42 gallery lessons with 108 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
+**Current coverage** includes 15 primary renderers, 16 recommendation intents, eleven MCP tools and 42 gallery lessons with 108 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
 
-**Open verification.** 0.28 measured what a machine can: every gallery version at its defaults and extremes, offline, and under an accessibility audit, plus the keyword retrieval benchmark ([results](docs/v0.28.md)). Two runs are built and waiting on something this repository does not hold: the generation check needs a model key, and semantic and hybrid retrieval need a local embedding model. What needs people (independent judging with real reviewers, the user test) is 0.32, where the Studio is the instrument for running it. Live embedding comparisons need a local model and are reported when one is available. The [Studio](BACKLOG.md#visualization-studio) is 0.29; its tasks and open decisions are in the backlog.
+**Open verification.** 0.28 measured what a machine can: every gallery version at its defaults and extremes, offline, and under an accessibility audit, plus the keyword retrieval benchmark ([results](docs/v0.28.md)). Three runs are built and waiting on something this repository does not hold: the generation check needs a model key, the fill check (0.31) needs live Claude, and semantic and hybrid retrieval need a local embedding model. What needs people (independent judging with real reviewers, the user test) is 0.32, where the Studio is the instrument for running it. Live embedding comparisons need a local model and are reported when one is available. The [Studio](BACKLOG.md#visualization-studio) is 0.29; its tasks and open decisions are in the backlog.
 
 ## Order and gates
 
@@ -44,8 +44,8 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 - **0.28 depended on nothing** and ran while the Studio mockups were reviewed. Its keyword benchmark bears on 0.29: Direct mode ranks forms with the same keyword match, which reads a request that names its form and misses one that describes it in other words.
 - **0.29 followed the mockups agreed on December 21, 2026.** The Studio reaches Claude through the Claude Code sign-in on the machine, or an API key when there is none.
 - **0.30's npm publication waits on the owner's call** about passing on GSAP, p5 and ELK. A tarball can be packed and tested before that. The package itself carries no library file: `setup` and the Studio fetch them to the computer that uses them.
-- **0.30 has an MCP tool that opens the Studio**, agreed on December 21, 2026. It returns a local address, so it works in every client. A view-only comparison inside the chat (an MCP App) follows in 0.31, agreed on December 23, 2026.
-- **0.31 follows the package** because Direct mode builds only a bar, line or dot chart from a user's table today; the builders are what make it useful alone. They can move into 0.29 if the owner prefers.
+- **0.30 has an MCP tool that opens the Studio**, agreed on December 21, 2026. It returns a local address, so it works in every client. A view-only comparison inside the chat (an MCP App) followed in 0.31, agreed on December 23, 2026.
+- **0.31 followed the package** because Direct mode built only a bar, line or dot chart from a user's table; the builders are what make it useful alone. One run in it still waits for live Claude: what filling in data costs, and how often it passes, against drawing code.
 - **0.32 needs three people and two or more reviewers.** It is scheduled after the builders so testers meet both modes at their intended reach.
 - **0.34 pays off once other people use the tool**, so it follows the user test and the hand-offs.
 
@@ -72,7 +72,7 @@ The order after 0.28 was set on December 20, 2026: the Studio first, then one pa
 | 0.32 | Three people run the Studio on goals of their own, with the facilitator script and a findings log. Real reviewers score the same candidates as Claude, without seeing the builders or each other's scores, and the guide reports where they agree. Each blocking finding is fixed or listed. Hybrid becomes the default bake-off mode only if this review supports it. |
 | 0.33 | A winner exports to slides as an image with a link to the interactive page, to a course-ready embed the masterclass takes without edits, and to a shared gallery without a repository step. Each export is tested from a saved revision. |
 | 0.34 | A remote client obtains a validated plan over Streamable HTTP. A local host builds, verifies and scores the lesson and returns a course-ready artifact. Confirm parity with local planning and document access controls and costs. |
-| 0.35 | Each library with a newer major version is upgraded on its own, with its generator notes re-read and a full gallery run. The composition schema, the rubric version and the ten tool contracts are frozen and documented. A screen-reader walkthrough with a real user is done and its findings fixed or listed. The documentation matches the product. |
+| 0.35 | Each library with a newer major version is upgraded on its own, with its generator notes re-read and a full gallery run. The composition schema, the rubric version and the eleven tool contracts are frozen and documented. A screen-reader walkthrough with a real user is done and its findings fixed or listed. The documentation matches the product. |
 
 Packaging is scheduled for 0.30, after the Studio (0.29), so that one package carries the server and the Studio and the schema and tool contracts have settled. Local checkout installation remains usable throughout. A release candidate can be packed and tested earlier.
 

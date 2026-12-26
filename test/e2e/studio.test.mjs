@@ -126,3 +126,16 @@ test('Direct mode draws a flow, a sequence, an architecture diagram and a timeli
     assert.match(String((await save(page, 'html')).data), /The plan in weeks/); assert.deepEqual(errors, []);
   } finally { await close(); }
 });
+
+test('Claude mode fills a diagram: the data comes from the reply, the page passes every check, and a change in words edits the data', { timeout: 600000 }, async () => {
+  const dir = path.join(root, '.work/studio-fill'), amounts = json('examples/flows/amounts.chart.json'); fs.rmSync(dir, { recursive: true, force: true });
+  const reply = async prompt => prompt.startsWith('Give the data') ? JSON.stringify(/Call it Records/.test(prompt) ? { ...amounts, title: 'Records' } : amounts)
+    : JSON.stringify({ ...spec, forms: [{ library: 'svg', form: 'Sankey', why: 'Shows amounts.', fill: 'flow' }] });
+  const s = await serve({ claude: { ask: reply, via: 'cli', label: 'a stand-in' }, dir });
+  try {
+    const job = s.engine.create({ goal: 'Show where the records go', alternatives: 1 }), c = () => job.candidates[0]; await job.finished;
+    assert.deepEqual([c().form, c().status, c().error], ['Sankey', 'ready', '']); assert.ok(c().revisions[0].checks.every(k => k.pass), JSON.stringify(c().revisions[0].checks));
+    await s.engine.change(job.id, 'A', { ask: 'Call it Records' }).finished;
+    assert.deepEqual([c().current, c().status, c().revisions[1].spec.title, c().revisions[1].input.title], [2, 'ready', 'Records', 'Records']);
+  } finally { await s.close(); }
+});

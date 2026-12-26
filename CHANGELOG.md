@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.0 — your data, more forms
+
+- **Direct mode draws four more pictures from your own table.** Paste a table or open a CSV and the Studio builds a flow, a sequence, an architecture diagram or a timeline, with no model and nothing sent out. The headings decide which: From, To and an amount make a flow; Task, Start and End make a timeline. See the [0.31 guide](docs/v0.31.md) for tables to try.
+- **Compare in the chat.** An eleventh MCP tool, `show_comparison`, shows the versions of your newest Studio project side by side inside a chat client that renders MCP Apps, view only. Other clients get the same facts as text. `open_studio` works as before.
+- **Claude can give data instead of code.** For those four pictures, Claude mode now asks Claude for names and amounts and draws them with the same builders. A table you paste is drawn as it is, with no call for that version. If the data does not fit twice, Claude writes the version as before. What this saves has not been measured with live Claude yet: `npm run check:fill` does it.
+- **From the command line and in the Lab.** `kit/chart.mjs` and **Import lesson** take the same four inputs as JSON. Web addresses, markup and unknown fields are refused before anything is drawn.
+- **For developers.** The builders are in `kit/builders.mjs`. The server depends on the official `@modelcontextprotocol/ext-apps`, 1.7.x. The Studio keeps the tokens and seconds of every Claude call in `job.json`.
+
 ## 0.30.0 — one package
 
 - **The Lab installs as one package.** `visualization-lab mcp` runs the MCP server, `visualization-lab studio` opens the Studio and `visualization-lab setup` fetches Chromium and the drawing libraries once. No checkout is needed. It is packed with `npm pack` and is not on npm yet. See the [0.30 guide](docs/v0.30.md).

@@ -41,7 +41,7 @@ async function connect(t, { command, args, env: extra = {} }) {
 const MCP = { command: 'visualization-lab', args: ['mcp'] };
 
 test('package: carries what it runs on and passes on no library file, test or page source', () => {
-  for (const f of ['bin/vislab.mjs', 'mcp/server.mjs', 'studio/index.html', 'studio/app.js', 'studio/studio.css', 'dist/generator.mjs', 'kit/template.html', 'kit/libraries.json', 'gallery/gallery.json', 'src/concepts.json', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'docs/v0.30.md'])
+  for (const f of ['bin/vislab.mjs', 'mcp/server.mjs', 'mcp/compare.html', 'studio/index.html', 'studio/app.js', 'studio/studio.css', 'dist/generator.mjs', 'kit/template.html', 'kit/libraries.json', 'gallery/gallery.json', 'src/concepts.json', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'docs/v0.30.md'])
     assert.ok(files.includes(f), f + ' is missing');
   assert.deepEqual(files.filter(f => /(^|\/)(lib|vendor|test|node_modules|\.cdn|\.work)\/|\.min\.js$|vislab\.html$/.test(f)), []);
   assert.deepEqual(files.filter(f => f.startsWith('dist/')), ['dist/generator.mjs']);
@@ -65,7 +65,7 @@ test('package: the client configurations in the guide start it, with every tool,
   for (const config of [server, codex, { command: cmd, args }, { command: process.execPath, args: [path.join(pkg, 'bin/vislab.mjs'), 'mcp'] }]) {
     const { client, call } = await connect(t, config);
     assert.equal(client.getServerVersion().version, json('package.json').version);
-    assert.equal((await client.listTools()).tools.length, 10);
+    assert.equal((await client.listTools()).tools.length, 11);
     assert.equal((await call('list_libraries')).libraries.length, 15);
     const { lessons } = await call('search_gallery', { query: 'OAuth' });
     assert.ok(fs.existsSync(path.join(pkg, lessons[0].path)), 'the path it names is in the package');

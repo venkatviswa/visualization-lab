@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { keyword, search, read } from '../../src/lab.mjs';
+import { studioProject, PNG } from '../helpers.mjs';
 
 test('the gallery resolves both built-in examples and standalone lessons', () => {
   for (const slug of read('gallery/gallery.json').order) {
@@ -13,13 +16,13 @@ test('the gallery resolves both built-in examples and standalone lessons', () =>
   }
 });
 
-test('stdio negotiation, discovery, all ten tools and recovery from invalid calls', { timeout: 20000 }, async t => {
-  const client = new Client({ name: 'lab-test', version: '1' });
-  t.after(() => client.close());
+test('stdio negotiation, discovery, all eleven tools and recovery from invalid calls', { timeout: 20000 }, async t => {
+  const client = new Client({ name: 'lab-test', version: '1' }), home = fs.mkdtempSync(path.join(tmpdir(), 'vislab-mcp-'));
+  t.after(async () => { await client.close(); fs.rmSync(home, { recursive: true, force: true }); });
   await client.connect(new StdioClientTransport({ command: process.execPath, cwd: tmpdir(),
-    args: [fileURLToPath(new URL('../../mcp/server.mjs', import.meta.url))], env: { VISLAB_MODE: 'keyword', VISLAB_STUDIO_CLAUDE: 'off' } }));
+    args: [fileURLToPath(new URL('../../mcp/server.mjs', import.meta.url))], env: { VISLAB_HOME: home, VISLAB_MODE: 'keyword', VISLAB_STUDIO_CLAUDE: 'off' } }));
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 10);
+  assert.equal(tools.length, 11);
   assert.deepEqual(tools.filter(tool => !tool.annotations.readOnlyHint).map(tool => tool.name), ['open_studio']);
   assert.ok(tools.every(tool => !tool.annotations.destructiveHint));
   async function call(name, args = {}, fail = false) {
@@ -73,6 +76,17 @@ test('stdio negotiation, discovery, all ten tools and recovery from invalid call
   const gallery = await call('get_composition_examples', { components: ['d3'], limit: 2 });
   assert.equal(gallery.examples.length, 2);
   assert.ok(gallery.examples.every(e => e.source.endsWith('.js') && typeof e.verified === 'boolean'));
+  // The comparison: the same text for every client, one picture at a time, and a page for the clients that render it.
+  assert.match((await client.callTool({ name: 'show_comparison', arguments: {} })).content[0].text, /no comparison on this computer yet/);
+  const project = studioProject(path.join(home, 'studio'), 1), seen = await call('show_comparison');
+  assert.deepEqual([seen.project, seen.versions.map(v => v.status)], [project, ['ready', 'failed', 'in progress', 'ready']]);
+  const one = await client.callTool({ name: 'show_comparison', arguments: { project, version: 'A' } });
+  assert.deepEqual(one.content.map(c => c.type), ['text', 'image']); assert.deepEqual([one.content[1].data, one.content[1].mimeType], [PNG, 'image/png']);
+  await call('show_comparison', { project: '../../etc' }, true); await call('show_comparison', { version: 'Z' }, true);
+  const uri = tools.find(x => x.name === 'show_comparison')._meta.ui.resourceUri; assert.match(uri, /^ui:\/\//);
+  assert.deepEqual(tools.filter(x => x._meta?.ui).map(x => x.name), ['show_comparison']);
+  const [page] = (await client.readResource({ uri })).contents;
+  assert.equal(page.mimeType, 'text/html;profile=mcp-app'); assert.match(page.text, /App: [\w$]+, applyDocumentTheme/); assert.doesNotMatch(page.text, /<(script|link|img)[^>]+(src|href)=/);
   // Two calls at once start one Studio; it answers on this computer and the protocol goes on working beside it.
   const [first, second] = await Promise.all([call('open_studio'), call('open_studio')]);
   assert.match(first.url, /^http:\/\/localhost:\d+\/$/);

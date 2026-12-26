@@ -73,3 +73,18 @@ export async function audit(page) {
     return vs.map(v => v.impact + ' ' + v.id + ': ' + v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | '));
   });
 }
+
+// A Studio project as the engine saves it: A passed, was scored and changed since, B failed, C is still being built, D has a picture too large to send.
+export const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+export function studioProject(dir, n = 1, change = {}) {
+  const id = '00000000-0000-4000-8000-' + String(n).padStart(12, '0'), rev = (k, pass, shot) => ({ n: k, pass, status: 'In 5, out 5', shot, phone: 'phone.png', checks: [{ label: 'Playback reaches the end', pass: true }, { label: 'Contrast and labels', pass }, { label: 'Not measured', pass: null }] });
+  const job = { id, at: `2026-12-2${n}T10:00:00.000Z`, title: 'Project ' + n, request: { goal: 'Explain <b>it</b>', mode: 'claude' }, status: 'working', scoring: { by: 'A second Claude call that did not build them' }, bestFit: 'A', winner: 'A', notice: '', candidates: [
+    { id: 'A', lib: 'svg', libName: 'SVG', form: 'flow map', why: 'Shows where it goes.', source: 'claude', status: 'ready', error: '', current: 2, revisions: [rev(1, true, 'a.png'), rev(2, true, 'a.png')], score: { total: 87, revision: 1, why: 'Clear <img src=x onerror=alert(1)>' } },
+    { id: 'B', lib: 'd3', libName: 'D3', form: 'line chart', why: 'Shows change.', source: 'claude', status: 'failed', error: 'boom', current: 1, revisions: [rev(1, false, 'b.png')], score: null },
+    { id: 'C', lib: 'story', libName: 'Story', form: '', why: 'Shows a journey.', source: 'claude', status: 'checking', error: '', current: null, revisions: [], score: null },
+    { id: 'D', lib: 'svg', libName: 'SVG', form: 'bar chart', why: 'Compares.', source: 'table', status: 'ready', error: '', current: 1, revisions: [rev(1, true, 'd.png')], score: null }], ...change };
+  for (const [shots, file, data] of [['A.2', 'a.png'], ['B.1', 'b.png'], ['D.1', 'd.png', Buffer.alloc(800000)], ['D.1', 'phone.png']]) {
+    fs.mkdirSync(path.join(dir, id, 'shots', shots), { recursive: true }); fs.writeFileSync(path.join(dir, id, 'shots', shots, file), data || Buffer.from(PNG, 'base64'));
+  }
+  fs.writeFileSync(path.join(dir, id, 'job.json'), JSON.stringify(job)); return id;
+}

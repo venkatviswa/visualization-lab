@@ -69,7 +69,7 @@ export function markdown(report) {
   out.push(`| Offline, from disk with the network off | ${o.passed} of ${o.versions} versions pass; ${o.askedForWebFonts} asked for a web font and fell back |`);
   out.push(`| Accessibility audit of each version's page | ${a.passed} of ${a.audited} pass |`);
   for (const r of report.retrieval) out.push(`| Retrieval, ${r.dataset}, ${r.mode} | ` + (r.status === 'complete' ? `top choice ${pct(r.top1)}, recall at 3 ${pct(r.recallAt3)}, abstains correctly ${pct(r.abstentionAccuracy)}` : 'not run: ' + r.status) + ' |');
-  out.push(`| Generation checks | ${report.generation.status} |`, '');
+  out.push(`| Generation checks | ${report.generation.status} |`, `| Claude mode: data filled in, against drawing code | ${report.fill.status} |`, '');
   out.push('| Library | Versions | Page size, median (largest) | Load time, median (slowest) | Offline page, median |', '| --- | ---: | ---: | ---: | ---: |');
   for (const l of g.byLibrary) out.push(`| ${l.lib} | ${l.versions} | ${l.medianKb} KB (${l.maxKb}) | ${l.medianLoadMs} ms (${l.maxLoadMs}) | ${l.medianOfflineKb === null ? 'n/a' : l.medianOfflineKb + ' KB'} |`);
   out.push('');
@@ -96,6 +96,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   const gen = path.join(root, '.work/generation/report.json');
   report.generation = fs.existsSync(gen) ? JSON.parse(fs.readFileSync(gen, 'utf8')) : { status: 'not run: needs a model key outside claude.ai' };
+  const fill = path.join(root, '.work/fill/report.json');
+  report.fill = fs.existsSync(fill) ? JSON.parse(fs.readFileSync(fill, 'utf8')) : { status: 'not run: needs Claude' };
   report.at = new Date().toISOString();
   report.version = json('package.json').version;
   report.machine = `${(await import('os')).cpus().length} CPUs, ${process.platform}, Node ${process.versions.node}`;

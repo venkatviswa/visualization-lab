@@ -225,12 +225,12 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | swimlane | process steps in the lane of whoever acts, with hand-offs and waiting visible | svg, reactflow | claims lifecycle, one claim four desks, from the lab to the gallery |
 | state diagram | lifecycle states, events and recovery paths | mermaid | provider directory delivery |
 | dependency graph | upstream services and downstream dependencies | cytoscape | provider directory delivery |
-| architecture diagram | layered systems and their integrations, as a design review draws them | reactflow | address change, data platform |
+| architecture diagram | layered systems and their integrations, as a design review draws them | reactflow, svg | address change, data platform |
 | loop diagram | a cycle with its gates and exits | reactflow | agent loop |
-| sequence diagram | messages between participants in time order, one numbered message lit per step | mermaid | OAuth sign-in |
+| sequence diagram | messages between participants in time order, one numbered message lit per step | mermaid, svg | OAuth sign-in |
 | layered graph | nodes in columns by hop count or layer, with algorithm state on nodes and edges | cytoscape | fewest hops |
 | network map | places or systems hand-placed where they are, with the links between them and the chosen route lit | reactflow | fewest hops |
-| Gantt timeline | steps as bars on a time axis: where the minutes go, what waits on what | chartjs, plotly, d3 | GitHub workflow, one claim four desks, from the lab to the gallery |
+| Gantt timeline | steps as bars on a time axis: where the minutes go, what waits on what | chartjs, plotly, d3, svg | GitHub workflow, one claim four desks, from the lab to the gallery |
 | commit graph | branches as lanes and commits as dots, in time order | d3 | git branches |
 | 3D commit graph | the same graph with branches at different depths | three | git branches |
 | node-link graph | records or systems as nodes and relations as edges, forming clusters | d3 | identity resolution |
@@ -259,7 +259,7 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | stacked blocks | a budget filling toward a limit, block by block | p5 | context window |
 | 2D simulation | motion drawn from the model's physics | p5 | projectile, rocket, pendulum, orbits, collisions |
 | 3D simulation | the same motion with depth | three, plotly | projectile, orbits |
-| Sankey | flows between stages, width as volume, drop-offs labelled | plotly, d3sankey | where the records go |
+| Sankey | flows between stages, width as volume, drop-offs labelled | plotly, d3sankey, svg | where the records go |
 | control chart | a metric over time with control limits and breaches marked | chartjs, plotly | is the agent healthy |
 | distribution plot | a box, violin or ridge of a measure such as latency | plotly, d3 | is the agent healthy |
 | slope chart | before and after for each item, as a line | d3, chartjs | before and after |

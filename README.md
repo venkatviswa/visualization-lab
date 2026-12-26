@@ -22,7 +22,7 @@ A browser workbench for building interactive visuals with JavaScript, and compar
 
 **Build a composite visualization.** Run `npm run build:skill` and import `dist/examples/flows-paired.lesson.json` into the lab. Follow 1,000 conversations through an SVG summary and interactive Chart.js bars. Both views share playback and controls. Download the result as HTML or a course page, with an offline option. The [0.19 guide](docs/v0.19.md) includes the CLI commands and a worked example.
 
-**Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. Nine read-only tools recommend designs, validate compositions, plan bake-offs, compare libraries and find gallery examples. A tenth, `open_studio`, starts the [Studio](docs/v0.30.md) and returns its address. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md).
+**Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. Ten read-only tools recommend designs, validate compositions, plan bake-offs, compare libraries, find gallery examples and show what you built in the Studio [side by side in the chat](docs/v0.31.md#compare-in-the-chat). The eleventh, `open_studio`, starts the [Studio](docs/v0.30.md) and returns its address. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md).
 
 **Choose a visual locally.** Run `npm run --silent recommend -- "Trace OAuth API calls"` for ranked JSON, or run `npm run build:recommend` and open `dist/recommend.html`. The [v0.16 specification](docs/v0.16.md) covers the shared engine, filters and tests.
 
@@ -32,7 +32,7 @@ Two kinds of people use it. Educators and L&D designers who know **what** they w
 
 ## Visualization Studio
 
-To go from a brief to a finished visual without the workbench, run `npm run studio` in a checkout. Describe what you want to explain, paste numbers if you have them, compare up to five versions side by side, refine one and save it as a page or an image. **Claude** mode writes the versions and scores them, using the Claude Code sign-in on your computer or an API key. **Direct** mode uses no model and sends nothing out. The [0.29 guide](docs/v0.29.md) has the details.
+To go from a brief to a finished visual without the workbench, run `npm run studio` in a checkout. Describe what you want to explain, paste numbers if you have them, compare up to five versions side by side, refine one and save it as a page or an image. **Claude** mode writes the versions and scores them, using the Claude Code sign-in on your computer or an API key. **Direct** mode uses no model and sends nothing out: paste a table and it draws a chart, a flow, a sequence, an architecture diagram or a timeline. The [0.29 guide](docs/v0.29.md) has the details, and the [0.31 guide](docs/v0.31.md) has tables to try.
 
 **Without a checkout:** the MCP server and the Studio also install as one package, with one command, `visualization-lab`. Any MCP client connected to it can open the Studio for you. The [0.30 guide](docs/v0.30.md) covers installing it and connecting a client. It is not on npm yet.
 

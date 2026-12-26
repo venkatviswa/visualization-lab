@@ -1,5 +1,7 @@
 // The Studio's work, with no web server in it: a request becomes one to five candidates, each built and checked by the kit.
-// Claude mode: Claude drafts one shared spec, writes a renderer per form, and a second call scores the ones that pass.
+// Claude mode: Claude drafts one shared spec, writes a renderer per form, and a second call scores the ones that pass. A flow, a
+// sequence, an architecture diagram or a timeline is filled, not written: Claude gives its data (or the user's table does) and
+// kit/builders.mjs draws it.
 // Direct mode: no model. The planner ranks forms, a chart or a diagram is built from the user's table, the rest are verified gallery lessons.
 // Prompts come from dist/generator.mjs (the lab's own); building, checking and scoring are kit/build.mjs, kit/verify.mjs, kit/scoring.mjs.
 import fs from 'node:fs';
@@ -15,6 +17,7 @@ import { SPEC_PROMPT, LIBS, validateSpec, renderPrompt } from '../dist/generator
 import { root, places, checkout, command } from '../src/home.mjs';
 import { libraryFiles } from '../scripts/libfiles.mjs';
 import { parseTable, inputFrom, titleFrom } from './table.mjs';
+import { FILL_NOTE, fillPrompt, fill } from './fill.mjs';
 
 const kit = f => path.join(root, 'kit', f);
 // Node 20 and early 22 know the same lock under its first name.
@@ -86,7 +89,8 @@ const withNotes = (html, notes) => {
   return text ? html.replace(end, () => end + '<details class="course-notes" id="speakerNotes" onkeydown="event.stopPropagation()"><summary>Speaker notes</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;margin-top:6px" tabindex="0">' + text + '</div></details>\n') : html;
 };
 
-export function createEngine({ dir = places().projects, ask = null, advise = configuredAdvisor(), parallel = 2 } = {}) {
+// compared: the forms every Claude job builds, in place of the ones Claude proposes (scripts/fill_check.mjs).
+export function createEngine({ dir = places().projects, ask = null, advise = configuredAdvisor(), parallel = 2, compared = null } = {}) {
   const jobs = new Map(), stops = new Map();
   // What Stop ends: a job's first run, and every change to one of its versions.
   const begin = id => { const ctl = new AbortController(); if (!stops.has(id)) stops.set(id, new Set()); stops.get(id).add(ctl); return ctl; };
@@ -144,16 +148,22 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
   const guard = async (job, c, work) => { try { await work(); } catch (e) { c.status = current(c)?.pass ? 'ready' : 'failed'; c.error = e.name === 'AbortError' ? 'Stopped.' : e.message; save(job); } };
 
   // ---- Claude mode
-  async function draftSpec(job, signal) {
-    const { request: q } = job, want = q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? 'Auto' : '2D';
+  // Every answer is counted in job.calls: which step and version it was for, the tokens and seconds it took, and the price when Claude Code names one.
+  const asking = (job, step, version, signal) => async (prompt, images = []) => {
+    const t0 = Date.now(), call = { step, version }; job.calls = [...(job.calls || []), call];
+    try { return await ask(prompt, images, signal, u => Object.assign(call, u)); } finally { call.seconds = Math.round((Date.now() - t0) / 100) / 10; }
+  };
+  async function draftSpec(job, signal, own) {
+    const { request: q } = job, draft = asking(job, 'draft', null, signal), want = q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? 'Auto' : '2D';
     const context = { goal: q.goal, view: want, library: 'recommend', audience: q.audience, purpose: PURPOSES[q.purpose], usedIn: q.place, visualStyle: q.style, accessible: q.accessible };
     let prompt = SPEC_PROMPT + '\n\nAlso add one more key, "forms": an array of exactly ' + q.alternatives + ' objects {"library": id, "form": "two to four words", "why": "one sentence on what this form shows best"}. Each uses a different library and a different visual form of the same model.'
+      + (own || want === '3D' ? '' : FILL_NOTE)
       + (q.style === 'Illustrated' ? ' Prefer illustrated, story-like forms.' : '')
       + (q.table?.kind ? '\nThis is the data for a ' + KINDS[q.table.kind] + '. Use every row exactly as given in the model, and compare with them in the check: ' + JSON.stringify({ columns: q.table.columns, rows: q.table.cells })
         : q.table ? '\nUse exactly these numbers as the default values of the model, and reconcile them in the check: ' + JSON.stringify({ columns: [q.table.x, q.table.y], rows: q.table.rows.map(r => [r.name, r.value]) }) : '\nThe request gives no data. Use plausible sample numbers and say in assumptions that they are illustrative.')
       + '\n\nRequest: ' + JSON.stringify(context);
     for (let attempt = 0; ; attempt++) {
-      const raw = jsonFrom(await ask(prompt, [], signal)), spec = validateSpec(structuredClone(raw)), file = path.join(folder(job.id), 'spec.json');
+      const raw = jsonFrom(await draft(prompt)), spec = validateSpec(structuredClone(raw)), file = path.join(folder(job.id), 'spec.json');
       if (raw.expectAtDefaults) spec.expectAtDefaults = raw.expectAtDefaults;
       fs.writeFileSync(file, JSON.stringify(spec));
       // The model code is Claude's, so it runs in a process that may read the kit and this job, and may write nothing and start nothing.
@@ -162,15 +172,26 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       let issues; try { issues = JSON.parse(r.out).issues; } catch { issues = [r.err.split('\n').find(l => /Error/.test(l)) || 'the spec check did not run']; }
       issues = issues.filter(i => !i.startsWith('missing expectAtDefaults'));
       if (!issues.length) {
-        const seen = new Set(), forms = [];
+        const seen = new Set(own && ['svg']), forms = own ? [own] : [];
         for (const f of [...(Array.isArray(raw.forms) ? raw.forms : []), { library: spec.recommended.library, why: spec.recommended.why }, { library: spec.alternative.library, why: spec.alternative.why },
           ...(FALLBACK[want] || FALLBACK[q.style] || FALLBACK.any).map(library => ({ library }))])
-          if (f && LIBS[f.library] && !seen.has(f.library) && forms.length < q.alternatives) { seen.add(f.library); forms.push({ lib: f.library, form: String(f.form || '').slice(0, 40), why: String(f.why || LIBS[f.library].purpose) }); }
+          if (f && Object.hasOwn(KINDS, String(f.fill)) && !forms.some(x => x.fill) && !seen.has('svg') && forms.length < q.alternatives) { seen.add('svg'); forms.push({ lib: 'svg', fill: f.fill, form: KINDS[f.fill], why: String(f.why || WHY[f.fill]) }); }
+          else if (f && LIBS[f.library] && !seen.has(f.library) && forms.length < q.alternatives) { seen.add(f.library); forms.push({ lib: f.library, form: String(f.form || '').slice(0, 40), why: String(f.why || LIBS[f.library].purpose) }); }
         return { spec, forms };
       }
       if (attempt) throw Error('The drafted model did not pass its own check: ' + issues[0]);
       prompt += '\n\nThis spec has problems:\n- ' + issues.join('\n- ') + '\n\nCurrent spec:\n' + JSON.stringify(raw) + '\n\nReturn the corrected full spec with the same keys.';
     }
+  }
+  // Fill a form that the builders draw. Without usable data the version is written as code after all.
+  async function fillIn(job, c, mode, extra, signal) {
+    const rev = current(c); c.status = 'writing'; c.error = ''; save(job);
+    let made = null;
+    try { made = await fill(asking(job, 'fill', c.id, signal), c.fill, fillPrompt(c.fill, job.spec, job.request, rev?.input, extra), jsonFrom); }
+    catch (e) { if (signal.aborted) throw e; if (rev) throw e; }
+    if (!made) return write(job, c, mode, extra, signal);
+    const { spec, versions: [v] } = made.lesson; c.source = 'claude';
+    await revise(job, c, { label: rev ? extra.slice(0, 60) : 'Original', theme: rev?.theme || 'studio', notes: rev?.notes || '', spec, input: made.input, code: v.code, explanation: v.explanation }, signal);
   }
   async function write(job, c, mode, extra, signal) {
     const rev = current(c), spec = rev?.spec || job.spec;
@@ -178,7 +199,7 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     const state = { spec: { ...spec, params: spec.params }, theme: 'studio' };
     const p = renderPrompt(state, rev, c.lib, mode, extra) + (mode === 'fresh' && c.form ? '\n\nDraw this version as: ' + c.form + '. ' + c.why + ' The other versions of this lesson use other forms, so keep to this one.' : '')
       + '\nAudience: ' + job.request.audience + '. Used in: ' + job.request.place + '.';
-    const out = jsonFrom(await ask(p, [], signal));
+    const out = jsonFrom(await asking(job, mode === 'fresh' ? 'write' : mode, c.id, signal)(p));
     if (typeof out.code !== 'string' || !/window\.lab\s*=/.test(out.code)) throw Error('The reply did not include a renderer.');
     if (mode === 'fresh') c.form = String(out.form || c.form || 'Visual').slice(0, 40);
     await revise(job, c, { label: mode === 'fresh' ? 'Original' : mode === 'repair' ? 'Repaired' : extra.slice(0, 60), theme: rev?.theme || 'studio', notes: rev?.notes || '', spec, code: out.code, explanation: String(out.explanation || '') }, signal);
@@ -194,7 +215,7 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       + 'Objective: ' + job.spec.objective + '\nRubric: ' + rubric.map(r => r.id + ' (' + r.weight + '%): ' + r.label + '. ' + r.q).join(' | ')
       + '\nMeasured: ' + JSON.stringify(passing.map(c => { const r = current(c); return { id: c.id, form: c.form, kb: r.kb, loadMs: r.loadMs, status: r.status, checks: r.checks }; }))
       + '\nReturn JSON only: {' + passing.map(c => '"' + c.id + '": {' + rubric.map(r => '"' + r.id + '": n').join(', ') + ', "why": "one sentence on its main strength and weakness"}').join(', ') + '}';
-    const votes = jsonFrom(await ask(prompt, images, signal));
+    const votes = jsonFrom(await asking(job, 'score', null, signal)(prompt, images));
     for (const c of passing) {
       const weighted = total(votes[c.id]);
       c.score = weighted === null ? null : { total: weighted, revision: c.current, why: String(votes[c.id].why || ''), rows: rubric.map(r => ({ label: r.label, points: r.weight * votes[c.id][r.id] / 5, of: r.weight })) };
@@ -205,12 +226,23 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
   }
   async function runClaude(job, signal) {
     job.stage = 'Drafting the shared model'; save(job);
-    const { spec, forms } = await draftSpec(job, signal);
+    // A table of messages, connections, amounts or dates is drawn as it is, with no call to Claude.
+    const kind = job.request.table?.kind; let own = null, table;
+    if (kind) try {
+      table = inputFrom(job.request.table, 'Your data'); dataLesson(table.input);
+      own = { lib: 'svg', form: KINDS[kind], why: WHY[kind], fill: kind, source: 'table' }; job.notice = table.notes.join(' ');
+    } catch (e) { job.notice = 'Your table could not be drawn as it is, so Claude draws it. ' + e.message; }
+    const { spec, forms } = await draftSpec(job, signal, own);
     job.spec = spec; job.title = spec.title;
-    job.candidates = forms.map((f, i) => ({ id: 'ABCDE'[i], ...f, libName: LIBS[f.lib].name, source: 'claude', status: 'queued', revisions: [], current: null, score: null, error: '' }));
+    if (compared) forms.splice(0, forms.length, ...compared);
+    job.candidates = forms.map((f, i) => ({ id: 'ABCDE'[i], libName: LIBS[f.lib].name, source: 'claude', ...f, status: 'queued', revisions: [], current: null, score: null, error: '' }));
     job.stage = 'Building and checking the visuals'; save(job);
-    await Promise.all(job.candidates.map(c => guard(job, c, () => write(job, c, 'fresh', '', signal))));
-    try { await score(job, signal); } catch (e) { if (e.name === 'AbortError') throw e; job.notice = 'The versions were built and checked, but not scored: ' + e.message; }
+    await Promise.all(job.candidates.map(c => guard(job, c, () => {
+      if (c.source !== 'table') return (c.fill ? fillIn : write)(job, c, 'fresh', '', signal);
+      const input = { ...table.input, title: titleFrom(spec.title, 'Your data') }, { spec: drawn, versions: [v] } = dataLesson(input).lesson;
+      return revise(job, c, { label: 'Original', theme: 'studio', notes: '', spec: drawn, input, code: v.code, explanation: v.explanation }, signal);
+    })));
+    try { await score(job, signal); } catch (e) { if (e.name === 'AbortError') throw e; job.notice = [job.notice, 'The versions were built and checked, but not scored: ' + e.message].filter(Boolean).join(' '); }
   }
 
   // ---- Direct mode
@@ -284,19 +316,20 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
       if (change.repair || change.ask) {
         needClaude(); if (job.request.mode === 'direct') throw Error('Direct mode has no model. Edit the fields, or switch to Claude.');
         const words = String(change.ask || '').trim().slice(0, 1000);
-        work = signal => change.repair ? write(job, c, rev ? 'repair' : 'fresh', rev?.problems || c.error, signal) : write(job, c, 'refine', words, signal);
+        work = signal => change.repair ? write(job, c, rev ? 'repair' : 'fresh', rev?.problems || c.error, signal) : (rev?.input ? fillIn : write)(job, c, 'refine', words, signal);
       } else {
         if (!rev) throw Error('There is nothing to edit yet.');
         const title = String(change.title ?? rev.spec.title).replace(/[<>{}]/g, '').trim().slice(0, 100) || rev.spec.title, theme = THEMES.includes(change.theme) ? change.theme : rev.theme;
         const notes = String(change.notes ?? rev.notes).slice(0, 1000), values = change.values || {};
         let spec = structuredClone(rev.spec);
-        if (c.source === 'table' && title !== spec.title) spec = { ...dataLesson({ ...job.chart, title }).lesson.spec, params: spec.params };
+        const input = rev.input || (c.source === 'table' ? job.chart : null), titled = input && { ...input, title };
+        if (input && title !== spec.title) spec = { ...dataLesson(titled).lesson.spec, params: spec.params };
         spec.title = title; const said = [];
         for (const p of spec.params) if (Number.isFinite(values[p.id])) { const v = Math.min(p.max, Math.max(p.min, values[p.id])); if (v !== p.value) { p.value = v; said.push(p.label); } }
         if (title !== rev.spec.title) said.push('title'); if (theme !== rev.theme) said.push(theme + ' look');
         if (!said.length) { rev.notes = notes; save(job); return job; }   // notes alone draw nothing, so nothing is rebuilt
         delete spec.expectAtDefaults;
-        work = signal => revise(job, c, { label: 'Changed ' + said.join(', '), theme, notes, spec, code: rev.code, explanation: rev.explanation }, signal);
+        work = signal => revise(job, c, { label: 'Changed ' + said.join(', '), theme, notes, spec, ...(rev.input && { input: titled }), code: rev.code, explanation: rev.explanation }, signal);
       }
       c.status = 'writing'; const ctl = begin(job.id);   // a review stays: it names the revision it scored
       const done = guard(job, c, () => work(ctl.signal)).finally(() => end(job.id, ctl)); Object.defineProperty(job, 'finished', { value: done, enumerable: false, configurable: true }); return job;
