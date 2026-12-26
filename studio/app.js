@@ -23,7 +23,8 @@ async function api(path, data) {
   const out = await r.json(); if (!r.ok) throw Error(out.error); return out;
 }
 const say = text => { $('live').textContent = text; };
-const attempt = async (work, box) => { try { await work(); } catch (e) { const n = h('p', { cls: 'note bad', role: 'alert' }, e.message); (box || main).querySelector('[role=alert]')?.remove(); (box || main).prepend(n); n.scrollIntoView({ block: 'nearest' }); } };
+// What went wrong last time leaves the page as soon as something else is tried, so it is never read as the result of the new try.
+let wrong; const attempt = async (work, box) => { wrong?.remove(); try { await work(); } catch (e) { const n = wrong = h('p', { cls: 'note bad', role: 'alert' }, e.message); (box || main).querySelector('[role=alert]')?.remove(); (box || main).prepend(n); n.scrollIntoView({ block: 'nearest' }); } };
 const go = (to, version) => { location.hash = to + (job && to !== 'describe' ? '/' + job.id + (version || chosen ? '/' + (version || chosen) : '') : ''); };
 const working = c => !['ready', 'failed'].includes(c.status);
 const rev = c => c.revisions.find(r => r.n === c.current);

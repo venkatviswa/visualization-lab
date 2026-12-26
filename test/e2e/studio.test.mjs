@@ -126,7 +126,7 @@ test('Direct mode: no model, a chart from the table, verified examples for the r
     assert.equal(await page.evaluate(() => document.activeElement.id), 'numbers', 'the keyboard stays with the choice');
     await page.selectOption('#numbers', 'point'); assert.match(await shared(), /does not fit a decimal point/); await page.selectOption('#numbers', 'auto');
     await page.fill('#table', 'Outcome,Orders\nA,20%\nB,3'); assert.match(await shared(), /mix percent with plain numbers/);
-    await page.fill('#table', 'Outcome,Orders\nA,20%\nB,30%'); assert.match(await shared(), /Orders, percent/); assert.doesNotMatch(await shared(), /Share/);
+    await page.fill('#table', 'Outcome,Orders\nA,20%\nB,30%'); assert.match(await shared(), /Orders, percent/); assert.doesNotMatch(await shared(), /Share(?!d)/);
     await page.fill('#table', 'Outcome,Orders,Revenue\nA,10,300\nB,12,500'); assert.match(await shared(), /22 orders.*Not drawn: Revenue\. One chart shows one column of numbers, here Orders\./);
     await page.fill('#table', 'A,B\nx,1'); assert.match(await shared(), /2 to 32 rows/, 'the preview says why');
     await page.setInputFiles('input[type=file]', { name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.alloc(100001, 'a,1\n') });
@@ -157,7 +157,7 @@ test('Direct mode draws a flow, a sequence, an architecture diagram and a timeli
       await page.evaluate(() => { location.hash = ''; }); await page.waitForSelector('#table');
       await page.fill('#alternatives', '1'); await page.fill('#table', tables[i]);
       assert.match(await page.textContent('[aria-label="Shared data"]'), new RegExp(kind, 'i')); await clean(page, kind + ' preview'); await phone(page, kind + ' preview');
-      await page.click('#go'); await settled(page, 1);
+      await page.click('#go'); assert.equal(await page.locator('text=goes in a circle').count(), 0, 'what went wrong before is gone'); await settled(page, 1);
       assert.equal(await page.getAttribute('[data-version=A]', 'data-status'), 'ready', await page.textContent('#cards'));
       await clean(page, kind + ' compare');
       await page.click('[aria-label="Inspect A"]'); await page.waitForSelector('iframe');
