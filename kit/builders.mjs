@@ -135,7 +135,7 @@ function sequenceModel(p) {
   const one = focus && people[p.focus - 1], n = (v, w) => v + ' ' + w + (v === 1 ? '' : 's'), first = steps[0], last = steps[steps.length - 1];
   const summary = one ? one.name + ' sends ' + n(one.sends, 'message') + ' and receives ' + one.receives + ', out of ' + messages.length + '.'
     : n(messages.length, 'message') + ' between ' + n(actors.length, 'participant') + '. It starts with ' + first.title + ': ' + first.note + '. It ends with ' + last.title + ': ' + last.note + '.';
-  return { summary, participants: people, steps, stepSeconds: STEP, duration: +(messages.length * STEP).toFixed(1), markers: steps.map(s => s.t) };
+  return { summary, highlight: focus ? p.focus - 1 : null, participants: people, steps, stepSeconds: STEP, duration: +(messages.length * STEP).toFixed(1), markers: steps.map(s => s.t) };
 }
 function sequenceCheck(p) {
   const m = model(p), names = m.participants.map(a => a.name), n = specData.messages.length;
@@ -322,11 +322,12 @@ function drawFlow(ui, m, w, h) {
 }
 function drawSequence(ui, m, w, h, step, done) {
   const { add, text, lines, head, BLUE, HOT, LINE, INK, SOFT } = ui, n = m.participants.length, gap = (w - 12) / n;
-  const tone = i => !done && i === step ? { hot: true } : { on: m.steps[i].on && (done || i < step) };
+  // Steps still to come are pale, except the highlighted participant's, so the choice shows before anything has played.
+  const tone = i => !done && i === step ? { hot: true } : { on: m.steps[i].on && (done || i < step || m.highlight !== null) };
   if (gap < 92) { const rows = m.steps.map((s, i) => ({ title: (i + 1) + '. ' + s.title, note: s.note, ...tone(i) })); ui.listing([{ rows }], w); return done ? null : [rows[step].y, rows[step].y + 40]; }
   const x = i => 6 + gap * (i + 0.5), tags = m.participants.map(a => lines(a.name, 12, gap - 20, 3)), top = Math.max(...tags.map(t => t.length)) * 15 + 14;
   const bar = ui.svg(w, top + 6, true);
-  tags.forEach((t, i) => { const lit = !done && (m.steps[step].from === i || m.steps[step].to === i); add(bar, 'rect', { x: x(i) - gap / 2 + 4, y: 2, width: gap - 8, height: top, rx: 6, fill: lit ? '#fff4e5' : '#e8eefb', stroke: lit ? HOT : BLUE }); text(bar, t, x(i), 2 + top / 2, { anchor: 'middle', weight: 600, edge: false }); });
+  tags.forEach((t, i) => { const lit = !done && (m.steps[step].from === i || m.steps[step].to === i), picked = m.highlight === i; add(bar, 'rect', { x: x(i) - gap / 2 + 4, y: 2, width: gap - 8, height: top, rx: 6, fill: lit ? '#fff4e5' : '#e8eefb', stroke: lit ? HOT : BLUE, 'stroke-width': picked ? 3 : 1 }); text(bar, t, x(i), 2 + top / 2, { anchor: 'middle', weight: 600, edge: false }); });
   const rows = m.steps.map(s => { const own = s.from === s.to, room = own ? Math.min(230, w - 80) : Math.min(w - 16, Math.max(Math.abs(s.to - s.from) * gap - 14, 200)); return lines(s.note, 12, room - 20, 3); });
   const need = rows.reduce((v, r) => v + r.length * 15 + 16, 0), extra = Math.min(20, Math.max(0, (h - top - 20 - need) / rows.length)), s = ui.svg(w, Math.max(need + extra * rows.length + 14, h - top - 8));
   tags.forEach((_, i) => add(s, 'line', { x1: x(i), x2: x(i), y1: 0, y2: need + extra * rows.length + 8, stroke: LINE, 'stroke-dasharray': '3 4' }));
