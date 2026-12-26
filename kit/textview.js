@@ -4,6 +4,8 @@
 // for screen readers. Plain script, no imports: the page and kit/build.mjs inline it.
 //
 // labText.view(model(p)) -> { summary, steps: [{ time, title, note }], numbers: [[label, value]], tables: [{ name, cols, rows }], long: [[label, count]] }
+// A model with short names (vx, h0) also returns textNames: { vx: 'Horizontal speed, m/s', points: null }, which gives a field,
+// a nested field or a column its label here; null leaves it out.
 // labText.stepAt(view, seconds) -> index of the step showing at that playback time, or -1
 // labText.render(document, view, check) -> an element with the text version (check is { pass, detail } or null)
 // labText.say(view, index) -> "Step 2 of 5: title. note" for a live region
@@ -12,15 +14,17 @@
   const TITLE = ['title', 'label', 'name', 'headline', 'text', 'station', 'id'];
   const NOTE = ['note', 'detail', 'details', 'description', 'desc', 'caption', 'body', 'message'];
   const TIME = ['t', 'start', 'at', 'time'];
-  const SKIP = ['summary', 'duration', 'markers'];
+  const SKIP = ['summary', 'duration', 'markers', 'textNames'];
   const scalar = v => v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean';
-  const words = k => String(k).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, c => c.toUpperCase());
+  const plain = k => String(k).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, c => c.toUpperCase());
   const show = v => v == null ? '' : typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toPrecision(4))) : String(v);
   const pick = (o, keys) => { for (const k of keys) if (o[k] != null && scalar(o[k]) && String(o[k]).trim() !== '') return o[k]; return null; };
 
   function view(m) {
     const out = { summary: '', steps: [], numbers: [], tables: [], long: [] };
     if (!m || typeof m !== 'object') return out;
+    const names = m.textNames && typeof m.textNames === 'object' ? m.textNames : {}, own = k => Object.prototype.hasOwnProperty.call(names, k);
+    const hidden = k => own(k) && names[k] === null, words = k => own(k) ? String(names[k]) : plain(k);
     if (typeof m.summary === 'string') out.summary = m.summary;
     let stepsKey = null;
     for (const k of STEP_KEYS) {
@@ -31,20 +35,20 @@
     }
     const addNumber = (label, v) => { if (out.numbers.length < 30) out.numbers.push([label, show(v)]); };
     for (const [k, v] of Object.entries(m)) {
-      if (SKIP.includes(k) || k === stepsKey || typeof v === 'function') continue;
+      if (SKIP.includes(k) || hidden(k) || k === stepsKey || typeof v === 'function') continue;
       if (scalar(v)) { if (v != null && v !== '') addNumber(words(k), v); continue; }
       if (Array.isArray(v)) {
         if (!v.length) continue;
         if (v.every(x => typeof x === 'number' || typeof x === 'string') && v.length <= 12) { addNumber(words(k), v.map(show).join(', ')); continue; }
         const rows = v.filter(x => x && typeof x === 'object' && !Array.isArray(x));
         if (rows.length === v.length && rows.length <= 60 && out.tables.length < 4) {
-          const cols = Object.keys(rows[0]).filter(c => rows.every(r => scalar(r[c]))).slice(0, 6);
-          if (cols.length) { out.tables.push({ name: words(k), cols: cols.map(words), rows: rows.map(r => cols.map(c => show(r[c]))) }); continue; }
+          const cols = Object.keys(rows[0]).filter(c => c !== 'i' && !hidden(c) && rows.every(r => scalar(r[c]))).slice(0, 6);
+          if (cols.length) { out.tables.push({ name: words(k), cols: cols.map(c => words(c).replace(/^./, x => x.toUpperCase())), rows: rows.map(r => cols.map(c => show(r[c]))) }); continue; }
         }
         out.long.push([words(k), v.length]);
         continue;
       }
-      if (v && typeof v === 'object') for (const [k2, v2] of Object.entries(v)) if (scalar(v2) && v2 != null && v2 !== '') addNumber(words(k) + ' · ' + words(k2).toLowerCase(), v2);
+      if (v && typeof v === 'object') for (const [k2, v2] of Object.entries(v)) if (k2 !== 'i' && !hidden(k2) && scalar(v2) && v2 != null && v2 !== '') addNumber(words(k) + ' · ' + (own(k2) ? words(k2) : words(k2).toLowerCase()), v2);
     }
     return out;
   }
