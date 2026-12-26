@@ -2,7 +2,7 @@
 
 ## 0.35.0 — the 1.0 candidate (in progress)
 
-- **p5 moves to 2.4.0 and Plotly to 4.4.0,** each on its own, with the notes Claude writes from read again. A saved lesson that uses `preload()`, `curveVertex` or a plain-string Plotly title may need **Fix errors** once; the [0.35 guide](docs/v0.35.md) lists what to change. Pages you already downloaded stay as they are.
+- **p5 moves to 2.4.0 and Plotly to 4.4.0,** each on its own, with the notes Claude writes from read again. A saved lesson that uses `preload()`, `curveVertex` or a plain-string Plotly title may need **Fix errors** once; the [0.35 guide](docs/v0.35.md) lists what to change. Pages you already downloaded stay as they are. p5 2 asks the network for translated error messages while it loads; the page keeps it from asking, so a **Works offline** page still loads nothing.
 - **Three new major versions are held:** Mermaid 13, d3-cloud 2 and React Flow 13. Each would break lessons people have saved or needs a bundle of our own. The guide says why.
 - **What stays the same in 1.0** is written down: the composition schema, the rubric and the eleven tools, with every input and answer. See [docs/contracts.md](docs/contracts.md). Tests fail when the code and the page differ.
 - **Lessons read better as text.** Short field names such as "Vx" now read "Horizontal speed, m/s" in the Text tab and in downloaded pages. A model can return `textNames` to name its own.
