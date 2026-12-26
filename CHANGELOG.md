@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0 — plan there, build here
+
+- **A remote planner, as a pilot.** `npm run planner` serves the nine planning tools over Streamable HTTP, with a token per caller, limits a minute and a day, and a log that holds no words. It uses no model and passes nothing on. Nothing here hosts it. See the [0.34 guide](docs/v0.34.md).
+- **Build from its plan.** `npm run from-plan` asks a planner for the forms, then writes, builds, checks and scores them on your computer and saves the course bundle. Your table, the code and the pictures stay with you.
+- **For developers.** `mcp/tools.mjs` registers the planning tools for both servers, so their contracts cannot drift apart. The local server's eleven tools are unchanged.
+
 ## 0.33.0 — take it with you
 
 - **Save a slide.** The Studio saves a PowerPoint slide with the title, a picture, the speaker notes and a link to the interactive page. Give it the page's web address, or leave that empty and get the slide and the page together in one zip. Google Slides imports the file and keeps web links only. See the [0.33 guide](docs/v0.33.md).

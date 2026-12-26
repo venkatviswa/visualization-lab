@@ -38,6 +38,8 @@ To hear what people think of the versions, press **Ask people to score**: it sav
 
 **Take it with you:** Refine also saves a PowerPoint slide with a link to the interactive page, a bundle a course takes as it is, and an entry in a gallery folder a team can share. The [0.33 guide](docs/v0.33.md) covers all three.
 
+**Plan on another computer:** `npm run planner` serves the planning tools over HTTP, and `npm run from-plan` builds, checks and scores the plan on yours. It is a pilot; the [0.34 guide](docs/v0.34.md) says what is sent and what stays.
+
 **Without a checkout:** the MCP server and the Studio also install as one package, with one command, `visualization-lab`. Any MCP client connected to it can open the Studio for you. The [0.30 guide](docs/v0.30.md) covers installing it and connecting a client. It is not on npm yet.
 
 ## How the page is laid out

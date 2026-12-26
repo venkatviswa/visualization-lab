@@ -66,6 +66,7 @@ npm run test:gallery        # every gallery lesson at defaults, min and max, the
 npm run verify-lesson -- f.lesson.json   # a lesson exported from the lab, checked like a gallery lesson (build, verify, audit)
 npm run check:generation    # goals through the page's own Draft spec and Generate, with a model key (ANTHROPIC_API_KEY); see below
 npm run check:fill          # Claude mode's two ways to draw a diagram, filling in data and writing code, on eight briefs; about 32 calls to live Claude
+npm run planner             # the planning tools over HTTP, for this computer; from-plan builds what they plan (docs/v0.34.md)
 npm run gallery             # where the shared gallery folder is, and its index written again (docs/v0.33.md)
 npm run review -- pack      # a blind scoring page for people; `-- report` counts where they agree with Claude (docs/v0.32.md)
 npm run report:release      # .work/release/report.md and .json from what the gallery tests left behind, plus the retrieval benchmark

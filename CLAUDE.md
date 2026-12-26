@@ -42,6 +42,7 @@ npm test                # build + unit + toolkit + e2e (~10 min)
 npm run test:gallery    # every gallery lesson at defaults, min, max, then every version offline; skips lessons that passed with the same inputs (GALLERY_FORCE=1: all; GALLERY_AUDIT=1: with the accessibility audit, as CI runs it)
 npm run check:release   # npm test, both gallery sweeps on every lesson with the audit, then scripts/release_report.mjs (about two hours)
 npm run studio          # http://localhost:8790: the Studio (Claude mode needs the claude command signed in, or ANTHROPIC_API_KEY)
+npm run planner         # the nine planning tools over Streamable HTTP, a pilot; npm run from-plan builds from it (docs/v0.34.md)
 npm run gallery         # the shared gallery folder ($VISLAB_GALLERY): says where it is and rebuilds its index (docs/v0.33.md)
 npm run review          # blind scoring by people: pack a Studio project or a bake-off file, report on the scores that come back (docs/v0.32.md)
 npm pack                # the installable package (builds first); see docs/v0.30.md

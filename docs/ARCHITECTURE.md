@@ -175,6 +175,7 @@ The skill is packed from the same sources, so it cannot drift from the lab: `npm
 | Data in place of code | `test/unit/builders.test.mjs`, `test/unit/fill.test.mjs` | the four builders at their limits, what they refuse, Claude's data and its one second try, and the fill check's arithmetic |
 | Comparison in the chat | `test/unit/compare.test.mjs`, `test/e2e/compare.test.mjs` | what the tool returns, and the view in a sandboxed frame against a stand-in chat client, with the audit |
 | What leaves the Studio | `test/unit/exports.test.mjs`, `test/e2e/studio.test.mjs` | the slide file part by part, the course bundle against the bake-off skill, the gallery folder with other people's files in it, and each saved from an edited revision |
+| Remote planner | `test/unit/remote.test.mjs`, `test/unit/remote-mcp.test.mjs`, `test/e2e/planned.test.mjs` | who gets in, the limits, the log, what the local side accepts, the same answers as stdio over the real protocol, and a plan carried through to a course bundle |
 | Package | `test/unit/package.test.mjs` | the packed file unpacked in an empty folder: its contents and imports, the documented client configurations, all eleven tools, the fallback without a local model, and a visual built and checked through `open_studio` |
 | Release report | `scripts/release_report.mjs` | nothing: it gathers what the gallery tests measured (pass rates, page size and load time by library, audit findings, offline results) and the retrieval benchmark into `.work/release/report.md` |
 
@@ -195,6 +196,12 @@ The [0.21 tools](v0.21.md) share the configured advisor and its cached examples.
 ## What leaves the Studio
 
 `studio/engine.mjs` builds every export from the project, the version and the revision shown ([0.33](v0.33.md)). `studio/slides.mjs` writes the PowerPoint parts by hand, `studio/course.mjs` writes the bundle that section 7 of the bake-off skill defines, and both are packed by `src/zip.mjs`, which `scripts/build_skill.mjs` uses too. Its timestamps are fixed, so the same files give the same bytes. `studio/gallery.mjs` keeps no list of its own: each visual is a folder with an `about.json`, and the index is written from the folders, so two people adding at once cannot lose an entry. Everything read back from the folder is bounded, typed and escaped.
+
+## Planning on another computer
+
+`mcp/tools.mjs` registers the nine planning tools on any MCP server. `mcp/server.mjs` adds `open_studio` and `show_comparison` and speaks stdio. `mcp/remote.mjs` ([0.34](v0.34.md)) serves the nine over Streamable HTTP, with a new protocol server for each request and no session. It decides the host name, the origin, the token, the limits and the size before the protocol sees a call, and it hands the tools the keyword matcher directly, so no setting can put a model behind it.
+
+`studio/planned.mjs` is the local side. `adopt()` is the boundary: it reads library names from the remote plan and takes everything else from this copy's catalog. The forms then go to `engine.create()` in place of the ones Claude would choose, and the rest is an ordinary Studio project.
 
 ## Declarative chart import
 

@@ -38,10 +38,11 @@ Check a box when the implementation and its tests are in the branch. Use the [re
 - [x] 0.33 · Outputs and hand-offs: slides export, course embed, save to a shared gallery ([guide](docs/v0.33.md))
   - [ ] Open a saved slide in PowerPoint, Keynote and Google Slides and look at it.
   - [ ] Run the masterclass skill on a course bundle from the Studio.
-- [ ] 0.34 · Remote planning pilot with local rendering
+- [x] 0.34 · Remote planning pilot with local rendering ([guide](docs/v0.34.md))
+  - [ ] Owner's decision on hosting it: where, who may call and how they sign in ([what is open](docs/v0.34.md#before-anyone-hosts-it)).
 - [ ] 0.35 · 1.0 candidate: library major upgrades, frozen contracts, screen-reader walkthrough, documentation
 
-Where the open tasks below land: *Automated generation check* (9) and *Verify lab-built lessons* (10) in 0.28; *Bring your own data* (14) in 0.31; *User test of the generation flow* (8) in 0.32; *Save to gallery from the page* and the Google Slides export in 0.33; *Generation on your own host* in 0.34; *Major-version upgrades* and *Accessibility, next* in 0.35. Gallery lessons are a standing track of two or three a release (see *Gallery balance*).
+Where the open tasks below land: *Automated generation check* (9) and *Verify lab-built lessons* (10) in 0.28; *Bring your own data* (14) in 0.31; *User test of the generation flow* (8) in 0.32; *Save to gallery from the page* and the Google Slides export in 0.33; *Generation on your own host* after 1.0 (0.34 plans on another computer and generates on yours); *Major-version upgrades* and *Accessibility, next* in 0.35. Gallery lessons are a standing track of two or three a release (see *Gallery balance*).
 
 ## Visualization Studio
 
