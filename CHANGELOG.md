@@ -7,7 +7,7 @@
 - **What stays the same in 1.0** is written down: the composition schema, the rubric and the eleven tools, with every input and answer. See [docs/contracts.md](docs/contracts.md). Tests fail when the code and the page differ.
 - **Lessons read better as text.** Short field names such as "Vx" now read "Horizontal speed, m/s" in the Text tab and in downloaded pages. A model can return `textNames` to name its own.
 - **A script for the screen-reader walkthrough.** [docs/screen-reader-walkthrough.md](docs/screen-reader-walkthrough.md) has the tasks, the targets and the findings log.
-- **Not done yet.** The full gallery run in a browser with the new libraries, and the walkthrough itself.
+- **Not done yet.** The screen-reader walkthrough itself. Every gallery lesson passed in a browser with the new libraries, at its defaults, minimums and maximums, and offline.
 
 ## 0.34.0 — plan there, build here
 

@@ -29,7 +29,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.32 | In progress | Studio round two: user test and real-reviewer judging. The blind scoring, its report and the facilitator script are built; the sessions need people | [Guide](docs/v0.32.md) |
 | 0.33 | Implemented | Outputs and hand-offs: a slide with a link, a course bundle and a shared gallery folder, each saved from the revision on screen | [Guide](docs/v0.33.md) |
 | 0.34 | Implemented | Remote planning pilot: the planning tools over Streamable HTTP with tokens and limits, and a local host that builds, checks and scores the plan. Hosting is the owner's call | [Guide](docs/v0.34.md) |
-| 0.35 | In progress | 1.0 candidate: p5 and Plotly upgraded and three majors held, contracts frozen, clearer text versions, documentation. The full gallery run and the screen-reader walkthrough remain | [Guide](docs/v0.35.md) |
+| 0.35 | In progress | 1.0 candidate: p5 and Plotly upgraded and three majors held, contracts frozen, clearer text versions, documentation. Every gallery lesson passed with the new libraries. The screen-reader walkthrough remains | [Guide](docs/v0.35.md) |
 
 Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25 were reviewed as their own pull requests (#7 and #9 to #14); those were closed when the whole stack reached `main` in #15.
 
