@@ -35,7 +35,9 @@ Check a box when the implementation and its tests are in the branch. Use the [re
   - [ ] Three people run the Studio on goals of their own ([script](docs/user-test.md)).
   - [ ] Two or more people score the versions Claude scored; put the report in the guide.
   - [ ] Decide the Hybrid default from at least three reviewed comparisons.
-- [ ] 0.33 · Outputs and hand-offs: slides export, course embed, save to a shared gallery
+- [x] 0.33 · Outputs and hand-offs: slides export, course embed, save to a shared gallery ([guide](docs/v0.33.md))
+  - [ ] Open a saved slide in PowerPoint, Keynote and Google Slides and look at it.
+  - [ ] Run the masterclass skill on a course bundle from the Studio.
 - [ ] 0.34 · Remote planning pilot with local rendering
 - [ ] 0.35 · 1.0 candidate: library major upgrades, frozen contracts, screen-reader walkthrough, documentation
 
@@ -63,7 +65,7 @@ Decided (December 21, 2026): the reworked mockups are agreed and get tweaked in 
 - [x] Capture the goal, audience, constraints, optional data and desired output.
 - [x] Show comparable previews in a grid with evidence, reviewer identity, criterion scores and reasons.
 - [x] Let the user refine a candidate, choose a winner and save interactive HTML or a static image.
-- [ ] Export to Google Slides with an image and a link to the interactive version (0.33). Not in the 0.29 acceptance check.
+- [x] Export to Google Slides with an image and a link to the interactive version: a PowerPoint file that Google Slides imports (0.33). Google Slides keeps web links only, so the page needs an address first.
 - [x] Direct builders (0.31): a flow from sources, targets and amounts; a sequence from actors and messages; an architecture diagram from nodes and edges; a timeline from tasks and dates. Each takes a pasted table or a CSV file, validates it like `chartLesson` does, and is verified like any lesson.
 - [x] Let Claude mode fill the same specifications in place of drawing code (0.31).
 - [ ] Measure its cost and pass rate against written renderers: `npm run check:fill` is ready and needs live Claude (0.31).
@@ -136,7 +138,7 @@ Track library and gallery work against the milestones below. The roadmap also co
 - [x] **Spec `ui` options in the lab's preview** (`choiceButtons`, `stepChips`, `startPaused`, `hideScrub`): the lab's controls, both play bars and the preview frames honour them, so a lesson like *Fewest hops* looks the same in the lab as in its download. The play-bar rules live once in `kit/transport.js`, shared by the template and the harness, with an e2e test per option.
 - [ ] **User test of the generation flow** (for the Studio: [docs/user-test.md](docs/user-test.md), 0.32; for the Lab page: the doc *Visualization Lab: user test of the generation flow*): three people run Draft spec and Generate on new goals; collect where the spec or code came back wrong; tighten the prompts (edit the `AUTHORING.md` blocks). Everything in the gallery was built through the toolkit, so the in-lab prompts have only been exercised on the examples.
 - [x] **Publish a lab lesson to the gallery**: Export lesson, then `npm run add-lesson` and a push; CI and the pages workflow do the rest. The lesson chip says when a lesson is only imported.
-- [ ] **Save to gallery from the page** (a shared team store, no git), so a team gallery grows without a repository step.
+- [ ] **Save to gallery from the page** (a shared team store, no git), so a team gallery grows without a repository step. Done from the Studio in 0.33, into a folder the team syncs. The Lab page still cannot: a page in a browser has nowhere to write.
 - [x] **Toolkit review fixes**: examples pass `check_spec`; verify gates for phone overflow, embed clipping and slider extremes, exit code, status text; one embed rule everywhere; lock file for CI.
 - [x] **More than three versions** per lesson: six, A to F, with rows D to F added on request.
 - [x] **Scoring rubric in the compare step** (teach, faithful, clarity, interaction, visual, robustness: the bake-off skill's rubric), Claude fills a first pass, the designer adjusts.

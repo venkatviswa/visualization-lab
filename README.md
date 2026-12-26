@@ -36,6 +36,8 @@ To go from a brief to a finished visual without the workbench, run `npm run stud
 
 To hear what people think of the versions, press **Ask people to score**: it saves one page that hides who made each picture and what Claude gave it. The [0.32 guide](docs/v0.32.md) covers it.
 
+**Take it with you:** Refine also saves a PowerPoint slide with a link to the interactive page, a bundle a course takes as it is, and an entry in a gallery folder a team can share. The [0.33 guide](docs/v0.33.md) covers all three.
+
 **Without a checkout:** the MCP server and the Studio also install as one package, with one command, `visualization-lab`. Any MCP client connected to it can open the Studio for you. The [0.30 guide](docs/v0.30.md) covers installing it and connecting a client. It is not on npm yet.
 
 ## How the page is laid out

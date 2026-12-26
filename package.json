@@ -1,6 +1,6 @@
 {
   "name": "visualization-lab",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "description": "Build interactive teaching visuals from one spec with many JavaScript libraries and compare them. An MCP server that plans them and a local Studio that builds and checks them.",
   "type": "module",
   "private": true,
@@ -30,6 +30,7 @@
     "docs/v0.30.md",
     "docs/v0.31.md",
     "docs/v0.32.md",
+    "docs/v0.33.md",
     "docs/user-test.md",
     "./THIRD-PARTY-NOTICES.md"
   ],
@@ -55,6 +56,7 @@
     "mcp": "node mcp/server.mjs",
     "studio": "node scripts/build.mjs && node studio/server.mjs",
     "review": "node studio/review.mjs",
+    "gallery": "node studio/gallery.mjs",
     "test:lab": "node --test 'test/unit/{mcp,compare,builders,recommend,semantic,composition,resolver,bakeoff,planning,declarative}.test.mjs'",
     "bench:recommend": "node bench/evaluate.mjs",
     "bakeoff": "node kit/bakeoff.mjs",

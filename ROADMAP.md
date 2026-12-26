@@ -1,6 +1,6 @@
 # Visualization Lab roadmap · 0.16–0.35
 
-**Updated December 26, 2026 · Working version 0.32, in progress · Next planned milestone 0.33**
+**Updated December 26, 2026 · Working version 0.33 · 0.32 in progress until people have tested it · Next planned milestone 0.34**
 
 The goal is to turn a learning objective into comparable, working visualizations and explain which design teaches it best. The [backlog](BACKLOG.md) tracks tasks. The [changelog](CHANGELOG.md) records changes by version.
 
@@ -27,7 +27,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 | 0.30 | Implemented | Installable local package: the MCP server and the Studio, with a tool that opens the Studio | [Guide](docs/v0.30.md) |
 | 0.31 | Implemented | Direct builders: your own data in more forms, with no model; a view-only comparison inside the chat | [Guide](docs/v0.31.md) |
 | 0.32 | In progress | Studio round two: user test and real-reviewer judging. The blind scoring, its report and the facilitator script are built; the sessions need people | [Guide](docs/v0.32.md) |
-| 0.33 | Planned | Outputs and hand-offs: slides, course embed, shared gallery | Open |
+| 0.33 | Implemented | Outputs and hand-offs: a slide with a link, a course bundle and a shared gallery folder, each saved from the revision on screen | [Guide](docs/v0.33.md) |
 | 0.34 | Planned | Remote MCP pilot and end-to-end teaching workflow | Open |
 | 0.35 | Planned | 1.0 candidate: library upgrades, frozen contracts, documentation | Open |
 

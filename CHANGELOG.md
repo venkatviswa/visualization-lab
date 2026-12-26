@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.33.0 — take it with you
+
+- **Save a slide.** The Studio saves a PowerPoint slide with the title, a picture, the speaker notes and a link to the interactive page. Give it the page's web address, or leave that empty and get the slide and the page together in one zip. Google Slides imports the file and keeps web links only. See the [0.33 guide](docs/v0.33.md).
+- **Save for a course.** One zip in the layout the masterclass skill takes: the page, an embed to paste, the facts to write slides from, the scorecard, a picture and, with a 3D pick, a 2D fallback.
+- **Add to a shared gallery.** A folder with an index page, no repository and no server. `VISLAB_GALLERY` points it at a folder your team syncs, and `npm run gallery` or `visualization-lab gallery` writes the index again.
+- **Each one saves the revision on screen,** including an earlier one.
+- **For developers.** `src/zip.mjs` writes every zip, the skill's included. No dependency was added.
+
 ## 0.32.0 — tested by people (in progress)
 
 - **People can score the versions blind.** In Claude mode, **Ask people to score** on the Compare step saves one HTML page to send to reviewers. It shows the versions in a mixed order, with no library, form or score, and asks the eight questions Claude answers. `npm run review -- report` reads their files and counts where they agree with Claude and with each other. See the [0.32 guide](docs/v0.32.md).

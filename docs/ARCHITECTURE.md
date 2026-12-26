@@ -174,6 +174,7 @@ The skill is packed from the same sources, so it cannot drift from the lab: `npm
 | Studio | `test/unit/studio.test.mjs`, `test/e2e/studio.test.mjs` | both modes from the brief to the saved files with a stand-in for Claude, the audit and phone width on every screen, the table reader, the token and host checks, sandboxed previews and the locked-down model check |
 | Data in place of code | `test/unit/builders.test.mjs`, `test/unit/fill.test.mjs` | the four builders at their limits, what they refuse, Claude's data and its one second try, and the fill check's arithmetic |
 | Comparison in the chat | `test/unit/compare.test.mjs`, `test/e2e/compare.test.mjs` | what the tool returns, and the view in a sandboxed frame against a stand-in chat client, with the audit |
+| What leaves the Studio | `test/unit/exports.test.mjs`, `test/e2e/studio.test.mjs` | the slide file part by part, the course bundle against the bake-off skill, the gallery folder with other people's files in it, and each saved from an edited revision |
 | Package | `test/unit/package.test.mjs` | the packed file unpacked in an empty folder: its contents and imports, the documented client configurations, all eleven tools, the fallback without a local model, and a visual built and checked through `open_studio` |
 | Release report | `scripts/release_report.mjs` | nothing: it gathers what the gallery tests measured (pass rates, page size and load time by library, audit findings, offline results) and the retrieval benchmark into `.work/release/report.md` |
 
@@ -190,6 +191,10 @@ The [0.21 tools](v0.21.md) share the configured advisor and its cached examples.
 `open_studio` ([0.30](v0.30.md)) is the one tool that starts something. It loads `studio/server.mjs` on first use, runs it inside the MCP process and returns its address; later calls return the same one. Once a Studio is running, the end of the client's input stops the server, the browser and any build. `src/home.mjs` decides where an installed copy and a checkout keep projects and libraries.
 
 `show_comparison` ([0.31](v0.31.md)) reads the Studio's saved projects and changes nothing. Every client gets the versions, checks and scores as text. A client that renders MCP Apps also loads `ui://visualization-lab/comparison.html`: `mcp/compare.html` with the official `@modelcontextprotocol/ext-apps` client inlined, so the page asks the network for nothing. It calls the same tool once per version for the picture, which keeps each result under about 1 MB.
+
+## What leaves the Studio
+
+`studio/engine.mjs` builds every export from the project, the version and the revision shown ([0.33](v0.33.md)). `studio/slides.mjs` writes the PowerPoint parts by hand, `studio/course.mjs` writes the bundle that section 7 of the bake-off skill defines, and both are packed by `src/zip.mjs`, which `scripts/build_skill.mjs` uses too. Its timestamps are fixed, so the same files give the same bytes. `studio/gallery.mjs` keeps no list of its own: each visual is a folder with an `about.json`, and the index is written from the folders, so two people adding at once cannot lose an entry. Everything read back from the folder is bounded, typed and escaped.
 
 ## Declarative chart import
 
