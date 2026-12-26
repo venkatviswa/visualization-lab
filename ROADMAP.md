@@ -34,7 +34,7 @@ The goal is to turn a learning objective into comparable, working visualizations
 
 Merge status is as GitHub records it on December 20, 2026. 0.18 and 0.20 to 0.25 were reviewed as their own pull requests (#7 and #9 to #14); those were closed when the whole stack reached `main` in #15.
 
-**Current coverage** includes 15 primary renderers, 16 recommendation intents, eleven MCP tools and 42 gallery lessons with 108 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
+**Current coverage** includes 15 primary renderers, 16 recommendation intents, eleven MCP tools and 45 gallery lessons with 115 implementations. ELK.js is an optional layout engine for React Flow. Mermaid, Cytoscape, Vega-Lite and ECharts each have a second gallery example, and Word Cloud has a gallery lesson beside the built-in one.
 
 **Open verification.** 0.28 measured what a machine can: every gallery version at its defaults and extremes, offline, and under an accessibility audit, plus the keyword retrieval benchmark ([results](docs/v0.28.md)). Three runs are built and waiting on something this repository does not hold: the generation check needs a model key, the fill check (0.31) needs live Claude, and semantic and hybrid retrieval need a local embedding model. What needs people (independent judging with real reviewers, the user test) is 0.32, where the Studio is the instrument for running it. Live embedding comparisons need a local model and are reported when one is available. The [Studio](BACKLOG.md#visualization-studio) is 0.29; its tasks and open decisions are in the backlog.
 

@@ -1,0 +1,24 @@
+{
+  "slug": "eval-regression",
+  "category": "ML and LLM",
+  "title": "An eval suite catches a regression",
+  "goal": "Show why teams test an AI assistant with an eval suite before they ship a change. Run the same cases against the version in use and a new version, show that the average goes up while the group of cases it should refuse gets worse, and let me choose the ship rule: look at the average only, or stop when any group falls. Let me also switch to the fixed version and change how many cases each group has.",
+  "a": {
+    "lib": "svg",
+    "form": "dumbbell chart",
+    "explanation": "One row per group on a single percent scale, with a ring for the version in use and a filled dot for the new one. The average row fills in first and looks like good news; then the groups open and one line runs the other way. Direction, colour and the signed number all say the same thing, so it reads without colour. It shows how far each group moved but not which cases did it; the other version shows those.",
+    "caveats": [
+      "The scale starts at 50%, so distances look larger than they would from zero; the numbers are printed beside each row",
+      "Pass rates are exact in this lesson. A real suite of 20 cases has a lot of luck in it, and the chart draws no uncertainty"
+    ]
+  },
+  "b": {
+    "lib": "svg",
+    "form": "highlight table",
+    "explanation": "Every case is a square that keeps its place across both runs. First the squares fill with ticks and crosses for the version in use, then for the new one, and then only the changes stay strong: green for fixed, red with a cross for broken. A percentage becomes something you can count, and the broken cases sit together in one group. Reading exact rates takes longer than on the chart, so they are printed beside each group.",
+    "caveats": [
+      "The squares are cases with made-up results; which case fails follows a fixed pattern, not a real assistant",
+      "At 50 cases per group the squares are small on a phone, though still countable"
+    ]
+  }
+}

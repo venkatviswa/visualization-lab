@@ -1,0 +1,26 @@
+{
+  "slug": "medallion-layers",
+  "category": "Enterprise architecture",
+  "title": "Bronze, silver, gold",
+  "goal": "Follow six messy sales rows through the bronze, silver and gold layers of a data platform and show what each layer adds: bronze keeps the raw text, silver fixes the form, drops repeats and holds back what it cannot read, gold answers one question. End by tracing the final number back to its raw rows. Let me switch off one cleaning rule at a time so the audience sees which mistake reaches the final number.",
+  "a": {
+    "lib": "story",
+    "form": "step-by-step story",
+    "explanation": "Three columns, one per layer, with the same six rows as cards you can read. Cards slide from bronze to silver, and the field each rule changes lights up in orange. The repeated row and the unreadable row stay on screen with the reason they were set aside. At the end, lines join the gold total to the silver and bronze cards behind it. You can compare raw and cleaned text side by side, which is the point; with more than a handful of rows this form would not work.",
+    "caveats": [
+      "Six rows only, chosen so that each one shows a different fault",
+      "On a phone one layer shows at a time, so raw and cleaned text are side by side only in the last step",
+      "Turning a rule off restarts the story, because every later step depends on it"
+    ]
+  },
+  "b": {
+    "lib": "svg",
+    "form": "Sankey",
+    "explanation": "A lineage picture: each raw row is one strand running from bronze through silver into a gold customer. The dropped and held rows leave the flow and are named under it. With one form for email addresses off, Maya's strands end at three customers instead of one, which you see before you read a number. Strands count rows, not dollars, so a $45 order is as wide as a $120 one.",
+    "caveats": [
+      "Width is one row per strand; the amounts are only in the labels",
+      "The rules themselves are named in the caption, not drawn",
+      "On a phone the dates are left out and email addresses are shortened"
+    ]
+  }
+}

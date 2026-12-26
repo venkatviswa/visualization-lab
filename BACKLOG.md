@@ -124,7 +124,7 @@ Track library and gallery work against the milestones below. The roadmap also co
 
 ## Gallery balance
 
-42 lessons. Enterprise architecture 10, ML and LLM 8, Enterprise process 6, Physics 5, Data stories 6, Vocabulary 3, Math 3, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
+45 lessons. Enterprise architecture 11, ML and LLM 10, Enterprise process 6, Physics 5, Data stories 6, Vocabulary 3, Math 3, Using the lab 1. The lab's stated subjects are vocabulary, enterprise process, data stories and ML and LLM, with very little math.
 
 - [ ] **Vocabulary first** (3 lessons, the thinnest of the four stated subjects, and the kind built most often): three more, each in a different form. Candidates: terms that get confused, side by side (PII and PHI, authentication and authorization, a model and an agent); the words of one method in the order a newcomer meets them (a term timeline); an acronym decoder for one domain.
 - [ ] **Topics with no lesson yet**, one lesson each of two or three versions: medallion layers (bronze, silver, gold: what each layer adds to one record); MCP tool calling (who asks, who answers, what the model sees); multi-agent hand-offs; embeddings (why near means similar); evals (a suite catching a regression); token cost (where the money goes in one request); intent → spec → plan → tasks (the spec-driven delivery flow). Medallion layers and the delivery flow also serve as course visuals.
