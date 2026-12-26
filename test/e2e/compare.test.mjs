@@ -47,7 +47,8 @@ test('the versions show side by side with their pictures, checks and scores, in 
     assert.deepEqual(errors, []);
     // what was drawn, audited as a page of its own: the sandbox lets no audit script in
     const drawn = (await inner().evaluate(() => document.documentElement.outerHTML)).replace(/<script[\s\S]*<\/script>/, '').replace(/<meta http-equiv[^>]*>/, '');
-    await page.setContent('<!doctype html>' + drawn); assert.equal(await page.locator('article').count(), 4); assert.deepEqual(await audit(page), [], theme); await page.close();
+    // The view has no background of its own, so the client's shows through. The audit takes a missing one for white: give it the scheme's.
+    await page.setContent('<!doctype html>' + drawn); await page.addStyleTag({ content: 'html{background:Canvas}' }); assert.equal(await page.locator('article').count(), 4); assert.deepEqual(await audit(page), [], theme); await page.close();
   }
 });
 test('it fits a narrow chat, says so when a client passes no pictures on, and shows an error in words', { timeout: 60000 }, async () => {
