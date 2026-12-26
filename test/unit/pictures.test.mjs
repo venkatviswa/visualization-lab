@@ -122,3 +122,10 @@ test('the guide: its tables give the pictures and the sentences it quotes', () =
   const less = views(gap); assert.deepEqual(quoted, [parseTable(adds).notes[0], parseTable(gap).notes[0], `This table gives ${less.views.length} of the 5 you asked for. ${less.left.join(' ')}`, ask, parseTable(regions, 'any', 'auto', { same: 'sum' }).notes[0]]);
   assert.ok(doc.includes(parseTable(regions, 'any', 'auto', { same: 'sum', more: ['Refunds', 'Rate'] }).notes[1])); assert.equal(views(regions, 'volume', '', { same: 'sum', more: ['Refunds'] }).views[0].kind, 'panels');
 });
+test('rows with the same value: no one of them is called the highest, the lowest or the largest', () => {
+  const said = (text, picks) => Object.fromEntries(views(text, 'any', '', picks).views.filter(v => !['bar', 'flow'].includes(v.kind)).map(v => { const m = load(v.input).model({ focus: 0 }); return [v.kind, m.summary]; }));
+  const two = said('Team,Tickets,Bugs\nA,5,2\nB,5,2\nC,1,1\nD,1,3', { more: ['Bugs'], parts: true });
+  assert.equal(two.parts, 'Tickets: 2 parts are the largest, each 5 of 12, 41.7%.'); assert.equal(two.summary, 'Tickets, 4 rows. 2 rows are highest with 5, 2 rows are lowest with 1.');
+  assert.equal(two.stacked, '2 rows are the largest, each with 7 of 20.'); assert.equal(two.panels, 'Tickets is highest for 2 rows (5). Bugs is highest for D (3).');
+  const level = said('Team,Tickets\nA,5\nB,5\nC,5'); assert.equal(level.summary, 'Tickets, 3 rows. All have 5.'); assert.equal(level.pareto, 'Tickets, 15 in all. No few rows stand out: it takes all 3 to reach 80%.');
+});

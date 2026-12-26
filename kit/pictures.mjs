@@ -41,6 +41,7 @@ function paretoModel(p) {
   const rows = specData.rows.map((r, i) => ({ ...r, i })).sort((a, b) => b.value - a.value || a.i - b.i).map(r => { running += r.value; return { name: r.name, value: r.value, share: r.value / whole * 100, soFar: Math.min(100, running / whole * 100), on: picked === undefined || r.name === picked }; });
   const few = rows.findIndex(r => r.soFar >= 80 - 1e-9) + 1, one = rows.find(r => r.name === picked), pct = v => v.toFixed(1).replace(/\.0$/, '') + '%';
   return { measure, total: whole, rows, few, summary: one ? one.name + ': ' + num(one.value) + ', ' + pct(one.share) + ' of ' + num(+whole.toPrecision(12)) + '. It is number ' + (rows.indexOf(one) + 1) + ' of ' + rows.length + '.'
+    : few === rows.length ? measure + ', ' + num(+whole.toPrecision(12)) + ' in all. No few rows stand out: it takes all ' + rows.length + ' to reach 80%.'
     : 'The largest ' + (few === 1 ? 'row makes' : few + ' of ' + rows.length + ' make') + ' up ' + pct(rows[few - 1].soFar) + ' of ' + measure + ', ' + num(+whole.toPrecision(12)) + ' in all.' };
 }
 function paretoCheck(p) {
@@ -101,8 +102,8 @@ function drawWaterfall(ui, m, w, h) {
 function partsModel(p) {
   const { measure } = specData, num = v => (+v.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 6 }), whole = specData.rows.reduce((n, r) => n + r.value, 0), focus = Math.round(p.focus) - 1; let at = 0;
   const parts = specData.rows.map((r, i) => { const share = r.value / whole * 100, from = at; at += share; return { name: r.name, value: r.value, share, from, on: focus < 0 || i === focus }; });
-  const top = parts.reduce((a, b) => (b.value > a.value ? b : a)), one = parts[focus] || top, pct = v => v.toFixed(1).replace(/\.0$/, '') + '%';
-  return { measure, total: whole, parts, summary: measure + ': ' + one.name + (parts[focus] ? ' is ' : ' is the largest part, ') + num(one.value) + ' of ' + num(whole) + ', ' + pct(one.share) + '.' };
+  const top = parts.reduce((a, b) => (b.value > a.value ? b : a)), one = parts[focus] || top, level = parts.filter(r => r.value === top.value).length, pct = v => v.toFixed(1).replace(/\.0$/, '') + '%';
+  return { measure, total: whole, parts, summary: measure + ': ' + (!parts[focus] && level > 1 ? level + ' parts are the largest, each ' : one.name + (parts[focus] ? ' is ' : ' is the largest part, ')) + num(one.value) + ' of ' + num(whole) + ', ' + pct(one.share) + '.' };
 }
 function partsCheck(p) {
   const m = model(p), near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)); let sum = 0; for (const r of [...specData.rows].reverse()) sum += r.value;
@@ -127,14 +128,15 @@ function drawParts(ui, m, w, h) {
 }
 
 function summaryModel(p) {
-  const { measure, rows, total: own, adds, dated } = specData, sum = rows.reduce((n, r) => n + r.value, 0), by = rows.slice().sort((a, b) => b.value - a.value), most = by[0], least = by[by.length - 1], first = rows[0], last = rows[rows.length - 1], pct = v => v.toFixed(1).replace(/\.0$/, '') + '%', gap = adds && own ? own.value - sum : 0, open = Math.abs(gap) > 1e-9 * Math.max(1, Math.abs(sum), Math.abs(own?.value ?? 0)), whole = adds && !open && rows.every(r => r.value >= 0) && sum > 0;
+  const { measure, rows, total: own, adds, dated } = specData, sum = rows.reduce((n, r) => n + r.value, 0), by = rows.slice().sort((a, b) => b.value - a.value), most = by[0], least = by[by.length - 1], tied = v => rows.filter(r => r.value === v).length, first = rows[0], last = rows[rows.length - 1], pct = v => v.toFixed(1).replace(/\.0$/, '') + '%', gap = adds && own ? own.value - sum : 0, open = Math.abs(gap) > 1e-9 * Math.max(1, Math.abs(sum), Math.abs(own?.value ?? 0)), whole = adds && !open && rows.every(r => r.value >= 0) && sum > 0;
+  const shown = r => (tied(r.value) > 1 ? tied(r.value) + ' rows, one of them ' + r.name : r.name + (whole ? ', ' + pct(r.value / sum * 100) + ' of the total' : ''));
   const cards = [
     ...(adds ? [{ name: own ? 'Rows added up' : 'Total', value: sum, how: 'Sum of ' + rows.length + ' rows' }] : []),
     ...(adds && own ? [{ name: own.name, value: own.value, how: 'As the table gives it' }, { name: open ? gap > 0 ? 'Not accounted for' : 'Counted too often' : 'Difference', value: open ? Math.abs(gap) : 0, how: open ? own.name + ' against the rows added up' : 'The rows add up to ' + own.name }] : []),
-    { name: 'Highest', value: most.value, how: most.name + (whole ? ', ' + pct(most.value / sum * 100) + ' of the total' : '') }, { name: 'Lowest', value: least.value, how: least.name + (whole ? ', ' + pct(least.value / sum * 100) + ' of the total' : '') },
+    { name: 'Highest', value: most.value, how: shown(most) }, { name: 'Lowest', value: least.value, how: shown(least) },
     ...(dated ? [{ name: 'Change', value: last.value - first.value, how: 'From ' + first.name + ' to ' + last.name, signed: true }] : [{ name: 'Range', value: most.value - least.value, how: 'Highest minus lowest' }])];
   const focus = Math.round(p.focus) - 1, one = rows[focus], num = v => (+v.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 6 }), place = one ? by.indexOf(one) + 1 : 0;
-  return { measure, cards, picked: one ? { name: one.name, value: one.value, place } : null, summary: one ? measure + ': ' + one.name + ' has ' + num(one.value) + ', number ' + place + ' of ' + rows.length + ' from the top.' : measure + ', ' + rows.length + ' rows. ' + most.name + ' is highest with ' + num(most.value) + ', ' + least.name + ' is lowest with ' + num(least.value) + '.' };
+  return { measure, cards, picked: one ? { name: one.name, value: one.value, place } : null, summary: one ? measure + ': ' + one.name + ' has ' + num(one.value) + ', number ' + place + ' of ' + rows.length + ' from the top.' : measure + ', ' + rows.length + ' rows. ' + (most.value === least.value ? 'All have ' + num(most.value) + '.' : [[most, 'highest'], [least, 'lowest']].map(([r, end]) => (tied(r.value) > 1 ? tied(r.value) + ' rows are ' : r.name + ' is ') + end + ' with ' + num(r.value)).join(', ') + '.') };
 }
 function summaryCheck(p) {
   const m = model(p), near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), values = specData.rows.map(r => r.value), card = n => m.cards.find(c => c.name === n)?.value; let sum = 0; for (const v of values.slice().reverse()) sum += v;
@@ -154,10 +156,10 @@ function drawSummary(ui, m, w, h) {
 
 function columnsModel(p) {
   const { measures, rows, kind } = specData, focus = Math.round(p.focus) - 1, num = v => (+v.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 6 }), one = rows[focus], out = rows.map((r, i) => ({ name: r.name, values: r.values, ...(kind === 'stacked' ? { total: r.values.reduce((n, v) => n + v, 0) } : {}), on: focus < 0 || i === focus }));
-  const columns = measures.map((name, k) => { const top = rows.reduce((a, b) => (b.values[k] > a.values[k] ? b : a)); return { name, highest: top.name, most: top.values[k], ...(kind === 'stacked' ? { total: rows.reduce((n, r) => n + r.values[k], 0) } : {}) }; });
-  const all = kind === 'stacked' ? columns.reduce((n, c) => n + c.total, 0) : null, big = kind === 'stacked' ? out.reduce((a, b) => (b.total > a.total ? b : a)) : null;
+  const columns = measures.map((name, k) => { const top = rows.reduce((a, b) => (b.values[k] > a.values[k] ? b : a)); const tied = rows.filter(r => r.values[k] === top.values[k]).length; return { name, highest: tied > 1 ? tied + ' rows' : top.name, most: top.values[k], ...(kind === 'stacked' ? { total: rows.reduce((n, r) => n + r.values[k], 0) } : {}) }; });
+  const all = kind === 'stacked' ? columns.reduce((n, c) => n + c.total, 0) : null, big = kind === 'stacked' ? out.reduce((a, b) => (b.total > a.total ? b : a)) : null, level = big ? out.filter(r => r.total === big.total).length : 0;
   return { columns, rows: out, ...(kind === 'stacked' ? { total: all } : {}), summary: one ? one.name + ': ' + measures.map((m, k) => m + ' ' + num(one.values[k])).join(', ') + (kind === 'stacked' ? '. Together ' + num(out[focus].total) + '.' : '.')
-    : kind === 'stacked' ? big.name + ' is the largest with ' + num(big.total) + ' of ' + num(all) + '.' : columns.map(c => c.name + ' is highest for ' + c.highest + ' (' + num(c.most) + ')').join('. ') + '.' };
+    : kind === 'stacked' ? (level > 1 ? level + ' rows are the largest, each with ' : big.name + ' is the largest with ') + num(big.total) + ' of ' + num(all) + '.' : columns.map(c => c.name + ' is highest for ' + c.highest + ' (' + num(c.most) + ')').join('. ') + '.' };
 }
 function columnsCheck(p) {
   const m = model(p), near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), same = m.rows.length === specData.rows.length && m.rows.every((r, i) => r.name === specData.rows[i].name && r.values.length === specData.measures.length && r.values.every((v, k) => v === specData.rows[i].values[k]));
