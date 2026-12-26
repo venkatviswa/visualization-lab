@@ -77,7 +77,7 @@ Three rules follow from this:
 - Use real units and constants where they exist. Name every simplification in assumptions, and say when numbers, names or scores are illustrative rather than measured.
 - The objective is one sentence from the learner's side. The predict question is asked before exploring and the explain question after.
 - view is "2D" or "3D": choose 3D only when depth or spatial relationships are the lesson. recommended.library and alternative.library are library ids; alternative.why is one sentence on what comparing the two versions teaches.
-- For a lesson told in discrete steps (a process, a before/after, who-sees-what at each stage), give each step a fixed slot of playback time, return markers at the slot starts and a markerLabels array naming them, and set "ui": {"stepChips": true}. Add "startPaused" when a presenter will walk through it, and "choiceButtons" for 2 to 4 named choices.
+- For a lesson told in discrete steps (a process, a before/after, who-sees-what at each stage), give each step a fixed slot of playback time, return markers at the slot starts and a markerLabels array naming them, and set "ui": {"stepChips": true}. Add "startPaused" when a presenter will walk through it, and "choiceButtons" for 2 to 4 named choices. Keep the names of one control short, about 40 characters together: the buttons share one row, and a phone in a course page has 338 px for it.
 <!-- /lab -->
 
 ---
