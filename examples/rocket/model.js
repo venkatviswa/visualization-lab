@@ -33,6 +33,9 @@ function model(p) {
     : outcome === 'escape' ? 'Escapes Earth’s gravity'
     : 'Falls back after peaking at ' + Math.round(peakAltitude / 1000).toLocaleString() + ' km';
   return {
+    textNames: { tEnd: 'Time shown, s', burnTime: 'Burn time, s', liftoffT: 'Liftoff at, s', burnout: 'At burnout', t: 'time, s', h: 'height, m', v: 'speed, m/s', vEsc: 'escape speed there, m/s',
+      crossT: 'Reaches escape speed at, s', peakAltitude: 'Greatest altitude, m', thrustN: 'Thrust, N', exhaustSpeed: 'Exhaust speed, m/s', twr0: 'Thrust ÷ weight at launch', twrEnd: 'Thrust ÷ weight at burnout',
+      deltaV: 'Speed the fuel can add, m/s', maxH: null, vMax: 'Greatest speed, m/s', vMin: null },
     frames, tEnd: frames[frames.length - 1].t, burnTime, liftoffT, burnout, crossT: outcome === 'escape' ? crossT : null,
     outcome, summary, peakAltitude, thrustN: T, exhaustSpeed: ve,
     twr0: T / (m0 * GM / (R * R)), twrEnd: T / (mDry * GM / (R * R)),

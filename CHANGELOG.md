@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0 — the 1.0 candidate (in progress)
+
+- **p5 moves to 2.4.0 and Plotly to 4.4.0,** each on its own, with the notes Claude writes from read again. A saved lesson that uses `preload()`, `curveVertex` or a plain-string Plotly title may need **Fix errors** once; the [0.35 guide](docs/v0.35.md) lists what to change. Pages you already downloaded stay as they are. p5 2 asks the network for translated error messages while it loads; the page keeps it from asking, so a **Works offline** page still loads nothing.
+- **Three new major versions are held:** Mermaid 13, d3-cloud 2 and React Flow 13. Each would break lessons people have saved or needs a bundle of our own. The guide says why.
+- **What stays the same in 1.0** is written down: the composition schema, the rubric and the eleven tools, with every input and answer. See [docs/contracts.md](docs/contracts.md). Tests fail when the code and the page differ.
+- **Lessons read better as text.** Short field names such as "Vx" now read "Horizontal speed, m/s" in the Text tab and in downloaded pages. A model can return `textNames` to name its own.
+- **A script for the screen-reader walkthrough.** [docs/screen-reader-walkthrough.md](docs/screen-reader-walkthrough.md) has the tasks, the targets and the findings log.
+- **Not done yet.** The screen-reader walkthrough itself. Every gallery lesson passed in a browser with the new libraries, at its defaults, minimums and maximums, and offline.
+
 ## 0.34.0 — plan there, build here
 
 - **A remote planner, as a pilot.** `npm run planner` serves the nine planning tools over Streamable HTTP, with a token per caller, limits a minute and a day, and a log that holds no words. It uses no model and passes nothing on. Nothing here hosts it. See the [0.34 guide](docs/v0.34.md).

@@ -22,8 +22,8 @@ It records what each package declares. It is not legal advice.
 | [katex](https://github.com/KaTeX/KaTeX) | 0.19.1 | MIT | [LICENSE](licenses/katex/LICENSE) | `lib/katex@0.19.1/dist/katex.min.js` |
 | [lucide](https://github.com/lucide-icons/lucide) | 1.61.0 | ISC | [LICENSE](licenses/lucide/LICENSE) | `lib/lucide@1.61.0/dist/umd/lucide.min.js` |
 | [mermaid](https://github.com/mermaid-js/mermaid) | 12.2.0 | MIT | [LICENSE](licenses/mermaid/LICENSE) | `lib/mermaid@12.2.0/dist/mermaid.min.js` |
-| [p5](https://github.com/processing/p5.js) | 1.9.4 | LGPL-2.1 | [license.txt](licenses/p5/license.txt) | `lib/p5@1.9.4/lib/p5.min.js` |
-| [plotly.js-dist-min](https://github.com/plotly/plotly.js) | 2.35.2 | MIT | [LICENSE](licenses/plotly.js-dist-min/LICENSE) | `lib/plotly.js-dist-min@2.35.2/plotly.min.js` |
+| [p5](https://github.com/processing/p5.js) | 2.4.0 | LGPL-2.1 | [license.txt](licenses/p5/license.txt) | `lib/p5@2.4.0/lib/p5.min.js` |
+| [plotly.js-dist-min](https://github.com/plotly/plotly.js) | 4.4.0 | MIT | [LICENSE](licenses/plotly.js-dist-min/LICENSE) | `lib/plotly.js-dist-min@4.4.0/plotly.min.js` |
 | [react](https://github.com/facebook/react) | 18.3.1 | MIT | [LICENSE](licenses/react/LICENSE) | `lib/react@18.3.1/umd/react.production.min.js` |
 | [react-dom](https://github.com/facebook/react) | 18.3.1 | MIT | [LICENSE](licenses/react-dom/LICENSE) | `lib/react-dom@18.3.1/umd/react-dom.production.min.js` |
 | [roughjs](https://github.com/pshihn/rough) | 4.6.6 | MIT | [LICENSE](licenses/roughjs/LICENSE) | `lib/roughjs@4.6.6/bundled/rough.js` |

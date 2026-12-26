@@ -8,6 +8,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { keyword, search, read } from '../../src/lab.mjs';
 import { studioProject, PNG } from '../helpers.mjs';
+import { contracts, describe, answers } from '../contracts.mjs';
 
 test('the gallery resolves both built-in examples and standalone lessons', () => {
   for (const slug of read('gallery/gallery.json').order) {
@@ -25,10 +26,12 @@ test('stdio negotiation, discovery, all eleven tools and recovery from invalid c
   assert.equal(tools.length, 11);
   assert.deepEqual(tools.filter(tool => !tool.annotations.readOnlyHint).map(tool => tool.name), ['open_studio']);
   assert.ok(tools.every(tool => !tool.annotations.destructiveHint));
+  // The inputs it announces are the ones frozen in docs/contracts.md, and so is every answer below.
+  assert.deepEqual(Object.fromEntries(tools.map(x => [x.name, describe(x.inputSchema)])), Object.fromEntries(Object.entries(contracts.tools).map(([k, v]) => [k, v.input])));
   async function call(name, args = {}, fail = false) {
     const r = await client.callTool({ name, arguments: args });
     assert.equal(Boolean(r.isError), fail, r.content[0].text);
-    if (!fail) assert.deepEqual(JSON.parse(r.content[0].text), r.structuredContent);
+    if (!fail) { assert.deepEqual(JSON.parse(r.content[0].text), r.structuredContent); answers(name, r.structuredContent); }
     return r.structuredContent;
   }
   assert.equal((await call('list_libraries')).libraries.length, 15);

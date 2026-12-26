@@ -22,7 +22,7 @@ A browser workbench for building interactive visuals with JavaScript, and compar
 
 **Build a composite visualization.** Run `npm run build:skill` and import `dist/examples/flows-paired.lesson.json` into the lab. Follow 1,000 conversations through an SVG summary and interactive Chart.js bars. Both views share playback and controls. Download the result as HTML or a course page, with an offline option. The [0.19 guide](docs/v0.19.md) includes the CLI commands and a worked example.
 
-**Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. Ten read-only tools recommend designs, validate compositions, plan bake-offs, compare libraries, find gallery examples and show what you built in the Studio [side by side in the chat](docs/v0.31.md#compare-in-the-chat). The eleventh, `open_studio`, starts the [Studio](docs/v0.30.md) and returns its address. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md).
+**Use the local MCP server.** Run `npm ci`, then point a stdio client at `node /absolute/path/visualization-lab/mcp/server.mjs`. Ten read-only tools recommend designs, validate compositions, plan bake-offs, compare libraries, find gallery examples and show what you built in the Studio [side by side in the chat](docs/v0.31.md#compare-in-the-chat). The eleventh, `open_studio`, starts the [Studio](docs/v0.30.md) and returns its address. Keyword matching is the default. See [MCP setup, optional Ollama and evaluation](docs/v0.17.md), and [what stays the same in 1.0](docs/contracts.md) before you build on the tools.
 
 **Choose a visual locally.** Run `npm run --silent recommend -- "Trace OAuth API calls"` for ranked JSON, or run `npm run build:recommend` and open `dist/recommend.html`. The [v0.16 specification](docs/v0.16.md) covers the shared engine, filters and tests.
 
@@ -315,13 +315,13 @@ All libraries load at fixed versions: from `lib/` beside the page on a hosted co
 
 | Library | View | Best for |
 | --- | --- | --- |
-| p5.js 1.9.4 | 2D | Educational animations, simulations with forces, algorithm steps |
+| p5.js 2.4.0 | 2D | Educational animations, simulations with forces, algorithm steps |
 | three.js r186 | 3D | Custom 3D scenes where depth matters |
 | Chart.js 4.6.1 | 2D | Standard charts from configuration |
 | D3 7.9.0 | 2D | Custom data graphics with full control over scales and marks |
 | Word cloud (D3 + d3-cloud 1.2.9) | 2D | Vocabulary and key terms, sized by importance and coloured by theme |
 | Sankey (D3 + d3-sankey 0.12.3) | 2D | Flows between stages with width as volume: records through a platform, tokens through a context window |
-| Plotly.js 2.35.2 | 2D / 3D | Scientific plots and 3D surfaces |
+| Plotly.js 4.4.0 | 2D / 3D | Scientific plots and 3D surfaces |
 | React Flow 12 (React 18.3) | 2D | Interactive process, workflow and architecture diagrams |
 | Cytoscape.js 3.34 | 2D | Network graphs laid out automatically (routing, dependencies), with algorithm state on nodes and edges |
 | Mermaid 12.2 | 2D | Sequence diagrams of messages between people and systems, one message at a time |

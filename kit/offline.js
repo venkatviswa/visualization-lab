@@ -4,7 +4,7 @@
 //
 // labOffline.inline(html, { cdn, fetchText }) -> Promise<{ html, inlined: [path], missing: [path] }>
 //   cdn        the base URL the page's library tags use, e.g. "https://cdn.jsdelivr.net/npm/"
-//   fetchText  async (path) => file text, for a path under the CDN such as "p5@1.9.4/lib/p5.min.js"; throw if unavailable
+//   fetchText  async (path) => file text, for a path under the CDN such as "p5@2.4.0/lib/p5.min.js"; throw if unavailable
 // Classic <script src> tags become inline scripts. ES modules in an import map (three.js) become data: URLs; for a prefix
 // entry such as "three/addons/" every specifier the page uses under it gets its own entry, relative imports included.
 // A file that cannot be fetched keeps its URL (the page still works online) and is listed in `missing`.
