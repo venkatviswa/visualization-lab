@@ -315,7 +315,7 @@ All libraries load at fixed versions: from `lib/` beside the page on a hosted co
 
 | Library | View | Best for |
 | --- | --- | --- |
-| p5.js 1.9.4 | 2D | Educational animations, simulations with forces, algorithm steps |
+| p5.js 2.4.0 | 2D | Educational animations, simulations with forces, algorithm steps |
 | three.js r186 | 3D | Custom 3D scenes where depth matters |
 | Chart.js 4.6.1 | 2D | Standard charts from configuration |
 | D3 7.9.0 | 2D | Custom data graphics with full control over scales and marks |

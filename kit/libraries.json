@@ -39,9 +39,9 @@
       "module": false,
       "global": "p5",
       "purpose": "educational 2D animation",
-      "head": "<script src=\"{{CDN}}p5@1.9.4/lib/p5.min.js\"></script>",
-      "runtime": "classic <script> tag loads p5 1.9.4 from jsDelivr before the code; global p5 exists; code must use instance mode inside root.",
-      "notes": "p5.js 1.9.4 is loaded as the global constructor p5. Use INSTANCE mode only: inst = new p5(s => { s.setup = ...; s.draw = ...; }, root). Size the canvas to root.clientWidth x root.clientHeight, resize in s.windowResized, and call inst.remove() in destroy()."
+      "head": "<script src=\"{{CDN}}p5@2.4.0/lib/p5.min.js\"></script>",
+      "runtime": "classic <script> tag loads p5 2.4.0 from jsDelivr before the code; global p5 exists; code must use instance mode inside root.",
+      "notes": "p5.js 2.4.0 is loaded as the global constructor p5. Use INSTANCE mode only: inst = new p5(s => { s.setup = ...; s.draw = ...; }, root). Size the canvas to root.clientWidth x root.clientHeight, resize in s.windowResized, and call inst.remove() in destroy(). setup() and the first draw() run just after mount() returns, not inside it, so keep the model and the time outside the sketch. Version 2 has no preload(): make setup async and await s.loadImage(...). textWidth() measures the visible ink and ignores spaces at either end; use s.fontWidth() to set one word after another. Curves use s.splineVertex() (curveVertex is gone) and s.bezierVertex(x, y) takes one point a call. s.mouseButton is an object: s.mouseButton.left."
     },
     {
       "id": "three",

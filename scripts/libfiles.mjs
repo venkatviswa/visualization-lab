@@ -1,4 +1,4 @@
-// The library files the lessons load at run time, as paths under the CDN (e.g. "p5@1.9.4/lib/p5.min.js").
+// The library files the lessons load at run time, as paths under the CDN (e.g. "p5@2.4.0/lib/p5.min.js").
 // Derived from kit/libraries.json (every src="{{CDN}}..." and import-map URL) plus the three.js addons the kit and
 // examples use. Shared by scripts/mirror.mjs (downloads them into .cdn/), scripts/build.mjs (copies them into dist/lib/), the
 // Studio (looks for a complete set) and the package's setup command (downloads them for one user).

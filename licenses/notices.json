@@ -109,7 +109,7 @@
       ]
     },
     "p5": {
-      "version": "1.9.4",
+      "version": "2.4.0",
       "license": "LGPL-2.1",
       "repository": "https://github.com/processing/p5.js",
       "texts": [
