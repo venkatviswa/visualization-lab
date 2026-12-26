@@ -238,7 +238,7 @@
   function png(px) { return new Promise(function (ok, bad) { canvasOf(px).toBlob(function (b) { if (b) ok(b); else bad(new Error('the picture is empty')); }, 'image/png'); }); }
 
   // What this browser can encode, best first: MP4 opens everywhere, WebM where H.264 is missing
-  var VIDEO = [['mp4', 'avc1.64001f'], ['mp4', 'avc1.4d001f'], ['mp4', 'avc1.42001f'], ['webm', 'vp09.00.31.08'], ['webm', 'vp8']];
+  var VIDEO = [['mp4', 'avc1.64001f'], ['mp4', 'avc1.4d001f'], ['mp4', 'avc1.42001f'], ['mp4', 'avc1.640033'], ['webm', 'vp09.00.31.08'], ['webm', 'vp09.00.51.08'], ['webm', 'vp8']];
   function videoFormat(width, height, fps, skip) {
     if (typeof VideoEncoder === 'undefined') return Promise.resolve(null);
     return VIDEO.reduce(function (p, v) {
