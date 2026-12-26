@@ -18,6 +18,7 @@ import { root, places, checkout, command } from '../src/home.mjs';
 import { libraryFiles } from '../scripts/libfiles.mjs';
 import { parseTable, inputFrom, titleFrom } from './table.mjs';
 import { FILL_NOTE, fillPrompt, fill } from './fill.mjs';
+import { fromProject, makePack, folder as reviews } from './review.mjs';
 
 const kit = f => path.join(root, 'kit', f);
 // Node 20 and early 22 know the same lock under its first name.
@@ -336,6 +337,11 @@ export function createEngine({ dir = places().projects, ask = null, advise = con
     },
     restore(id, version, n) { const job = get(id), c = candidate(job, version); idle(c); if (!c.revisions.some(r => r.n === n)) throw Error('No such revision.'); c.current = n; c.status = current(c).pass ? 'ready' : 'failed'; c.error = current(c).problems.split('\n')[0]; save(job); return job; },
     choose(id, version) { const job = get(id), c = candidate(job, version); if (!current(c)?.pass) throw Error('Choose a version that passed its checks.'); job.winner = c.id; save(job); return job; },
+    // A page people score these versions on, blind. The key stays in the reviews folder (studio/review.mjs).
+    review(id) {
+      const job = get(id); if (!job) throw Error('No such project.'); if (job.status === 'working' || job.candidates.some(c => !['ready', 'failed'].includes(c.status))) throw Error('Wait until every version is finished.');
+      return makePack(reviews(dir), ...fromProject(job, folder(job.id)));
+    },
     async output(id, version, format) {
       const job = get(id), c = candidate(job, version), rev = current(c); if (!rev) throw Error('There is nothing to save yet.');
       const name = (rev.spec.title || 'visual').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'visual';

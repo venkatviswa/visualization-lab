@@ -51,11 +51,13 @@ export function serve({ port = 0, claude = connect(), ...options } = {}) {
         const f = await engine.output(id, version, url.searchParams.get('format'));
         return send(200, f.type, fs.readFileSync(f.file), { 'Content-Disposition': 'attachment; filename="' + f.name + '"', 'X-File-Name': f.name });
       }
+      if (req.method === 'GET' && action === 'review' && /^[0-9a-f]{10}$/.test(version || '')) return send(200, 'text/html', fs.readFileSync(path.join(path.dirname(engine.folder(id)), 'reviews', version, 'review.html')));
       if (req.method === 'POST') {
         const b = await body(req);
         if (action === 'stop') { engine.stop(id); return json(200, view(job)); }
         if (action === 'change') return json(200, view(engine.change(id, version, b)));
         if (action === 'restore') return json(200, view(engine.restore(id, version, b.revision)));
+        if (action === 'review') { const { pack, dir } = engine.review(id); return json(200, { pack, dir, report: command('review') + (checkout ? ' --' : '') + ' report ' + dir }); }
         if (action === 'choose') return json(200, view(engine.choose(id, version)));
       }
       return json(404, { error: 'Unknown request.' });

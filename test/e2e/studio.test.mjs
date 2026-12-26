@@ -6,6 +6,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root, read, json, launch, audit } from '../helpers.mjs';
 import { serve } from '../../studio/server.mjs';
+import { rubric } from '../../kit/scoring.mjs';
+import { collect, agreement } from '../../studio/review.mjs';
 
 let browser; before(async () => { browser = await launch(); }); after(() => browser?.close());
 const spec = { ...json('examples/rocket/lesson.json').spec, modelCode: read('examples/rocket/model.js'), checkCode: read('examples/rocket/check.js') };
@@ -138,4 +140,32 @@ test('Claude mode fills a diagram: the data comes from the reply, the page passe
     await s.engine.change(job.id, 'A', { ask: 'Call it Records' }).finished;
     assert.deepEqual([c().current, c().status, c().revisions[1].spec.title, c().revisions[1].input.title], [2, 'ready', 'Records', 'Records']);
   } finally { await s.close(); }
+});
+
+test('blind review: saved from Compare, scored from disk with no names in sight, and counted', { timeout: 900000 }, async () => {
+  const { page, errors, close, dir } = await open({ ask, via: 'cli', label: 'a stand-in' }, 'studio-review'), ctx = page.context();
+  try {
+    await page.click('#go'); await settled(page, 3);
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#askPeople')]); await page.waitForSelector('dialog[open]');
+    assert.match(await page.textContent('dialog'), /key\.json/); assert.deepEqual(await audit(page), [], 'the dialog');
+    const file = path.join(dir, d.suggestedFilename()); await d.saveAs(file); assert.match(d.suggestedFilename(), /^review-[0-9a-f]{10}\.html$/);
+
+    const r = await ctx.newPage(), asked = []; r.on('pageerror', e => errors.push(e.message)); r.on('request', q => { if (/^http/.test(q.url())) asked.push(q.url()); });
+    await r.goto(pathToFileURL(file).href); assert.deepEqual(await audit(r), [], 'Start');
+    assert.doesNotMatch(await r.innerText('body'), /step diagram|line chart|Claude|SVG|Best fit/, 'nothing says what made them');
+    await r.click('text=Start with picture 1');
+    for (const n of [1, 2]) {
+      await r.waitForFunction(n => document.querySelector('h1').textContent === 'Picture ' + n, n);
+      const inner = await (await r.waitForSelector('iframe')).contentFrame(); await inner.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+      assert.equal(await inner.evaluate(() => { try { return parent.document.title; } catch { return 'blocked'; } }), 'blocked', 'a picture cannot read the scores');
+      if (n === 1) { assert.deepEqual(await audit(r), [], 'Picture'); await r.setViewportSize({ width: 390, height: 844 }); assert.ok(await r.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits a phone'); await r.setViewportSize({ width: 1280, height: 1000 }); }
+      for (const [i, c] of rubric.entries()) { await r.focus(`input[name=${c.id}][value="3"]`); await r.keyboard.press('Space'); if (i % 2) await r.keyboard.press('ArrowRight'); }
+      await r.fill('#why', 'Clear, <b>but</b> slow'); if (n === 1) await r.reload(), await r.click('text=/^Picture 1/'), assert.equal(await r.inputValue('#why'), 'Clear, <b>but</b> slow', 'a reload keeps what was scored'); await r.click('text=/^Next/');
+    }
+    assert.ok(await r.isDisabled('#save')); await r.fill('#who', 'V V'); assert.deepEqual(await audit(r), [], 'Save');
+    const [out] = await Promise.all([r.waitForEvent('download'), r.click('#save')]), [pack] = fs.readdirSync(path.join(dir, 'reviews')), folder = path.join(dir, 'reviews', pack);
+    assert.equal(out.suggestedFilename(), 'scores-' + pack + '-v-v.json'); await out.saveAs(path.join(folder, out.suggestedFilename()));
+    const a = agreement(collect([folder], m => assert.fail(m))); assert.equal(a.reviewers, 1); assert.deepEqual(a.reviews[0].raters.map(x => [x.name, x.best, x.totals.B]), [['Claude', 'A', 82], ['Reviewer 1', null, 68]]); assert.equal(a.withClaude.scores, 16);
+    assert.deepEqual(asked, [], 'nothing was fetched'); assert.deepEqual(errors, []);
+  } finally { await close(); }
 });

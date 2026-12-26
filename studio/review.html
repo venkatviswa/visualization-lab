@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data:; font-src data:; img-src data: blob:; worker-src blob:; frame-src 'self' about: blob:; form-action 'none'; base-uri 'none'">
+<title>Score these pictures</title>
+<style>
+/*@CSS@*/
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:14px 26px}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;font-weight:700;font-size:14px}fieldset p{font-size:13px;margin:2px 0 6px}
+.marks{display:flex;gap:6px;align-items:center}.marks label{position:relative;flex:1 1 44px;max-width:64px;min-height:44px;display:grid;place-items:center;border:1px solid #8d9bb0;border-radius:8px;cursor:pointer;font-size:14px}
+.marks input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.marks label:has(:checked){background:var(--blue);border-color:var(--blue);color:#fff}.marks label:has(:focus-visible){outline:3px solid #7e91f5;outline-offset:2px}
+.ends{display:flex;justify-content:space-between;max-width:344px;font-size:12px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand">Score these pictures</span><nav aria-label="Parts" id="parts"></nav></div></header>
+<main class="wrap" id="main" tabindex="-1"></main>
+<footer class="wrap">This page sends nothing. Your scores stay here until you save them.</footer>
+<div id="live" role="status" class="sr"></div>
+<script type="application/json" id="data">/*@DATA@*/</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent), $ = id => document.getElementById(id), main = $('main');
+const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (v !== undefined && v !== null && v !== false) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k === 'cls' ? 'class' : k, v === true ? '' : v); } e.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false)); return e; };
+// Kept in this browser as you go, where the browser allows it, so closing the page loses nothing.
+const store = { get() { try { return JSON.parse(localStorage.getItem('review:' + D.pack)); } catch { return null; } }, set(v) { try { localStorage.setItem('review:' + D.pack, JSON.stringify(v)); } catch {} } };
+const shuffled = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const keys = D.pictures.map(p => p.key), kept = store.get();
+// Each reviewer meets the pictures in an order of their own, so the first one is not always the same.
+const S = kept && Array.isArray(kept.order) && keys.every(k => kept.order.includes(k)) ? kept : { order: shuffled(keys), scores: {}, reviewer: '' };
+let part = 0;
+const last = S.order.length + 1, name = i => 'Picture ' + i, given = key => D.rubric.filter(r => S.scores[key]?.[r.id]).length;
+const complete = () => S.order.every(k => given(k) === D.rubric.length);
+function parts() {
+  const all = ['Start', ...S.order.map((k, i) => name(i + 1)), 'Save'];
+  $('parts').replaceChildren(...all.map((t, i) => h('button', { type: 'button', cls: 'link', 'aria-current': i === part ? 'step' : null, onclick: () => go(i) }, t + (i && i < last ? ' (' + given(S.order[i - 1]) + '/' + D.rubric.length + ')' : ''))));
+}
+function go(i) { part = i; draw(); scrollTo(0, 0); main.focus({ preventScroll: true }); }
+const step = (text, to, main) => h('button', { type: 'button', cls: main ? 'go big' : null, onclick: () => go(to) }, text);
+const top_ = (title, sub) => h('div', { cls: 'top' }, h('div', {}, h('h1', {}, title), h('p', {}, sub)));
+function start() {
+  return [top_(D.title, S.order.length + ' pictures explain the same thing. Score each one on its own.'),
+    h('section', { cls: 'card' }, h('h2', {}, 'What they should teach'), h('p', {}, D.objective), h('p', { cls: 'soft' }, 'Audience: ' + D.audience), D.assumptions.length ? h('details', {}, h('summary', {}, 'Assumptions behind the numbers'), h('ul', {}, ...D.assumptions.map(a => h('li', {}, a)))) : null),
+    h('section', { cls: 'card', style: 'margin-top:18px' }, h('h2', {}, 'How to score'), h('ol', {}, ...['Use each picture first: play it, move its controls, and try it in a narrow window.', 'Give 1 (poor) to 5 (excellent) for each of the ' + D.rubric.length + ' questions. Two pictures can get the same score.', 'You can go back and change a score at any time.', 'Save at the end and send the file back. Please do not compare notes with other reviewers first.'].map(t => h('li', {}, t))),
+      h('p', { cls: 'note' }, 'You are not told who or what made each picture, or how anyone else scored it. That is on purpose.'), h('div', {}, step('Start with picture 1', 1, true)))];
+}
+function picture(i) {
+  const key = S.order[i - 1], p = D.pictures.find(x => x.key === key), scores = S.scores[key] ||= {}, keep = () => { store.set(S); parts(); };
+  const frame = h('iframe', { sandbox: 'allow-scripts', title: name(i) }); frame.srcdoc = p.html;
+  const why = h('textarea', { id: 'why', rows: '3', maxlength: '600', oninput: e => { scores.why = e.target.value; store.set(S); } }); why.value = scores.why || '';
+  return [top_(name(i), 'Use it before you score it.'), frame, h('p', { cls: 'soft small', style: 'margin:8px 0 18px' }, p.facts),
+    h('section', { cls: 'card', 'aria-label': 'Scores for ' + name(i).toLowerCase() }, h('div', { cls: 'scores' }, ...D.rubric.map(r => h('fieldset', {}, h('legend', {}, r.label), h('p', { cls: 'soft' }, r.q),
+      h('div', { cls: 'marks' }, ...[1, 2, 3, 4, 5].map(n => { const e = h('input', { type: 'radio', name: r.id, value: String(n), onchange: () => { scores[r.id] = n; keep(); } }); e.checked = scores[r.id] === n; return h('label', {}, e, h('span', {}, String(n))); })), h('div', { cls: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'Poor'), h('span', {}, 'Excellent'))))),
+      h('div', { cls: 'field' }, h('label', { for: 'why' }, 'Its main strength and weakness, in a sentence'), why)),
+    h('div', { cls: 'row between', style: 'margin-top:18px' }, step('Back', i - 1), step(i + 1 < last ? 'Next: picture ' + (i + 1) : 'Next: save', i + 1, true))];
+}
+function finish() {
+  const missing = S.order.map((k, i) => [name(i + 1), D.rubric.length - given(k), i + 1]).filter(x => x[1]);
+  const who = h('input', { id: 'who', type: 'text', maxlength: '60', autocomplete: 'off', oninput: e => { S.reviewer = e.target.value; store.set(S); save.disabled = !!missing.length || !S.reviewer.trim(); } }); who.value = S.reviewer;
+  const save = h('button', { type: 'button', cls: 'go big', id: 'save', onclick: () => {
+    const reviewer = S.reviewer.trim(), out = { visualizationLabReview: 1, pack: D.pack, rubricVersion: D.rubricVersion, reviewer, saved: new Date().toISOString(), scores: Object.fromEntries(keys.map(k => [k, { ...Object.fromEntries(D.rubric.map(r => [r.id, S.scores[k][r.id]])), why: (S.scores[k].why || '').trim() }])) };
+    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })), download: 'scores-' + D.pack + '-' + (reviewer.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'reviewer') + '.json' });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); $('live').textContent = 'Saved'; $('saved').hidden = false;
+  } }, 'Save my scores'); save.disabled = !complete() || !S.reviewer.trim();
+  return [top_('Save your scores', 'One small file. Send it back to the person who sent you this page.'), h('section', { cls: 'card' },
+    missing.length ? h('div', { cls: 'note bad' }, 'Still to score: ', h('div', { cls: 'row' }, ...missing.map(([t, n, i]) => step(t + ', ' + n + ' left', i)))) : null,
+    h('div', { cls: 'field' }, h('label', { for: 'who' }, 'Your name or initials'), who, h('span', { cls: 'soft small' }, 'Only so that your file is not counted twice. The report says Reviewer 1, Reviewer 2.')), h('div', {}, save), h('p', { id: 'saved', cls: 'ok', hidden: true }, 'Saved to your downloads folder.'))];
+}
+function draw() { parts(); main.replaceChildren(...(part === 0 ? start() : part === last ? finish() : picture(part))); }
+draw();
+</script>
+</body>
+</html>
