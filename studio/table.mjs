@@ -1,12 +1,80 @@
 // The page reads tables with this file too, so it uses nothing from Node.
-import { isNumber, readColumn, unitSuffix } from './numbers.mjs';
+import { headUnit, isNumber, readColumn, unitSuffix } from './numbers.mjs';
 // A pasted table or CSV with a heading row and 2 to 32 rows. The headings say what it is:
 //   a name and a number: a chart            From, To and an amount: a flow          From, To and a message: a sequence
 //   From and To, or From, To and a label: an architecture diagram                   a task with a start date: a timeline
 // Anything else is refused with a reason. `purpose` (the Goal list) decides only where the headings leave it open.
 // `numbers` is the format the user chose: 'point' (1,234.5) or 'comma' (1.234,5). Without one the table has to settle it, or the
 // error asks and lists the readings in `choose`. `notes` says how numbers were read and which columns are not drawn.
-export function parseTable(text, purpose, numbers) {
+// `picks` is what the user chose under Columns: { name, measure, more, same, adds, parts }, columns by the names columnsOf gives them.
+// Nothing is added up unless the heading allows it or the user says so, and rows with one name wait for a choice.
+export function parseTable(text, purpose, numbers, picks) {
+  const grid = gridOf(text); if (!grid) return null;
+  const { head, body } = grid, pick = picks || {}, keys = keysOf(head), at = key => (key ? keys.indexOf(key) : -1);
+  if (body.length < 2 || body.length > 32) throw Error('Use 2 to 32 rows under the headings.');
+  const bad = body.findIndex(r => r.length !== head.length);
+  if (bad >= 0) throw Error('Row ' + (bad + 1) + ' has ' + body[bad].length + ' cells and the headings have ' + head.length + '. Put a number with commas in quotes.');
+  const numeric = numericIn(head, body);
+  const column = i => readColumn(body.map(r => r[i]), head[i], numbers, body.flatMap(r => numeric.filter(n => n !== i).map(n => r[n])));
+  const other = linksIn(head, body, numeric, column, purpose, at(pick.measure)) || datesIn(head, body, numeric); if (other) return other;
+  const [x, y] = placesIn(head, numeric, at(pick.name), at(pick.measure));
+  if (y < 0) {
+    const almost = head.findIndex((_, i) => body.filter(r => numberish(r[i])).length * 2 >= body.length), at = body.findIndex(r => !isNumber(r[almost]));
+    throw Error(almost < 0 ? 'No column holds a number in every row. For a diagram, use the headings From and To. For a timeline, use Task, Start and End.' : 'Row ' + (at + 1) + ': ' + (body[at][almost] ? '“' + body[at][almost].slice(0, 40) + '” under ' + head[almost] + ' is not a number.' : 'there is no number under ' + head[almost] + '.'));
+  }
+  const more = [...new Set(Array.isArray(pick.more) ? pick.more.map(at) : [])].filter(i => numeric.includes(i) && i !== x && i !== y).slice(0, 3), all = [y, ...more];
+  const blank = body.findIndex(r => !r[x]);
+  if (blank >= 0) throw Error('Row ' + (blank + 1) + ' has no name.');
+  const read = all.map(column), notes = read.flatMap(r => r.notes), used = [x, ...all];
+  // one group of rows per name, in the order the names first appear
+  const groups = new Map(); body.forEach((r, i) => { groups.has(r[x]) ? groups.get(r[x]).push(i) : groups.set(r[x], [i]); });
+  const rate = i => read[i].unit === '%' || RATE.test(head[all[i]]), twice = [...groups].find(([, g]) => g.length > 1), same = SAME.includes(pick.same) ? pick.same : null;
+  if (twice && !same) throw Object.assign(Error('“' + twice[0].slice(0, 40) + '” is in ' + twice[1].length + ' rows. Choose what to do with rows that have the same name, or give each row its own name.'),
+    { choose: [...(rate(0) ? [] : [{ same: 'sum', label: 'Add them up' }]), { same: 'average', label: 'Average them' }] });
+  if (groups.size < 2) throw Error('Every row has the same name under ' + head[x] + '. Choose another column for the names.');
+  // Percentages are never added up, and neither is a rate in a column that is drawn beside the first: those are averaged and named so.
+  const mean = k => !!twice && (same === 'average' || read[k].unit === '%' || k > 0 && rate(k)), averaged = mean(0), named = all.map((i, k) => (mean(k) ? 'Average ' + head[i] : head[i]));
+  const put = g => read.map((c, k) => { const v = g.reduce((n, i) => n + c.values[i], 0) / (mean(k) ? g.length : 1); return g.length > 1 ? +v.toPrecision(15) : v; });
+  if (twice) { const some = all.filter((_, k) => mean(k)); notes.push('Rows with the same name are ' + (some.length === all.length ? 'averaged' : 'added up') + ': ' + body.length + ' rows became ' + groups.size + '.' + (some.length && some.length < all.length ? ' ' + some.map(i => head[i]).join(', ') + (some.length > 1 ? ' are' : ' is') + ' averaged instead.' : '')); }
+  const rows = [...groups].map(([name, g]) => { const values = put(g); return { name, value: values[0], ...(more.length ? { more: values.slice(1) } : {}) }; });
+  // a row that is the total of the others is not one of them
+  let whole = null;
+  const sum = list => list.reduce((n, r) => n + r.value, 0), isWhole = (r, i) => TOTAL.test(r.name) && close(r.value, sum(rows.filter((_, k) => k !== i))), found = rows.findIndex(isWhole), last = found >= 0 ? found : rows.findIndex(r => ONLY_TOTAL.test(r.name)), rest = rows.filter((_, i) => i !== last);
+  if (last >= 0 && rest.length > 1 && !averaged && pick.adds !== false) {
+    const own = rows[last], equal = close(own.value, sum(rest));
+    if (equal || !rate(0)) {
+      whole = { name: own.name, value: own.value, ...(own.more ? { more: own.more } : {}) }; rows.splice(last, 1);
+      notes.push('“' + own.name.slice(0, 40) + '” is read as the total of the other rows, so it is not drawn as one of them.' + (equal ? '' : ' The other rows add up to ' + shownSum(sum(rest)) + ', not ' + shownSum(own.value) + '.'));
+    }
+  }
+  const total = +sum(rows).toPrecision(15), full = read[0].unit === '%' && rows.every(r => r.value >= 0) && Math.abs(total - 100) <= 0.5;
+  const adds = averaged ? false : typeof pick.adds === 'boolean' ? pick.adds : full || !!whole || !rate(0), columns = more.map((i, k) => ({ y: named[k + 1], unit: read[k + 1].unit, adds: !mean(k + 1) && !rate(k + 1) }));
+  // columns that are parts of one total share a unit and add up; only the user can say that they are
+  const canStack = more.length > 0 && read.every((r, i) => r.unit === read[0].unit && !rate(i) && !mean(i)) && rows.every(r => r.value >= 0 && r.more.every(v => v >= 0));
+  const list = more.length ? named : null;
+  return { x: head[x], y: named[0], used: { name: keys[x], measure: keys[y], more: more.map(i => keys[i]) }, rows, total, adds, averaged, ...(whole ? { whole } : {}), ...(more.length ? { more: columns, canStack, parts: canStack && pick.parts === true } : {}), unit: read[0].unit, numbers: read[0].numbers,
+    notes: [...new Set(notes), ...leftOut(head, body, used, list ? 'The pictures show ' + list.slice(0, -1).join(', ') + ' and ' + list.at(-1) + '.' : 'One chart shows one column of numbers, here ' + head[y] + '.')] };
+}
+// Which column holds the names and which the numbers: the ones chosen, or the first of each. y is -1 without numbers.
+function placesIn(head, numeric, name, measure) {
+  const values = numeric.filter(i => !INDEX.test(head[i])), y = numeric.includes(measure) ? measure : values.find(i => i && i !== name) ?? values.find(i => i !== name) ?? numeric.find(i => i && i !== name) ?? numeric.find(i => i !== name) ?? -1;   // years in front are names
+  const fits = i => i !== y && !(numeric.includes(i) && INDEX.test(head[i])), x = name >= 0 && name !== y ? name : head.findIndex((_, i) => fits(i));
+  return [x >= 0 ? x : head.findIndex((_, i) => i !== y), y];
+}
+// The columns of a table, for the choices under Columns: which can hold the names, which the numbers, and whether a name comes twice.
+// null when the text is not a table yet, or when its headings make it a sequence, an architecture diagram or a timeline.
+export function columnsOf(text, purpose, picks) {
+  let grid; try { grid = gridOf(text); } catch { return null; }
+  if (!grid || grid.body.length < 2 || grid.body.some(r => r.length !== grid.head.length)) return null;
+  const { head, body } = grid, keys = keysOf(head), numeric = numericIn(head, body), amounts = numeric.filter(i => !INDEX.test(head[i])), numbers = (amounts.length ? amounts : numeric).map(i => keys[i]);
+  let other = null; try { other = linksIn(head, body, numeric, () => ({ values: [], notes: [] }), purpose, -1) || datesIn(head, body, numeric); } catch { return null; }
+  if (other && other.kind !== 'flow') return null;
+  if (other) return numbers.length > 1 ? { kind: 'flow', names: [], numbers, measure: numbers.includes(picks?.measure) ? picks.measure : numbers.find(k => other.columns.includes(head[keys.indexOf(k)])), repeats: false } : null;
+  if (!numbers.length) return null;
+  const [x, y] = placesIn(head, numeric, keys.indexOf(picks?.name), keys.indexOf(picks?.measure));
+  return { kind: 'chart', names: keys.filter((k, i) => i !== y && body.every(r => r[i])), numbers, name: keys[x], measure: keys[y], repeats: new Set(body.map(r => r[x])).size < body.length };
+}
+function gridOf(text) {
   const lines = String(text || '').split(/\r?\n/).filter(l => l.trim());
   if (!lines.length) return null;
   const tab = lines[0].includes('\t'), split = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';   // a spreadsheet with decimal commas saves with semicolons
@@ -20,29 +88,19 @@ export function parseTable(text, purpose, numbers) {
     }
     return [...out, cell.trim()];
   };
-  const grid = lines.map(cells), head = grid[0];
+  const [head, ...body] = lines.map(cells);
   if (head.length < 2) throw Error('Use two columns separated by a comma or a tab: a name and a number.');
   if (head.some(isNumber)) throw Error('Start with a heading row, for example: Outcome, Records');
-  const body = grid.slice(1);
-  if (body.length < 2 || body.length > 32) throw Error('Use 2 to 32 rows under the headings.');
-  const bad = body.findIndex(r => r.length !== head.length);
-  if (bad >= 0) throw Error('Row ' + (bad + 1) + ' has ' + body[bad].length + ' cells and the headings have ' + head.length + '. Put a number with commas in quotes.');
-  const numeric = head.map((_, i) => i).filter(i => body.every(r => isNumber(r[i])));
-  const column = i => readColumn(body.map(r => r[i]), head[i], numbers, body.flatMap(r => numeric.filter(n => n !== i).map(n => r[n])));
-  const other = linksIn(head, body, numeric, column, purpose) || datesIn(head, body, numeric); if (other) return other;
-  const values = numeric.filter(i => !INDEX.test(head[i])), y = values.find(i => i) ?? values[0] ?? numeric.find(i => i) ?? numeric[0] ?? -1;   // years in front are names
-  if (y < 0) {
-    const almost = head.findIndex((_, i) => body.filter(r => numberish(r[i])).length * 2 >= body.length), at = body.findIndex(r => !isNumber(r[almost]));
-    throw Error(almost < 0 ? 'No column holds a number in every row. For a diagram, use the headings From and To. For a timeline, use Task, Start and End.' : 'Row ' + (at + 1) + ': ' + (body[at][almost] ? '“' + body[at][almost].slice(0, 40) + '” under ' + head[almost] + ' is not a number.' : 'there is no number under ' + head[almost] + '.'));
-  }
-  const names = i => i !== y && !(numeric.includes(i) && INDEX.test(head[i])), x = head.some((_, i) => names(i)) ? head.findIndex((_, i) => names(i)) : head.findIndex((_, i) => i !== y);
-  const read = column(y), rows = body.map((r, i) => ({ name: r[x], value: read.values[i] }));
-  const blank = rows.findIndex(r => !r.name);
-  if (blank >= 0) throw Error('Row ' + (blank + 1) + ' has no name.');
-  if (new Set(rows.map(r => r.name)).size !== rows.length) throw Error('Each row needs its own name.');
-  return { x: head[x], y: head[y], rows, total: rows.reduce((n, r) => n + r.value, 0), unit: read.unit, numbers: read.numbers,
-    notes: [...read.notes, ...leftOut(head, body, [x, y], 'One chart shows one column of numbers, here ' + head[y] + '.')] };
+  return { head, body };
 }
+const numericIn = (head, body) => head.map((_, i) => i).filter(i => body.every(r => isNumber(r[i])));
+// What a column is called in a choice: its heading, with its place where that is empty or used twice.
+const keysOf = head => head.map((n, i) => (n && head.indexOf(n) === head.lastIndexOf(n) ? n : (n || 'No heading') + ' (column ' + (i + 1) + ')'));
+export const SAME = ['sum', 'average'];
+const close = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), shownSum = v => (+v.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 10 });
+// Headings whose values say something about each row and make no total: a rate, a price, a score, an age.
+const RATE = /(^|[^a-z])(avg|average|mean|median|rates?|ratio|prices?|scores?|ratings?|rank(ing)?|index|ages?|per|percent(age|ile)?|pct|share|temp(erature)?|speed|margin|version|years?|min(imum)?|max(imum)?|latency|p\d\d)([^a-z]|$)/i;
+const TOTAL = /^((grand|overall|sub)[ -]?)?totals?\b|^(all|sum|overall)$/i, ONLY_TOTAL = /^((grand|overall)[ -]?)?total$|^(all|sum|overall)$/i;
 // A cell that was meant as a number, whether or not it can be read as one.
 const numberish = c => /\d/.test(c) && !/\p{L}{2}/u.test(c) && !dateParts(c);
 // What the picture does not show, said by name: a column is never dropped in silence. Row numbers are no loss.
@@ -57,11 +115,11 @@ const FROM = /^(from|source|sender|caller|origin|upstream|from (system|actor|sta
 const TALK = /^(messages?|calls?|requests?|requests? or responses?|responses?|actions?|text|events?|says)$/i, INDEX = /^(#|no\.?|nr\.?|number|step|order|seq(uence)?|id|index|row|port)$/i;
 const NAMED = /^(labels?|protocols?|via|how|interfaces?|connections?|types?|methods?|relationships?|descriptions?|integration)$/i, LAYER = /^((from|source) )?(layer|tier|zone|group)$/i, TO_LAYER = /^(to|target|destination) (layer|tier|zone|group)$/i;
 // Rows that go from one thing to another.
-function linksIn(head, body, numeric, column, purpose) {
+function linksIn(head, body, numeric, column, purpose, measure) {
   const find = (re, ok = () => true) => head.findIndex((h, i) => re.test(h) && ok(i)), words = i => !numeric.includes(i), from = find(FROM, words), to = find(TO, words);
   if (from < 0 || to < 0) return null;
   const rest = head.map((_, i) => i).filter(i => i !== from && i !== to), layer = find(LAYER, words), toLayer = find(TO_LAYER, words), free = rest.filter(i => i !== layer && i !== toLayer);
-  const talk = purpose === 'architecture' ? -1 : find(TALK, words), amount = free.find(i => numeric.includes(i) && !INDEX.test(head[i])) ?? -1;
+  const talk = purpose === 'architecture' ? -1 : find(TALK, words), amount = free.includes(measure) && numeric.includes(measure) ? measure : free.find(i => numeric.includes(i) && !INDEX.test(head[i])) ?? -1;
   const label = free.find(i => words(i) && NAMED.test(head[i])) ?? free.find(i => words(i) && !INDEX.test(head[i])) ?? free.find(i => /port/i.test(head[i])) ?? -1, said = talk >= 0 ? talk : purpose === 'protocol' ? label : -1;
   const kind = said >= 0 ? 'sequence' : amount >= 0 ? 'flow' : 'architecture', used = kind === 'flow' ? [from, to, amount] : kind === 'sequence' ? [from, to, said] : [from, to, label, layer, toLayer].filter(i => i >= 0);
   const mixed = kind === 'architecture' ? free.find(i => words(i) && !NAMED.test(head[i]) && !INDEX.test(head[i]) && body.filter(r => numberish(r[i])).length * 2 >= body.length) ?? -1 : -1;
@@ -113,13 +171,13 @@ function datesIn(head, body, numeric) {
     notes: [...(unsure ? ['Dates such as 3/9 are read with the month first. Write 2026-03-09 to be exact.'] : []), ...leftOut(head, body, used, 'A timeline shows the task and its dates.')] };
 }
 // The chart kit takes short plain words: no angle brackets, braces, line breaks or anything that reads like a web address.
-const plain = s => s.replace(/[\x00-\x1f]+/g, ' ').replace(/-+>/g, '→').replace(/<=/g, '≤').replace(/>=/g, '≥')
+export const plain = s => s.replace(/[\x00-\x1f]+/g, ' ').replace(/-+>/g, '→').replace(/<=/g, '≤').replace(/>=/g, '≥')
   .replace(/\s*([<>])\s*(?=[-+.\d$€£])/g, (_, sign, at) => { const w = sign === '<' ? 'under ' : 'over '; return at ? ' ' + w : w[0].toUpperCase() + w.slice(1); })
   .replace(/[<>{}]/g, c => ({ '<': '‹', '>': '›', '{': '(', '}': ')' })[c])
   .replace(/(https?|file):\/\//gi, '').replace(/(https?|file|data|javascript):/gi, '$1,').replace(/\/{2,}/g, '/').replace(/\s+/g, ' ').trim();
 const LONGEST = 32, TITLE = 60;
 // Names as the chart shows them: plain, at most 32 characters, and still different from each other.
-function shortNames(names, longest = LONGEST) {
+export function shortNames(names, longest = LONGEST) {
   const used = new Set();
   return names.map(name => {
     const s = plain(name) || 'Unnamed', tries = [s, s.slice(0, longest - 1).trim() + '…', s.slice(0, longest / 2 - 1).trim() + '…' + s.slice(-longest / 2).trim()];
@@ -142,8 +200,8 @@ export function titleFrom(goal, fallback) {
 const field = (s, fallback, suffix = '') => { const f = s.replace(/[^A-Za-z0-9]+/g, '_').replace(/^[^A-Za-z]+|_+$/g, '').slice(0, LONGEST - 1 - suffix.length) || fallback; return (f in {} ? f + '_' : f) + suffix; };
 const DAY = '(mon(day)?|tue(s(day)?)?|wed(nesday)?|thu(r(s(day)?)?)?|fri(day)?|sat(urday)?|sun(day)?)';
 const MONTH = '(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)';
-const DATED = new RegExp('^(\\d{4}|q[1-4]|week|day|' + MONTH + '|' + DAY + ')\\b', 'i');
-const UNITS = [[1, ''], [1e6, '_millions'], [1e9, '_billions'], [1e12, '_trillions']];
+export const DATED = new RegExp('^(\\d{4}|q[1-4]|week|day|' + MONTH + '|' + DAY + ')\\b', 'i');
+export const UNITS = [[1, ''], [1e6, '_millions'], [1e9, '_billions'], [1e12, '_trillions']];
 // The chart for a table, and in `notes` whatever had to change to draw it. The kit takes values up to 1 billion.
 export function chartFrom(table, title) {
   const top = Math.max(...table.rows.map(r => Math.abs(r.value))), unit = UNITS.find(u => top / u[0] <= 1e9);
@@ -156,6 +214,8 @@ export function chartFrom(table, title) {
   return { notes, chart: { title, mark, data: { values: names.map((n, i) => ({ [x]: n, [y]: table.rows[i].value / unit[0] })) },
     encoding: { x: { field: x, type: 'nominal' }, y: { field: y, type: 'quantitative' } } } };
 }
+// The unit in words, for a heading that is shown as it is: nothing when the heading says it already, as in Cost ($).
+export const unitSaid = (unit, heading) => (unit && headUnit(heading) !== unit ? unitSuffix(unit, heading).slice(1).replace(/_/g, ' ') : '');
 // The kit's input for any table (kit/builders.mjs, or the chart above), and in `notes` whatever had to change to draw it.
 export function inputFrom(table, title) {
   if (!table.kind) { const { chart, notes } = chartFrom(table, title); return { input: chart, notes }; }
@@ -172,7 +232,7 @@ export function inputFrom(table, title) {
     const kept = rows.filter(r => r.amount), unit = UNITS.find(u => Math.max(...kept.map(r => r.amount)) / u[0] <= 1e9); if (!unit) throw Error('The largest amount is too large to draw. Use a larger unit in the table, such as billions.');
     if (kept.length < rows.length) note('Rows with an amount of zero are left out.'); if (kept.length < 2) throw Error('Use at least 2 rows with an amount above zero.');
     const word = unit[1].slice(1); if (word) note('The amounts are in ' + word + '.');
-    const says = [unitSuffix(table.unit, table.columns[2]).slice(1).replace(/_/g, ' '), word].filter(Boolean).join(', '), measured = cut(table.columns[2], says ? Math.max(7, 29 - says.length) : 32) + (says ? ' (' + says + ')' : '');
+    const says = [unitSaid(table.unit, table.columns[2]), word].filter(Boolean).join(', '), measured = cut(table.columns[2], says ? Math.max(7, 29 - says.length) : 32) + (says ? ' (' + says + ')' : '');
     return { notes, input: { kind, title, measure: measured, links: kept.map(r => ({ from: name(r.from), to: name(r.to), amount: r.amount / unit[0] })) } };
   }
   const layerOf = naming(rows.flatMap(r => [r.layer, r.toLayer]), LONGEST), layers = new Map();

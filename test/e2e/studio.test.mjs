@@ -112,7 +112,7 @@ test('Claude mode: brief, three versions, a repair, the review, a change in word
   } finally { await close(); }
 });
 
-test('Direct mode: no model, a chart from the table, verified examples for the rest, edits by field', { timeout: 900000 }, async () => {
+test('Direct mode: no model, three pictures of the table, edits by field', { timeout: 900000 }, async () => {
   const { page, errors, close } = await open({ ask: null, via: null, label: 'Claude is not connected.' }, 'studio-direct');
   try {
     assert.ok(await page.isDisabled('#mode-claude')); assert.equal(await page.getAttribute('#mode-direct', 'aria-pressed'), 'true');
@@ -134,7 +134,8 @@ test('Direct mode: no model, a chart from the table, verified examples for the r
     await page.click('text=Support queue'); await page.fill('#alternatives', '3'); assert.equal(await page.textContent('#go'), 'Build 3 visuals');
     await page.click('#go'); await settled(page, 3);
     assert.deepEqual(await page.$$eval('[data-version]', ns => ns.map(n => n.dataset.status)), ['ready', 'ready', 'ready'], await page.textContent('#cards'));
-    assert.match(await page.textContent('[data-version=A]'), /Built from your table/); assert.match(await page.textContent('[data-version=B]'), /Verified example/);
+    for (const [id, form] of [['A', 'bar chart'], ['B', 'Pareto chart'], ['C', 'share of total']]) { const card = await page.textContent(`[data-version=${id}]`); assert.match(card, /Built from your table/); assert.ok(card.includes(form), card); }
+    assert.doesNotMatch(await page.textContent('#cards'), /Verified example/, 'no version with other numbers');
     assert.equal(await page.locator('.score').count(), 0, 'no scores without a reviewer');
     await clean(page, 'Direct compare');
     await page.click('[aria-label="Inspect A"]'); await page.waitForSelector('text=Your call'); await page.click('text=Use this version');
@@ -143,6 +144,51 @@ test('Direct mode: no model, a chart from the table, verified examples for the r
     await page.waitForFunction(() => /revision 2/.test(document.querySelector('h1').parentElement.textContent), null, { timeout: 200000 });
     const html = String((await save(page, 'html')).data); assert.match(html, /Where requests end up/); assert.match(html, /"value":780/);
     await clean(page, 'Direct refine'); assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+// What a reader sees of a drawing: every word at 11 px or more, inside the picture, and on no other word.
+const readable = page => page.evaluate(() => {
+  const svg = document.querySelector('[aria-label=Picture] svg'), room = svg.getBoundingClientRect(), out = [], all = [...svg.querySelectorAll('tspan')].filter(t => t.textContent.trim()).map(t => ({ said: t.textContent, size: parseFloat(getComputedStyle(t).fontSize), box: t.getBoundingClientRect() }));
+  for (const [i, a] of all.entries()) {
+    if (a.size < 11) out.push(a.said + ' is ' + a.size + ' px'); if (a.box.left < room.left - 1 || a.box.right > room.right + 1 || a.box.bottom > room.bottom + 1) out.push(a.said + ' leaves the picture');
+    for (const b of all.slice(i + 1)) if (Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 4) out.push(a.said + ' covers ' + b.said);
+  }
+  return out;
+});
+test('Direct mode: every version is a picture of the table, the columns can be chosen, and a gap is shown', { timeout: 900000 }, async () => {
+  const { page, errors, close, s } = await open({ ask: null, via: null, label: 'Claude is not connected.' }, 'studio-pictures');
+  const [adds, gap, regions] = [...read('docs/v0.37.md').matchAll(/```csv\n([\s\S]*?)```/g)].map(m => m[1]), shared = () => page.textContent('[aria-label="Shared data"]'), offered = () => page.$$eval('#pictures li', ns => ns.map(n => n.textContent));
+  // builds what is on the page, then opens every version by itself, wide and at phone width
+  const build = async forms => {
+    const label = await page.textContent('#go'); assert.equal(label, `Build ${forms.length} visual${forms.length === 1 ? '' : 's'}`); await page.click('#go'); await settled(page, forms.length);
+    const id = (await page.evaluate(() => location.hash)).split('/')[1], job = s.engine.get(id);
+    assert.deepEqual(job.candidates.map(c => [c.form, c.status, c.source]), forms.map(f => [f, 'ready', 'table']), JSON.stringify(job.candidates.map(c => [c.form, c.error, c.revisions.at(-1)?.checks.filter(k => k.pass === false)])));
+    await clean(page, 'compare ' + forms[0]); await phone(page, 'compare ' + forms[0]); const one = await page.context().newPage(); one.on('pageerror', e => errors.push(e.message));
+    for (const c of job.candidates) for (const width of [1100, 390]) {
+      await one.setViewportSize({ width, height: 844 }); await one.goto(s.url + `preview/${id}/${c.id}/${c.revisions.at(-1).n}`); await one.waitForFunction(() => window.__ready); const where = `${c.form} at ${width}`;
+      assert.equal(await one.evaluate(() => window.__check.pass), true, where); assert.ok(await one.evaluate(() => document.documentElement.scrollWidth <= innerWidth), where + ' overflows');
+      if (c.form !== 'bar chart') assert.deepEqual(await readable(one), [], where);
+      assert.deepEqual(await audit(one), [], where);
+    }
+    await one.close(); return job;
+  };
+  const back = async () => { await page.evaluate(() => { location.hash = ''; }); await page.waitForSelector('#table'); };
+  try {
+    await page.selectOption('#purpose', 'volume'); await page.fill('#alternatives', '5'); await page.fill('#table', adds);
+    assert.match(await shared(), /“Total” is read as the total of the other rows, so it is not drawn as one of them\./); assert.match(await shared(), /It can also be drawn as: Pareto chart\./);
+    const five = ['waterfall chart', 'Sankey', 'share of total', 'bar chart', 'key numbers']; assert.deepEqual(await offered(), five); await clean(page, 'pictures listed'); await phone(page, 'pictures listed');
+    const job = await build(five); for (const c of job.candidates) assert.match(JSON.stringify(c.revisions[0].input), /1846000/, c.form);
+    await back(); await page.fill('#table', gap); assert.match(await shared(), /The other rows add up to 1,992,000, not 2,000,000\./); assert.match(await shared(), /This table gives 4 of the 5 you asked for\. The rows do not add up to Total, so there are no shares\./);
+    await page.check('#examples'); assert.equal(await page.textContent('#go'), 'Build 5 visuals'); await page.uncheck('#examples');
+    await build(['waterfall chart', 'Sankey', 'bar chart', 'key numbers']);
+    await back(); await page.fill('#table', regions); assert.match(await shared(), /“West” is in 2 rows\. Choose what to do/); await clean(page, 'repeats asked'); await phone(page, 'repeats asked');
+    await page.click('button:text-is("Add them up")'); assert.equal(await page.inputValue('#same'), 'sum'); assert.match(await shared(), /4 rows became 2/); assert.equal(await page.evaluate(() => document.activeElement.id), 'same', 'the keyboard stays with the choice');
+    await page.check('#more-0'); assert.equal((await offered())[0], 'bars side by side'); await page.check('#parts'); assert.deepEqual((await offered()).slice(0, 2), ['stacked bar chart', 'bars side by side']); await clean(page, 'columns chosen'); await phone(page, 'columns chosen');
+    await page.fill('#alternatives', '2'); await build(['stacked bar chart', 'bars side by side']);
+    await back(); await page.selectOption('#measure', 'Rate'); assert.match(await shared(), /Choose what to do/, 'a rate is not added up because orders were'); assert.equal(await page.locator('button:text-is("Add them up")').count(), 0); await page.selectOption('#same', 'average'); assert.match(await shared(), /Average Rate, percent/);
+    await page.fill('#table', 'Reason,Tickets\nPassword reset after a holiday,800\nBilling question,400\nShipping delay on foreign orders,200\nBroken link,100\nFeature request,50\nAccount closed by mistake,25\nOther,12\nRefund,6'); await page.fill('#goal', 'Show a Pareto of the reasons'); await page.fill('#alternatives', '1'); await build(['Pareto chart']);
+    assert.deepEqual(errors, []);
   } finally { await close(); }
 });
 

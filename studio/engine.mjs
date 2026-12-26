@@ -2,7 +2,8 @@
 // Claude mode: Claude drafts one shared spec, writes a renderer per form, and a second call scores the ones that pass. A flow, a
 // sequence, an architecture diagram or a timeline is filled, not written: Claude gives its data (or the user's table does) and
 // kit/builders.mjs draws it.
-// Direct mode: no model. The planner ranks forms, a chart or a diagram is built from the user's table, the rest are verified gallery lessons.
+// Direct mode: no model. A table is drawn as several pictures (studio/views.mjs), all of its own rows. Without one, the planner ranks
+// forms and the versions are verified gallery lessons. With a table those come only when asked for, to fill up what it cannot.
 // Prompts come from dist/generator.mjs (the lab's own); building, checking and scoring are kit/build.mjs, kit/verify.mjs, kit/scoring.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +17,8 @@ import { rubric, rubricVersion, total, compare } from '../kit/scoring.mjs';
 import { SPEC_PROMPT, LIBS, validateSpec, renderPrompt } from '../dist/generator.mjs';
 import { root, places, checkout, command } from '../src/home.mjs';
 import { libraryFiles } from '../scripts/libfiles.mjs';
-import { parseTable, inputFrom, titleFrom } from './table.mjs';
+import { parseTable, inputFrom, titleFrom, SAME } from './table.mjs';
+import { viewsFrom } from './views.mjs';
 import { unitWord } from './numbers.mjs';
 import { FILL_NOTE, fillPrompt, fill } from './fill.mjs';
 import { fromProject, makePack, folder as reviews } from './review.mjs';
@@ -41,11 +43,21 @@ const FALLBACK = { any: ['svg', 'd3', 'chartjs', 'story', 'reactflow'], '3D': ['
 export function cleanRequest(r) {
   const pick = (v, list) => list.includes(v) ? v : list[0], goal = String(r.goal || '').trim().slice(0, 600);
   if (!goal) throw Error('Describe what you want to explain first.');
-  const mode = r.mode === 'direct' ? 'direct' : 'claude', purpose = pick(r.purpose, Object.keys(PURPOSES)), numbers = pick(r.numbers, NUMBERS), table = parseTable(r.table, purpose, numbers);
-  if (mode === 'direct' && table) dataLesson(inputFrom(table, 'Your data').input);   // what the builder refuses is said before anything starts
+  const mode = r.mode === 'direct' ? 'direct' : 'claude', purpose = pick(r.purpose, Object.keys(PURPOSES)), numbers = pick(r.numbers, NUMBERS), columns = columnsPicked(r.columns), table = parseTable(r.table, purpose, numbers, columns);
+  const alternatives = Math.min(5, Math.max(1, Math.round(Number(r.alternatives)) || 3));
+  if (mode === 'direct' && table) for (const v of viewsFrom(table, 'Your data', purpose, goal).views.slice(0, alternatives)) dataLesson(v.input);   // what the builder refuses is said before anything starts
   return { mode, goal, audience: pick(r.audience, AUDIENCES), purpose,
     place: pick(r.place, PLACES), style: pick(r.style, STYLES), offline: !!r.offline, accessible: !!r.accessible,
-    alternatives: Math.min(5, Math.max(1, Math.round(Number(r.alternatives)) || 3)), numbers, table };
+    alternatives, numbers, columns, examples: r.examples === true, table };
+}
+// What the user chose under Columns, and nothing else that came with it.
+function columnsPicked(c) {
+  const out = {}, name = v => typeof v === 'string' && v && v.length <= 300; if (!c || typeof c !== 'object') return out;
+  for (const k of ['name', 'measure']) if (name(c[k])) out[k] = c[k];
+  if (Array.isArray(c.more) && c.more.some(name)) out.more = c.more.filter(name).slice(0, 3);
+  if (SAME.includes(c.same)) out.same = c.same;
+  for (const k of ['adds', 'parts']) if (typeof c[k] === 'boolean') out[k] = c[k];
+  return out;
 }
 export function jsonFrom(text) {
   try { return JSON.parse(text); } catch {}
@@ -164,12 +176,14 @@ export function createEngine({ dir = places().projects, gallery = places().galle
   async function draftSpec(job, signal, own) {
     const { request: q } = job, draft = asking(job, 'draft', null, signal), want = q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? 'Auto' : '2D';
     const context = { goal: q.goal, view: want, library: 'recommend', audience: q.audience, purpose: PURPOSES[q.purpose], usedIn: q.place, visualStyle: q.style, accessible: q.accessible };
-    const units = q.table?.unit ? '. The values under ' + (q.table.y || q.table.columns[2]) + ' are in ' + unitWord(q.table.unit) + ', so name that unit with every value.' : '';
+    const t = q.table, units = t?.unit ? '. The values under ' + (q.table.y || q.table.columns[2]) + ' are in ' + unitWord(q.table.unit) + ', so name that unit with every value.' : '';
+    const about = !t || t.kind ? '' : (t.more || []).filter(c => c.unit).map(c => ' The values under ' + c.y + ' are in ' + unitWord(c.unit) + '.').join('') + (t.whole ? ' The table also gives ' + JSON.stringify(t.whole.name) + ': ' + t.whole.value + ', the total of these rows. Compare with it, and do not draw it as one of them.' : '')
+      + (t.adds === false ? ' The values under ' + t.y + ' are not parts of a total, so do not add them up.' : '') + (t.parts ? ' The columns of numbers are parts of one total.' : '');
     let prompt = SPEC_PROMPT + '\n\nAlso add one more key, "forms": an array of exactly ' + q.alternatives + ' objects {"library": id, "form": "two to four words", "why": "one sentence on what this form shows best"}. Each uses a different library and a different visual form of the same model.'
       + (own || want === '3D' ? '' : FILL_NOTE)
       + (q.style === 'Illustrated' ? ' Prefer illustrated, story-like forms.' : '')
       + (q.table?.kind ? '\nThis is the data for a ' + KINDS[q.table.kind] + '. Use every row exactly as given in the model, and compare with them in the check: ' + JSON.stringify({ columns: q.table.columns, rows: q.table.cells }) + units
-        : q.table ? '\nUse exactly these numbers as the default values of the model, and reconcile them in the check: ' + JSON.stringify({ columns: [q.table.x, q.table.y], rows: q.table.rows.map(r => [r.name, r.value]) }) + units : '\nThe request gives no data. Use plausible sample numbers and say in assumptions that they are illustrative.')
+        : q.table ? '\nUse exactly these numbers as the default values of the model, and reconcile them in the check: ' + JSON.stringify({ columns: [t.x, t.y, ...(t.more || []).map(c => c.y)], rows: t.rows.map(r => [r.name, r.value, ...(r.more || [])]) }) + (units || about ? units || '.' : '') + about : '\nThe request gives no data. Use plausible sample numbers and say in assumptions that they are illustrative.')
       + '\n\nRequest: ' + JSON.stringify(context);
     for (let attempt = 0; ; attempt++) {
       const raw = jsonFrom(await draft(prompt)), spec = validateSpec(structuredClone(raw)), file = path.join(folder(job.id), 'spec.json');
@@ -270,32 +284,38 @@ export function createEngine({ dir = places().projects, gallery = places().galle
   }
   async function runDirect(job, signal) {
     const { request: q } = job, constraints = { dimension: q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? undefined : '2D', offline: q.offline || undefined, accessible: q.accessible || undefined };
-    job.stage = 'Ranking the forms'; save(job);
-    const ranked = async intent => { const r = await propose(advise, { goal: q.goal, audience: q.audience, intent, constraints }); return { ...r, list: [...r.recommendations, ...(r.alternatives || [])] }; };
-    // The brief is matched by keywords. When it names no form, the Goal list decides.
-    let plan = await ranked(undefined); job.rankedBy = 'brief';
-    if (!plan.list.length) { plan = await ranked(q.purpose); job.rankedBy = 'goal'; }
-    const used = new Set(), libs = new Set();
+    const used = new Set(), libs = new Set(), start = [], asked = q.alternatives;
     job.title = titleFrom(q.goal, q.table ? q.table.kind ? 'Your data' : 'Your numbers' : 'Your visual');
     const add = c => job.candidates.push({ id: 'ABCDE'[job.candidates.length], libName: LIBS[c.lib].name, status: 'queued', revisions: [], current: null, score: null, error: '', ...c });
-    const start = [];
     if (q.table) {
-      const { input, notes } = inputFrom(q.table, job.title), { spec, versions } = dataLesson(input).lesson, v = versions[0];
-      job.chart = input; job.notice = notes.join(' '); libs.add(v.lib);
-      add({ lib: v.lib, form: v.form, why: q.table.kind ? WHY[q.table.kind] : 'Compare the values in your table directly.', source: 'table' });
-      start.push({ spec, code: v.code, explanation: v.explanation });
+      const { views, notes, left } = viewsFrom(q.table, job.title, q.purpose, q.goal);
+      for (const { input, why } of views.slice(0, asked)) {
+        const { spec, versions: [v] } = dataLesson(input).lesson;
+        add({ lib: v.lib, form: v.form, why, source: 'table' }); start.push({ spec, input, code: v.code, explanation: v.explanation });
+      }
+      const short = views.length < asked;
+      job.notice = [short && 'This table gives ' + views.length + ' of the ' + asked + ' you asked for.', ...(short ? left : []), constraints.dimension === '3D' && 'Pictures of a table are 2D.', ...notes].filter(Boolean).join(' ');
     }
-    for (const r of plan.list) {
-      if (job.candidates.length >= q.alternatives) break;
-      if (libs.has(r.lib)) continue;
-      const m = nearest(r.lib, r.composition.form || '', q.goal, used); if (!m) continue;
-      libs.add(r.lib); used.add(m.slug);
-      const d = 'gallery/items/' + m.slug + '/';
-      add({ lib: r.lib, form: m.v.form || r.composition.form, why: r.buildMode === 'preset' ? r.why : 'Another form that suits this kind of goal.', source: 'example', example: m.title, composition: m.v.composition });
-      start.push({ spec: read(d + 'spec.json'), code: fs.readFileSync(path.join(root, d, m.k + '.js'), 'utf8'), explanation: m.v.explanation || '' });
+    // Verified gallery lessons, with their own numbers. They never stand in for the user's data: the page labels each one.
+    async function examples() {
+      job.stage = 'Ranking the forms'; save(job);
+      const ranked = async intent => { const r = await propose(advise, { goal: q.goal, audience: q.audience, intent, constraints }); return { ...r, list: [...r.recommendations, ...(r.alternatives || [])] }; };
+      // The brief is matched by keywords. When it names no form, the Goal list decides.
+      let plan = await ranked(undefined); job.rankedBy = 'brief';
+      if (!plan.list.length) { plan = await ranked(q.purpose); job.rankedBy = 'goal'; }
+      for (const r of plan.list) {
+        if (job.candidates.length >= q.alternatives) break;
+        if (libs.has(r.lib)) continue;
+        const m = nearest(r.lib, r.composition.form || '', q.goal, used); if (!m) continue;
+        libs.add(r.lib); used.add(m.slug);
+        const d = 'gallery/items/' + m.slug + '/';
+        add({ lib: r.lib, form: m.v.form || r.composition.form, why: r.buildMode === 'preset' ? r.why : 'Another form that suits this kind of goal.', source: 'example', example: m.title, composition: m.v.composition });
+        start.push({ spec: read(d + 'spec.json'), code: fs.readFileSync(path.join(root, d, m.k + '.js'), 'utf8'), explanation: m.v.explanation || '' });
+      }
     }
+    if (!q.table || q.examples && job.candidates.length < asked) await examples();
     if (!job.candidates.length) throw Error('No form fits these settings without a model. Paste a table, change Goal or Visual style, or switch to Claude.');
-    if (job.candidates.length < q.alternatives) job.notice = ['Only ' + job.candidates.length + ' of the ' + q.alternatives + ' you asked for fit these settings without a model.', job.notice].filter(Boolean).join(' ');
+    if (!q.table && job.candidates.length < asked) job.notice = 'Only ' + job.candidates.length + ' of the ' + asked + ' you asked for fit these settings without a model.';
     job.stage = 'Building and checking the visuals'; save(job);
     await Promise.all(job.candidates.map((c, i) => guard(job, c, () => revise(job, c, { label: 'Original', theme: 'studio', notes: '', ...start[i] }, signal))));
   }

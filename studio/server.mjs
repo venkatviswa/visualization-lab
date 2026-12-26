@@ -34,7 +34,7 @@ export function serve({ port = 0, claude = connect(), ...options } = {}) {
     try {
       if (req.method === 'GET' && !parts.length) return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(here, 'index.html'), 'utf8')
         .replace('{{BOOT}}', () => JSON.stringify({ token, claude: { ready: !!claude.ask, via: claude.via, label: claude.label }, gallery: engine.gallery, THEMES, PURPOSES, AUDIENCES, PLACES, STYLES }).replace(/[<&"]/g, c => '&#' + c.charCodeAt(0) + ';')), { 'Content-Security-Policy': PAGE });
-      if (req.method === 'GET' && ['app.js', 'table.mjs', 'numbers.mjs', 'studio.css'].includes(parts[0]) && parts.length === 1) return send(200, parts[0] === 'studio.css' ? 'text/css' : 'text/javascript', fs.readFileSync(path.join(here, parts[0])));
+      if (req.method === 'GET' && ['app.js', 'table.mjs', 'numbers.mjs', 'views.mjs', 'studio.css'].includes(parts[0]) && parts.length === 1) return send(200, parts[0] === 'studio.css' ? 'text/css' : 'text/javascript', fs.readFileSync(path.join(here, parts[0])));
       if (req.method === 'GET' && (parts[0] === 'preview' || parts[0] === 'shot')) {
         const job = engine.get(parts[1]), c = job?.candidates.find(x => x.id === parts[2]), rev = c?.revisions.find(r => r.n === Number(parts[3]));
         if (!rev) return send(404, 'text/plain', 'Not found');

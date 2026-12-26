@@ -243,7 +243,12 @@ A library is how a version is drawn; its **form** is what the picture is: a Gant
 | ranked bar chart | items sorted by value, largest first | chartjs, d3 | key terms |
 | grouped bar chart | two or more series side by side per category | chartjs | Simpson's paradox |
 | annotated bar chart | bars that split, move and get captions as a story unfolds | d3 | Simpson's paradox |
-| stacked bar chart | parts of a total per category | chartjs, plotly | context window |
+| stacked bar chart | parts of a total per category | chartjs, plotly, svg | context window |
+| Pareto chart | which few causes make up most of a total: bars from largest to smallest with a running share | svg | |
+| waterfall chart | how rows add up to a total, and what is not accounted for | svg | |
+| share of total | what part of one whole each row is, for up to eight rows | svg | |
+| key numbers | a table's total, highest, lowest and range at a glance | svg | |
+| bars side by side | one panel of bars per measure, each on its own scale, for the same rows | svg | |
 | probability bars | one bar per candidate, the bars summing to one | chartjs | next token |
 | loss curve | how an update changes the objective | svg, d3 | gradient descent |
 | number line | direction and size of a change | svg | gradient descent |

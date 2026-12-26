@@ -125,7 +125,9 @@ const ${id}_SRC = '(' + install_${name}.toString() + ')();';
 fill('/*@LIBS_STORY3D_AND_RUNTIME@*/\n', STORY3D);
 // Keep the browser on the same planner and dependency rules as the standalone kit.
 const registry = { composition: libj.composition, libraries: libs.map(({ id, name, dim, head }) => ({ id, name, dim, head })) };
-fill('/*@CHART@*/\n', 'const dataLesson = (() => {\n' +
+// The Lab opens data files for a chart and the four diagrams. The Studio's other pictures of a table (kit/pictures.mjs) reach it as lesson files,
+// so their drawing code stays out of the page, which has a size budget.
+fill('/*@CHART@*/\n', 'const dataLesson = (() => {\nconst PICTURES = {};\n' +
   [inlineJs('kit/declarative.mjs'), inlineJs('kit/builders.mjs')].join('\n').replace(/^import .*$/gm, '').replace(/^export (?=function |const )/gm, '') +
   '\nreturn dataLesson; })();\n');
 fill('/*@SCORING@*/\n', 'const scoring = (() => {\n' +

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.37.0 — several pictures of your own table (in progress)
+
+- **Direct mode draws your table several ways.** One table of names and numbers gives a waterfall, shares of the total, a Pareto chart, key numbers, a flow from the total to the rows, and bars or a line. Two or more columns give bars side by side and stacked bars. A flow, sequence, architecture diagram or timeline also gets charts counted from its rows. Every version is **Built from your table**.
+- **A form is offered only when the table supports it.** Rates get no total, a table that does not add up gets no shares, and the Studio says how many pictures the table gives and why others are missing. **Shared data** lists them before you build.
+- **Verified examples no longer fill the gaps by themselves.** Tick a box to have them. Without a table they appear as before.
+- **Columns.** Choose the names, the numbers and up to three more columns. Rows with the same name are added up or averaged, on your word. A total row in the table is taken as the total: the pictures show whether the rows reach it, and what is not accounted for.
+- Claude mode gets the chosen columns and the table's own total too. See the [0.37 guide](docs/v0.37.md).
+
 ## 0.36.1 — numbers are read as you wrote them (in progress)
 
 - **A number is never guessed.** "1,5" was read as 15. The Studio now asks when a number such as 1,5 or 1.234 can be read in two ways, and **Number format** holds your choice. Decimal commas, semicolon CSVs and Indian grouping are read as written.

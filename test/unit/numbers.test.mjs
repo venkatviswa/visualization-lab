@@ -92,5 +92,5 @@ test('request: the chosen format is saved with the project, reaches both modes, 
 test('the kit and the Lab import take numbers only, so no text is guessed at there', () => {
   const chart = v => ({ title: 'T', mark: 'bar', data: { values: [{ a: 'x', b: v }, { a: 'y', b: 2 }] }, encoding: { x: { field: 'a', type: 'nominal' }, y: { field: 'b', type: 'quantitative' } } });
   for (const v of ['1,5', '1.5', '20%', '$20']) assert.throws(() => validateChart(chart(v)), v);
-  for (const f of ['numbers.mjs', 'table.mjs']) assert.doesNotMatch(read('studio/' + f), /from 'node:|require\(|process\./, f + ' also runs in the page');
+  for (const f of ['numbers.mjs', 'table.mjs', 'views.mjs']) assert.doesNotMatch(read('studio/' + f), /from 'node:|require\(|process\./, f + ' also runs in the page');
 });

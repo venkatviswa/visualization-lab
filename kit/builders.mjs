@@ -2,6 +2,7 @@
 // Like declarative.mjs: the input is bounded and copied into plain data, the model, check and renderer are fixed code from this
 // file, and the data reaches them only as JSON. Each lesson has one version in plain SVG, so its page needs no library file.
 import { record, label, chartLesson } from './declarative.mjs';
+import { PICTURES } from './pictures.mjs';
 
 export const KINDS = { flow: 'Sankey', sequence: 'sequence diagram', architecture: 'architecture diagram', timeline: 'Gantt timeline' };
 const ROWS = [2, 32], DAY = 86400000;
@@ -255,7 +256,7 @@ function frame(draw) {
           text(s, a, 26, top + 2 + a.length * 7.5, { fill: r.hot ? HOT : r.on === false ? SOFT : INK, weight: r.hot || r.note ? 600 : 400, edge: false });
           if (r.value) text(s, [r.value], w - 14, top + 9.5, { anchor: 'end', weight: 600, fill: r.on === false ? SOFT : INK, edge: false });
           if (b.length) text(s, b, 26, top + 2 + a.length * 15 + b.length * 7.5, { fill: r.on === false ? SOFT : INK, edge: false });
-          if (r.bar) add(s, 'rect', { x: 26, y: top + a.length * 15 + 4, width: Math.max(2, r.bar * (w - 40)), height: 6, rx: 2, fill: hue });
+          if (r.bar) add(s, 'rect', { x: 26, y: top + (a.length + b.length) * 15 + 4, width: Math.max(2, r.bar * (w - 40)), height: 6, rx: 2, fill: hue });
         });
         r.y = y; y += (a.length + b.length) * 15 + (r.bar ? 8 : 0) + 9;
       }
@@ -422,7 +423,9 @@ function drawTimeline(ui, m, w, h) {
   });
 }
 
+// The four diagrams, and the pictures of a table of names and numbers (pictures.mjs). KINDS stays the list Claude may fill.
 const BUILDERS = {
+  ...PICTURES,
   flow: { validate: validateFlow, model: flowModel, check: flowCheck, draw: drawFlow, focus: ['Highlight stage', d => d.stages], units: d => [d.measure],
     objective: d => 'See how ' + d.measure + ' moves from stage to stage, and where it ends.', assumptions: ['The width of a band is its amount.', 'Amounts are drawn as given. Where a stage receives and sends different amounts, the text says so.'],
     prompts: ['Which end receives the most?', 'Where does the largest amount leave the main path?'], expect: d => 'm.flows.length === ' + d.links.length + ' && m.started > 0', explanation: 'A band per row of your table, as wide as its amount.' },
@@ -450,7 +453,7 @@ export function dataLesson(input) {
     ...(input.kind === 'sequence' ? { ui: { stepChips: data.messages.length <= 12 } } : {}),
     modelCode: 'const specData = ' + JSON.stringify(data) + ';\n' + b.model.toString().replace(/^function \w+/, 'function model'),
     checkCode: b.check.toString().replace(/^function \w+/, 'function check'), expectAtDefaults: b.expect(data) };
-  const versions = [{ id: 'A', lib: 'svg', composition: { primary: 'svg', id: 'svg' }, form: KINDS[input.kind], explanation: b.explanation, caveats: ['One version: these forms are drawn in plain SVG only.'],
+  const versions = [{ id: 'A', lib: 'svg', composition: { primary: 'svg', id: 'svg' }, form: b.form || KINDS[input.kind], explanation: b.explanation, caveats: ['One version: these forms are drawn in plain SVG only.'],
     code: '(' + frame.toString() + ')(' + b.draw.toString() + ');' }];
   return { visualizationLab: 1, lesson: { goal: objective, theme: 'studio', view: '2D', libChoice: 'svg', chat: [], spec, versions } };
 }

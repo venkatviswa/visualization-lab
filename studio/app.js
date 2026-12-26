@@ -1,5 +1,6 @@
 // The Studio's page: four steps drawn from one job the server holds. It never sees code or prompts; it asks, and shows.
-import { parseTable } from './table.mjs';
+import { parseTable, columnsOf } from './table.mjs';
+import { viewsFrom } from './views.mjs';
 import { unitWord, unitSuffix } from './numbers.mjs';
 const boot = JSON.parse(document.body.dataset.boot), $ = id => document.getElementById(id), main = $('main');
 const h = (tag, props = {}, ...kids) => {
@@ -15,7 +16,7 @@ const STARTS = [
 ];
 const store = { get(k) { try { return JSON.parse(sessionStorage.getItem('studio:' + k)); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem('studio:' + k, JSON.stringify(v)); } catch {} } };
 const form = store.get('form') || { ...STARTS[0], start: 0, mode: boot.claude.ready ? 'claude' : 'direct', place: boot.PLACES[0], style: boot.STYLES[0], offline: true, accessible: true, alternatives: 3 };
-form.numbers ||= 'auto';
+form.numbers ||= 'auto'; form.columns ||= {}; form.examples ||= false;
 let job = null, step = 'describe', chosen = null, pins = [], timer = null, drawn = '';
 
 async function api(path, data) {
@@ -34,52 +35,81 @@ function show(title, ...body) { $('dialogTitle').textContent = title; $('dialogB
 $('closeDialog').onclick = () => $('dialog').close();
 $('dialog').addEventListener('close', () => $('dialogBody').replaceChildren());
 $('guide').onclick = () => show('Quick guide', h('ol', {}, ...['Describe what you want to explain. Paste numbers if you have them.', 'Compare the versions. Each was built and opened in a browser that checks it.', 'Inspect one: use its controls, read the checks and, in Claude mode, the review.', 'Refine it, then save it as an interactive page or an image.'].map(t => h('li', {}, t))),
-  h('p', {}, h('b', {}, 'Claude mode '), 'sends your brief, settings and numbers to Claude, using ' + (boot.claude.ready ? boot.claude.label : 'your own sign-in or key') + '.'), h('p', {}, h('b', {}, 'Direct mode '), 'uses no model. It draws your table as a chart, a flow, a sequence, an architecture diagram or a timeline, and shows the nearest verified examples for other forms, with their own numbers.'));
+  h('p', {}, h('b', {}, 'Claude mode '), 'sends your brief, settings and numbers to Claude, using ' + (boot.claude.ready ? boot.claude.label : 'your own sign-in or key') + '.'), h('p', {}, h('b', {}, 'Direct mode '), 'uses no model. It draws your table in the forms its columns support: bars, a waterfall, shares, a Pareto chart, key numbers, a flow and more. Every number comes from your table. Without a table it shows verified examples, with their own numbers.'));
 
 const fmt = n => n.toLocaleString('en-US', { maximumFractionDigits: 10 }), sum = n => fmt(+n.toPrecision(12));
 const NUMBERS = [['auto', 'Detect automatically'], ['point', 'Decimal point: 1,234.5'], ['comma', 'Decimal comma: 1.234,5']];
 const DRAWS = { flow: ['Flow', 'amounts'], sequence: ['Sequence', 'messages'], architecture: ['Architecture diagram', 'rows'], timeline: ['Timeline', 'tasks'] };
-// `choose` is told which number format to use when the table leaves it open.
-function dataPanel(text, choose) {
-  let t = null, problem = '', choices = []; try { t = parseTable(text, form.purpose, form.numbers); } catch (e) { problem = e.message; choices = e.choose || []; }   // the same reader the server uses
-  const box = h('section', { cls: 'dark', 'aria-label': 'Shared data' }, h('div', { cls: 'eyebrow' }, 'Shared data'));
-  if (!t) { box.append(h('h2', {}, problem ? 'Table not readable yet' : 'No table'), h('p', { cls: 'soft' }, problem || (form.mode === 'claude' ? 'Claude drafts sample numbers and marks them as illustrative.' : 'Every version will be a verified example with its own numbers.')), ...(choices.length ? [h('div', { cls: 'row', role: 'group', 'aria-label': 'Number format' }, ...choices.map(c => btn(c.label, () => choose(c.numbers))))] : [])); return box; }
-  const said = t.notes.map(n => h('p', { cls: 'soft' }, n)), unit = y => (unitSuffix(t.unit, y) ? ', ' + unitWord(t.unit) : '');
-  if (t.kind) {
-    box.append(h('h2', {}, DRAWS[t.kind][0] + ': ' + t.rows.length + ' ' + DRAWS[t.kind][1]), h('table', { cls: 'words' }, h('thead', {}, h('tr', {}, ...t.columns.map((x, i) => h('th', { scope: 'col' }, x + (t.kind === 'flow' && i === 2 ? unit(x) : ''))))), h('tbody', {}, ...t.cells.map(row => h('tr', {}, ...row.map(cell => h('td', {}, typeof cell === 'number' ? fmt(cell) : cell)))))), ...said);
-    return box;
+// The table as the server will read it, with what was chosen under Columns, or why it cannot be read and what would settle it.
+const readTable = () => { try { return { t: parseTable(form.table, form.purpose, form.numbers, form.columns) }; } catch (e) { return { t: null, problem: e.message, choices: e.choose || [] }; } };
+// The pictures Direct mode will build from it, in order, and why others are not offered.
+const picturesOf = t => { const { views, left } = viewsFrom(t, 'Your data', form.purpose, form.goal); return { build: views.slice(0, form.alternatives), more: views.slice(form.alternatives), left }; };
+// `choose` is told which choice was pressed when the table leaves something open: a number format, or what to do with rows that have the same name.
+function dataPanel({ t, problem = '', choices = [] }, choose) {
+  const box = h('section', { cls: 'dark', 'aria-label': 'Shared data' }, h('div', { cls: 'eyebrow' }, 'Shared data')), direct = form.mode === 'direct';
+  if (!t) { box.append(h('h2', {}, problem ? 'Table not readable yet' : 'No table'), h('p', { cls: 'soft' }, problem || (direct ? 'Every version will be a verified example with its own numbers.' : 'Claude drafts sample numbers and marks them as illustrative.')), ...(choices.length ? [h('div', { cls: 'row', role: 'group', 'aria-label': choices[0].same ? 'Rows with the same name' : 'Number format' }, ...choices.map(c => btn(c.label, () => choose(c))))] : [])); return box; }
+  const said = t.notes.map(n => h('p', { cls: 'soft' }, n)), unit = (y, u = t.unit) => (unitSuffix(u, y) ? ', ' + unitWord(u) : ''), head = list => h('thead', {}, h('tr', {}, ...list.map(x => h('th', { scope: 'col' }, x))));
+  if (t.kind) box.append(h('h2', {}, DRAWS[t.kind][0] + ': ' + t.rows.length + ' ' + DRAWS[t.kind][1]), h('table', { cls: 'words' }, head(t.columns.map((x, i) => x + (t.kind === 'flow' && i === 2 ? unit(x) : ''))), h('tbody', {}, ...t.cells.map(row => h('tr', {}, ...row.map(cell => h('td', {}, typeof cell === 'number' ? fmt(cell) : cell)))))), ...said);
+  else {
+    // A share is only shown where the rows are parts of one total: percentages, averages and values below zero often are not.
+    const more = t.more || [], share = t.adds && t.unit !== '%' && t.total > 0 && !t.whole && !more.length && t.rows.every(r => r.value >= 0), row = (cls, name, cells) => h('tr', { cls }, h('th', { scope: 'row' }, name), ...cells);
+    box.append(h('h2', {}, t.adds && t.unit !== '%' ? sum(t.total) + ' ' + t.y.toLowerCase() + unit(t.y) : t.y + unit(t.y)), h('table', {}, head([t.x, ...(share ? ['Share'] : []), t.y, ...more.map(c => c.y + unit(c.y, c.unit))]),
+      h('tbody', {}, ...t.rows.map(({ name, value, more: others = [] }) => row(undefined, name, [share && h('td', { cls: 'soft' }, (value / t.total * 100).toFixed(1) + '%'), h('td', {}, fmt(value)), ...others.map(v => h('td', {}, fmt(v)))].filter(Boolean))),
+        t.whole && row('soft', t.whole.name + ' (in your table)', [h('td', {}, fmt(t.whole.value)), ...(t.whole.more || []).map(v => h('td', {}, fmt(v)))]))), ...said);
   }
-  const parts = t.unit !== '%';   // percentages are often not parts of one whole, so they get no total and no share
-  box.append(h('h2', {}, parts ? sum(t.total) + ' ' + t.y.toLowerCase() + unit(t.y) : t.y + unit(t.y)), h('table', {}, h('thead', {}, h('tr', {}, ...[t.x, ...(parts ? ['Share'] : []), t.y].map(x => h('th', { scope: 'col' }, x)))),
-    h('tbody', {}, ...t.rows.map(({ name, value }) => h('tr', {}, h('th', { scope: 'row' }, name), parts && h('td', { cls: 'soft' }, t.total ? (value / t.total * 100).toFixed(1) + '%' : ''), h('td', {}, fmt(value)))))), ...said);
+  if (direct) {
+    const { build, more, left } = picturesOf(t), short = form.alternatives - build.length;
+    box.append(h('h3', { style: 'font-size:14px;margin:14px 0 4px' }, 'Pictures from this table'), h('ol', { id: 'pictures', style: 'margin:0;padding-left:20px;font-size:13px' }, ...build.map(v => h('li', { cls: 'cap' }, v.form))),
+      ...[more.length && 'It can also be drawn as: ' + more.map(v => v.form).join(', ') + '. Raise Alternatives to get more.', short > 0 && ['This table gives ' + build.length + ' of the ' + form.alternatives + ' you asked for.', ...left, form.examples && 'Verified examples fill the rest.'].filter(Boolean).join(' ')].filter(Boolean).map(x => h('p', { cls: 'soft' }, x)));
+  }
   return box;
+}
+
+// The choices under Columns. They follow the table: one that names a column the table no longer has is not used.
+function picker(box, t, pick) {
+  const cols = columnsOf(form.table, form.purpose, form.columns), c = form.columns, had = box.contains(document.activeElement) && document.activeElement.id; if (!cols) return box.replaceChildren();
+  const chart = cols.kind === 'chart', used = t?.used?.more || (c.more || []).filter(k => cols.numbers.includes(k) && k !== cols.measure), others = cols.numbers.filter(k => k !== cols.measure);
+  const set = change => pick(Object.fromEntries(Object.entries({ ...c, ...change }).filter(([, v]) => v !== undefined)));
+  const list = (id, label, options, value, change) => h('div', { cls: 'field' }, h('label', { for: id }, label), h('select', { id, onchange: e => change(e.target.value) }, ...options.map(([v, text]) => h('option', { value: v, selected: v === value }, text))));
+  const tick = (id, label, checked, change, disabled) => h('label', { cls: 'check' }, h('input', { type: 'checkbox', id, checked, disabled, onchange: e => change(e.target.checked) }), label), same = k => [k, k];
+  box.replaceChildren(h('div', { cls: 'row' }, h('span', { cls: 'label', id: 'columnsLabel' }, 'Columns'), help('Which columns the pictures use. Names is what each row is called, Numbers is what is drawn. More columns are drawn side by side, or stacked when they are parts of one total. A choice stays until you paste or open another table.')),
+    h('div', { cls: 'grid', role: 'group', 'aria-labelledby': 'columnsLabel' }, chart && list('names', 'Names', cols.names.map(same), cols.name, v => set({ name: v, same: undefined })),
+      list('measure', 'Numbers', cols.numbers.map(same), cols.measure, v => set({ measure: v, more: used.filter(k => k !== v), same: undefined, adds: undefined, parts: undefined })),
+      chart && cols.repeats && list('same', 'Rows with the same name', [['', 'Choose'], ['sum', 'Add them up'], ['average', 'Average them']], c.same || '', v => set({ same: v || undefined, adds: undefined })),
+      chart && others.length > 0 && h('div', { cls: 'field' }, h('span', { cls: 'label', id: 'moreLabel' }, 'Also draw'), h('div', { cls: 'row', role: 'group', 'aria-labelledby': 'moreLabel' }, ...others.map((k, i) => tick('more-' + i, k, used.includes(k), on => set({ more: others.filter(x => (x === k ? on : used.includes(x))), parts: undefined }), !used.includes(k) && used.length >= 3))))),
+    chart && t && !t.kind && h('div', { cls: 'row' }, tick('adds', 'The rows add up to one total', t.adds, on => set({ adds: on }), t.averaged), t.canStack && tick('parts', 'The columns are parts of one total', !!t.parts, on => set({ parts: on }))) || '');
+  if (had) $(had)?.focus();
 }
 
 function describe() {
   const claude = form.mode === 'claude', keep = (k, v) => { form[k] = v; store.set('form', form); };
   const select = (id, label, list, tip) => h('div', { cls: 'field' }, h('div', { cls: 'row' }, h('label', { for: id }, label), tip && help(tip)), h('select', { id, onchange: e => { keep(id, e.target.value); refresh(); } }, ...list.map(([v, t]) => h('option', { value: v, selected: form[id] === v }, t))));
-  const side = h('div', { cls: 'side' }), format = v => { keep('numbers', v); if ($('numbers')) $('numbers').value = v; }, refresh = () => side.replaceChildren(dataPanel(form.table, v => { format(v); refresh(); $('numbers').focus(); say('Number format changed.'); }), h('section', { cls: 'card' }, h('div', { cls: 'row' }, h('span', { cls: 'pill' + (claude ? '' : ' green') }, claude ? 'Sent to Claude' : 'On this computer'), h('h2', { style: 'font-size:14px' }, 'What leaves this computer')),
-    h('p', { cls: 'soft' }, claude ? 'Your brief, the settings and these numbers, when you press Generate. For the review, pictures of the finished versions.' : 'Nothing. The planner, the builder and the checks all run here.')));
-  const count = h('output', { for: 'alternatives', cls: 'score' }, String(form.alternatives)), label = () => (claude ? 'Generate ' : 'Build ') + form.alternatives + (form.alternatives === 1 ? ' visual' : ' visuals');
-  const start = btn(label(), () => attempt(async () => { start.disabled = true; try { job = await api('', form); chosen = null; pins = []; go('compare'); } finally { start.disabled = false; } }), { cls: 'go big', id: 'go' });
-  refresh();
+  const side = h('div', { cls: 'side' }), columns = h('div', { cls: 'field', id: 'columns' }), format = v => { keep('numbers', v); if ($('numbers')) $('numbers').value = v; }, fresh = () => { format('auto'); keep('columns', {}); };
+  const refresh = () => { const read = readTable(); picker(columns, read.t, next => { keep('columns', next); refresh(); }); start.textContent = label(read.t); side.replaceChildren(dataPanel(read, c => {
+    if (c.same) { keep('columns', { ...form.columns, same: c.same }); refresh(); $('same')?.focus(); say('Rows with the same name: ' + c.label + '.'); } else { format(c.numbers); refresh(); $('numbers').focus(); say('Number format changed.'); }
+  }), h('section', { cls: 'card' }, h('div', { cls: 'row' }, h('span', { cls: 'pill' + (claude ? '' : ' green') }, claude ? 'Sent to Claude' : 'On this computer'), h('h2', { style: 'font-size:14px' }, 'What leaves this computer')),
+    h('p', { cls: 'soft' }, claude ? 'Your brief, the settings and these numbers, when you press Generate. For the review, pictures of the finished versions.' : 'Nothing. The planner, the builder and the checks all run here.'))); };
+  const count = h('output', { for: 'alternatives', cls: 'score' }, String(form.alternatives)), label = t => { const n = !claude && t && !form.examples ? picturesOf(t).build.length : form.alternatives; return (claude ? 'Generate ' : 'Build ') + n + (n === 1 ? ' visual' : ' visuals'); };
+  const start = btn('', () => attempt(async () => { start.disabled = true; try { job = await api('', form); chosen = null; pins = []; go('compare'); } finally { start.disabled = false; } }), { cls: 'go big', id: 'go' });
   const mode = (m, t) => btn(t, () => { if (form.mode !== m) { keep('mode', m); draw(); $('mode-' + m)?.focus(); } }, { id: 'mode-' + m, 'aria-pressed': String(form.mode === m), disabled: m === 'claude' && !boot.claude.ready });
   main.replaceChildren(h('div', { cls: 'top' }, h('div', {}, h('h1', {}, 'What do you want to explain?'), h('p', {}, 'Choose a starting point, then change the brief and the numbers.')),
     h('div', { cls: 'field' }, h('span', { cls: 'label', id: 'modeLabel' }, 'Mode'), h('div', { cls: 'modes', role: 'group', 'aria-labelledby': 'modeLabel' }, mode('claude', 'Claude'), mode('direct', 'Direct')),
       h('span', { cls: 'soft small', style: 'max-width:330px' }, !boot.claude.ready ? boot.claude.label : claude ? 'Claude plans, builds and reviews, using ' + boot.claude.label + '.' : 'The Lab’s own tools, with no model.'))),
-  h('div', { cls: 'starts', role: 'group', 'aria-label': 'Starting points' }, ...STARTS.map((s, i) => btn([$('art-' + i).content.cloneNode(true), h('span', {}, s.name, h('small', {}, s.line))], () => { Object.assign(form, s, { start: i, numbers: 'auto' }); store.set('form', form); draw(); main.querySelectorAll('.starts button')[i].focus(); }, { 'aria-pressed': String(form.start === i) }))),
+  h('div', { cls: 'starts', role: 'group', 'aria-label': 'Starting points' }, ...STARTS.map((s, i) => btn([$('art-' + i).content.cloneNode(true), h('span', {}, s.name, h('small', {}, s.line))], () => { Object.assign(form, s, { start: i, numbers: 'auto', columns: {} }); store.set('form', form); draw(); main.querySelectorAll('.starts button')[i].focus(); }, { 'aria-pressed': String(form.start === i) }))),
   h('div', { cls: 'split' }, h('section', { cls: 'card main', 'aria-label': 'Brief' },
-    h('div', { cls: 'field' }, h('label', { for: 'goal' }, 'Your brief'), h('textarea', { id: 'goal', rows: '4', maxlength: '600', oninput: e => { keep('goal', e.target.value); } }, form.goal),
+    h('div', { cls: 'field' }, h('label', { for: 'goal' }, 'Your brief'), h('textarea', { id: 'goal', rows: '4', maxlength: '600', oninput: e => { keep('goal', e.target.value); refresh(); } }, form.goal),
       h('span', { cls: 'soft small' }, claude ? 'Claude reads this and drafts the model every version shares.' : 'Matched by keywords. If it names no kind of visual, Goal decides.')),
     h('div', { cls: 'grid' }, select('audience', 'Audience', boot.AUDIENCES.map(x => [x, x])), select('purpose', 'Goal', Object.entries(boot.PURPOSES), 'What the visual has to do. In Direct mode this picks the kind of visual when the brief does not.'), select('place', 'Where will you use it?', boot.PLACES.map(x => [x, x])), select('style', 'Visual style', boot.STYLES.map(x => [x, x])),
       h('div', { cls: 'field' }, h('div', { cls: 'row' }, h('span', { cls: 'label' }, 'Constraints')), h('div', { cls: 'row' }, ...[['offline', 'Works offline'], ['accessible', 'Accessible']].map(([k, t]) => h('label', { cls: 'check' }, h('input', { type: 'checkbox', checked: form[k], onchange: e => keep(k, e.target.checked) }), t))))),
-    h('div', { cls: 'field' }, h('div', { cls: 'row between' }, h('div', { cls: 'row' }, h('label', { for: 'table' }, 'Your numbers'), help('A heading row, then 2 to 32 rows, separated by tabs or commas. Copying cells from a spreadsheet works. The headings decide the picture. A name and a number: a chart. From, To, Amount: a flow. From, To, Message: a sequence. From, To, and a Label or Layer if you have them: an architecture diagram. Task, Start, End: a timeline.')), h('label', { cls: 'btn' }, 'Open a CSV', h('input', { type: 'file', accept: '.csv,.tsv,.txt', cls: 'sr', onchange: e => attempt(async () => {
+    h('div', { cls: 'field' }, h('div', { cls: 'row between' }, h('div', { cls: 'row' }, h('label', { for: 'table' }, 'Your numbers'), help('A heading row, then 2 to 32 rows, separated by tabs or commas. Copying cells from a spreadsheet works. The headings decide the picture. Names and numbers: charts. From, To, Amount: a flow. From, To, Message: a sequence. From, To, and a Label or Layer if you have them: an architecture diagram. Task, Start, End: a timeline.')), h('label', { cls: 'btn' }, 'Open a CSV', h('input', { type: 'file', accept: '.csv,.tsv,.txt', cls: 'sr', onchange: e => attempt(async () => {
       const f = e.target.files[0]; if (!f) return; e.target.value = '';
       if (f.size >= 100000) throw Error(f.name + ' is too large to open here. A table has 2 to 32 rows: save only those rows as a CSV, or copy and paste them.');
-      keep('table', await f.text()); keep('numbers', 'auto'); draw(); }) }))),
-      h('textarea', { id: 'table', rows: '5', spellcheck: 'false', onpaste: e => { const t = e.target; if (t.selectionEnd - t.selectionStart >= t.value.length) format('auto'); }, oninput: e => { keep('table', e.target.value); refresh(); } }, form.table), select('numbers', 'Number format', NUMBERS, 'How the table writes a decimal. The Studio works it out from the table, and asks when a number such as 1,5 or 1.234 could be read in two ways.'), h('span', { cls: 'soft small' }, claude ? 'Optional. Leave it empty and Claude drafts sample numbers.' : 'Optional. A name and a number, From and To, or tasks with dates. Without a table, every version is a verified example.')),
-    h('div', { cls: 'row' }, h('div', { cls: 'field', style: 'flex:1 1 240px' }, h('div', { cls: 'row between' }, h('label', { for: 'alternatives' }, 'Alternatives'), count), h('input', { id: 'alternatives', type: 'range', min: '1', max: '5', step: '1', value: String(form.alternatives), oninput: e => { keep('alternatives', Number(e.target.value)); count.textContent = e.target.value; start.textContent = label(); } })), start),
-    h('p', { cls: 'note' }, h('b', {}, 'What happens next. '), claude ? 'Claude drafts one shared model and writes each version. A browser checks them. If two or more pass, a second Claude call scores them.' : 'The planner ranks the forms, your table becomes a chart or a diagram, and a browser checks every version. There are no scores: you pick.')), side));
+      keep('table', await f.text()); fresh(); draw(); }) }))),
+      h('textarea', { id: 'table', rows: '5', spellcheck: 'false', onpaste: e => { const t = e.target; if (t.selectionEnd - t.selectionStart >= t.value.length) fresh(); }, oninput: e => { keep('table', e.target.value); refresh(); } }, form.table), select('numbers', 'Number format', NUMBERS, 'How the table writes a decimal. The Studio works it out from the table, and asks when a number such as 1,5 or 1.234 could be read in two ways.'), columns, h('span', { cls: 'soft small' }, claude ? 'Optional. Leave it empty and Claude drafts sample numbers.' : 'Optional. Names and numbers, From and To, or tasks with dates. Without a table, every version is a verified example.')),
+    h('div', { cls: 'row' }, h('div', { cls: 'field', style: 'flex:1 1 240px' }, h('div', { cls: 'row between' }, h('label', { for: 'alternatives' }, 'Alternatives'), count), h('input', { id: 'alternatives', type: 'range', min: '1', max: '5', step: '1', value: String(form.alternatives), oninput: e => { keep('alternatives', Number(e.target.value)); count.textContent = e.target.value; refresh(); } })), start),
+    !claude && h('label', { cls: 'check' }, h('input', { type: 'checkbox', id: 'examples', checked: form.examples, onchange: e => { keep('examples', e.target.checked); refresh(); } }), 'Add verified examples, with their own numbers, when my table gives fewer') || '',
+    h('p', { cls: 'note' }, h('b', {}, 'What happens next. '), claude ? 'Claude drafts one shared model and writes each version. A browser checks them. If two or more pass, a second Claude call scores them.' : 'Your table is drawn in the forms it supports, and a browser checks every version. Without a table, the planner picks verified examples. There are no scores: you pick.')), side));
+  refresh();
 }
 
 function heading(title, sub, ...actions) { return h('div', { cls: 'top' }, h('div', {}, h('h1', {}, title), h('p', {}, sub)), h('div', { cls: 'row' }, ...actions)); }
@@ -97,7 +127,7 @@ function compareStep() {
     !direct && job.status !== 'working' && !job.candidates.some(working) && job.candidates.filter(c => rev(c)?.pass).length > 1 && btn('Ask people to score', askPeople, { id: 'askPeople' }),
     job.status === 'working' || job.candidates.some(working) ? stopButton() : btn('Compare pinned (' + both.length + '/2)', () => show('Side by side', h('div', { cls: 'pair' }, ...both.map(c => h('section', {}, h('h3', { style: 'margin-bottom:8px' }, c.id + ' · ' + c.form), frame(c, rev(c)))))), { cls: 'go', disabled: both.length < 2 })), ...banner(),
   h('p', { cls: 'soft', style: 'margin-bottom:14px' }, job.status === 'working' ? job.stage + '…' : direct ? 'No model, so no scores. The checks are automatic and the choice is yours.' : job.scoring ? 'Scores are a second Claude call’s first opinion. ' + (job.bestFit ? '' : 'The top versions tied.') : job.candidates.length ? 'Not scored: scoring needs two versions that pass.' : ''),
-  direct && job.candidates.some(c => c.source === 'example') && h('p', { cls: 'note', style: 'margin-bottom:14px' }, h('b', {}, built ? 'One version uses your table. ' : 'None of these use your numbers. '), 'The others are the nearest verified examples, with their own sample numbers, because drawing your data in those forms takes a model.' + (job.rankedBy === 'goal' ? ' Your brief named no kind of visual, so Goal decided the ranking.' : '')) || '',
+  direct && job.candidates.some(c => c.source === 'example') && h('p', { cls: 'note', style: 'margin-bottom:14px' }, h('b', {}, built ? (built === 1 ? 'One version uses' : built + ' versions use') + ' your table. ' : 'None of these use your numbers. '), (built ? 'The others are' : 'These are') + ' the nearest verified examples, with their own sample numbers.' + (job.rankedBy === 'goal' ? ' Your brief named no kind of visual, so Goal decided the ranking.' : '')) || '',
   h('div', { cls: 'cards', id: 'cards' }, ...job.candidates.map(c => { const r = rev(c); return h('article', { cls: 'card option' + (pins.includes(c.id) ? ' pinned' : ''), 'aria-label': 'Version ' + c.id, 'data-version': c.id, 'data-status': c.status },
     h('div', { cls: 'row between' }, h('b', { cls: 'small' }, c.id + ' / ' + c.libName), r && pin(c)),
     h('div', { cls: 'shot' }, r && !working(c) ? h('img', { src: '/shot/' + job.id + '/' + c.id + '/' + r.n, alt: c.form + (r.status ? ': ' + r.status : '') }) : working(c) ? h('div', {}, h('div', { cls: 'spin' }), STAGES[c.status]) : 'Nothing was built'),
