@@ -108,7 +108,9 @@ function flowModel(p) {
   const share = v => { const s = v / Math.max(started, ended) * 100; return (s && s < 1 ? 'under 1' : s < 100 && s > 99 ? 'over 99' : Math.round(s)) + '%'; };
   const flows = links.map(l => ({ from: l.from, to: l.to, amount: l.amount, on: !focus || l.from === focus.name || l.to === focus.name }));
   const some = (a, say) => a.slice(0, 4).map(say).join(', ') + (a.length > 4 ? ' and ' + (a.length - 4) + ' more' : '');
-  const biggest = a => a.slice().sort((x, y) => y.amount - x.amount), gap = s => gapOf([s.received], [s.sent]), uneven = stages.filter(s => s.role === 'middle' && gap(s));
+  // the largest first, and what the table does not account for always among those that are named
+  const biggest = a => { const list = a.slice().sort((x, y) => y.amount - x.amount), lost = list.findIndex(x => (x.name ?? x.to) === 'Not accounted for'); if (lost > 3) list.splice(3, 0, ...list.splice(lost, 1)); return list; };
+  const gap = s => gapOf([s.received], [s.sent]), uneven = stages.filter(s => s.role === 'middle' && gap(s));
   let summary;
   if (focus) {
     const parts = [focus.name + ':'];

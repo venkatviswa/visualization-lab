@@ -59,6 +59,19 @@ test('one record missing in two billion is told in the note, in every picture an
   for (const [kind, { model }] of Object.entries(d)) assert.match(text(model), /1,?999\.99999[89]/, kind + ' as text');
   for (const [kind, { model }] of Object.entries(d)) assert.doesNotMatch(model.summary, /That is what the table gives|\b100%|\(0[,)]/, kind);
 });
+test('a gap is named in words however many rows are larger, and tables made at random are told right', () => {
+  const many = 'Step,Records\n' + [500, 400, 300, 200, 100, 50].map((v, i) => 'r' + i + ',' + v).join('\n') + '\nTotal,1551', { flow } = draw(many);
+  assert.match(flow.model.summary, /r2 \(300, 19%\), Not accounted for \(1, under 1%\) and 3 more\./);
+  const spec = dataLesson(viewsFrom(table(many), 'T', 'volume', '').views.find(v => v.kind === 'flow').input).lesson.spec, model = new Function(spec.modelCode + '\nreturn model;')(); assert.match(model({ [spec.params[0].id]: 1 }).summary, /out to .*Not accounted for \(1\)/);
+  // the reference counts in whole cents, thousandths and so on, so it is exact
+  let seed = 7; const pick = n => { seed = (seed * 1664525 + 1013904223) >>> 0; return Math.floor(seed / 2 ** 32 * n); };
+  for (let i = 0; i < 400; i++) {
+    const places = pick(5), size = 10 ** (1 + pick(10)), columns = Array.from({ length: 1 + pick(3) }, () => Array.from({ length: 2 + i % 6 }, () => 1 + pick(size))), off = columns.map(() => pick(4) - 1);
+    const say = v => { const s = String(v).padStart(places + 1, '0'); return places ? s.slice(0, -places) + '.' + s.slice(-places) : s; }, totals = columns.map((c, k) => c.reduce((a, b) => a + b, 0) + off[k]);
+    const csv = ['Name,' + columns.map((_, k) => 'M' + k), ...columns[0].map((_, r) => 'r' + r + ',' + columns.map(c => say(c[r]))), 'Total,' + totals.map(say)].join('\n'), note = parseTable(csv, 'any', 'point', { more: columns.slice(1).map((_, k) => 'M' + (k + 1)) }).notes.join(' ');
+    columns.forEach((_, k) => assert.equal(note.includes(columns.length > 1 ? 'Under M' + k + ' the other rows' : 'The other rows add up'), off[k] !== 0, note + '\n' + csv));
+  }
+});
 test('a table that adds up says so, at two billion and in decimals', () => {
   for (const t of [ONE.replace('Rejected,1', 'Rejected,2'), DECIMALS, 'A,B\nx,0.7\ny,0.1\nz,0.3\nTotal,1.1', 'A,B\nx,1.10\ny,2.20\nTotal,3.30', 'A,B\nx,-0.1\ny,0.3\nTotal,0.2']) {
     assert.doesNotMatch(noted(t), /add up to/, t); const d = draw(t); assert.match(d.waterfall.model.summary, /That is what the table gives under Total\./, t); assert.equal(d.summary.model.cards.find(c => c.name === 'Difference').value, 0, t);
