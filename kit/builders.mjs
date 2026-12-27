@@ -1,7 +1,7 @@
 // Four more lessons from your own data, with no model: a flow, a sequence, an architecture diagram and a timeline.
 // Like declarative.mjs: the input is bounded and copied into plain data, the model, check and renderer are fixed code from this
 // file, and the data reaches them only as JSON. Each lesson has one version in plain SVG, so its page needs no library file.
-import { record, label, chartLesson } from './declarative.mjs';
+import { record, label, chartLesson, SHARED } from './declarative.mjs';
 import { PICTURES } from './pictures.mjs';
 
 export const KINDS = { flow: 'Sankey', sequence: 'sequence diagram', architecture: 'architecture diagram', timeline: 'Gantt timeline' };
@@ -98,17 +98,17 @@ export function validateTimeline(input) {
 
 // ---- What runs in the lesson. Every function below is serialized as it stands, so it uses only specData, model and the helpers it is given.
 function flowModel(p) {
-  const { links, measure } = specData, num = v => v.toLocaleString('en-US', { maximumFractionDigits: 2 }), sum = a => a.reduce((n, l) => n + l.amount, 0);
+  const { links, measure } = specData, sum = a => sumOf(a.map(l => l.amount));
   const stages = specData.stages.map(s => {
     const into = links.filter(l => l.to === s.name), out = links.filter(l => l.from === s.name), received = sum(into), sent = sum(out);
     return { name: s.name, column: s.column, received, sent, amount: Math.max(received, sent), role: !into.length ? 'start' : !out.length ? 'end' : 'middle' };
   });
-  const started = stages.filter(s => s.role === 'start').reduce((n, s) => n + s.sent, 0), focus = p.focus ? stages[p.focus - 1] : null;
-  const ended = stages.filter(s => s.role === 'end').reduce((n, s) => n + s.received, 0);
-  const share = v => { const s = v / Math.max(started, ended) * 100; return (s && s < 1 ? 'under 1' : Math.round(s)) + '%'; };
+  const started = sumOf(stages.filter(s => s.role === 'start').map(s => s.sent)), focus = p.focus ? stages[p.focus - 1] : null;
+  const ended = sumOf(stages.filter(s => s.role === 'end').map(s => s.received));
+  const share = v => { const s = v / Math.max(started, ended) * 100; return (s && s < 1 ? 'under 1' : s < 100 && s > 99 ? 'over 99' : Math.round(s)) + '%'; };
   const flows = links.map(l => ({ from: l.from, to: l.to, amount: l.amount, on: !focus || l.from === focus.name || l.to === focus.name }));
   const some = (a, say) => a.slice(0, 4).map(say).join(', ') + (a.length > 4 ? ' and ' + (a.length - 4) + ' more' : '');
-  const biggest = a => a.slice().sort((x, y) => y.amount - x.amount), gap = s => s.received - s.sent, uneven = stages.filter(s => s.role === 'middle' && Math.abs(gap(s)) > 1e-9 * s.amount);
+  const biggest = a => a.slice().sort((x, y) => y.amount - x.amount), gap = s => gapOf([s.received], [s.sent]), uneven = stages.filter(s => s.role === 'middle' && gap(s));
   let summary;
   if (focus) {
     const parts = [focus.name + ':'];
@@ -123,11 +123,10 @@ function flowModel(p) {
 function flowCheck(p) {
   const m = model(p), near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), at = {};
   for (const l of specData.links) { (at['> ' + l.to] ??= []).push(l.amount); (at['< ' + l.from] ??= []).push(l.amount); }
-  const sum = a => (a || []).reduce((x, y) => x + y, 0), col = Object.fromEntries(m.stages.map(s => ['=' + s.name, s.column]));
-  const held = m.stages.filter(s => s.role === 'middle').reduce((n, s) => n + s.received - s.sent, 0), ended = m.stages.filter(s => s.role === 'end').reduce((n, s) => n + s.received, 0);
-  const pass = m.stages.every(s => near(s.received, sum(at['> ' + s.name])) && near(s.sent, sum(at['< ' + s.name]))) && near(m.started, ended + held) && m.flows.length === specData.links.length && m.flows.every((l, i) => l.amount === specData.links[i].amount && col['=' + l.from] < col['=' + l.to]);
-  const say = v => v.toLocaleString('en-US', { maximumFractionDigits: 2 });
-  return { pass, detail: say(m.started) + ' start, ' + say(ended) + ' reach an end' + (near(held, 0) ? ', and nothing is lost on the way.' : ' and ' + say(Math.abs(held)) + (held > 0 ? ' stay on the way.' : ' join on the way.')) };
+  const sum = a => (a || []).reduce((x, y) => x + y, 0), adds = (v, a) => near(v, sum(a)) && !gapOf([v], a || []), col = Object.fromEntries(m.stages.map(s => ['=' + s.name, s.column]));
+  const role = (r, k) => m.stages.filter(s => s.role === r).map(s => s[k]), held = gapOf(role('middle', 'received'), role('middle', 'sent')), ended = sumOf(role('end', 'received'));
+  const pass = m.stages.every(s => adds(s.received, at['> ' + s.name]) && adds(s.sent, at['< ' + s.name])) && !gapOf([m.started], [ended, held]) && m.flows.length === specData.links.length && m.flows.every((l, i) => l.amount === specData.links[i].amount && col['=' + l.from] < col['=' + l.to]);
+  return { pass, detail: num(m.started) + ' start, ' + num(ended) + ' reach an end' + (!held ? ', and nothing is lost on the way.' : ' and ' + num(Math.abs(held)) + (held > 0 ? ' stay on the way.' : ' join on the way.')) };
 }
 function sequenceModel(p) {
   const { messages, actors } = specData, STEP = 1.6, focus = p.focus ? actors[p.focus - 1] : null;
@@ -250,7 +249,7 @@ function frame(draw) {
     for (const g of groups) {
       if (g.title) { const t = lines(g.title, 13, w - 28, 2); rows.push(s => text(s, t, 14, g.y + t.length * 8, { size: 13, weight: 600, fill: g.on === false ? SOFT : INK, edge: false })); g.y = y; y += t.length * 16 + 4; }
       for (const r of g.rows) {
-        const value = r.value ? width(r.value, 12) + 12 : 0, a = lines(r.title, 12, w - 42 - value, 3), b = r.note ? lines(r.note, 12, w - 42, 3) : [], hue = r.hot ? HOT : r.on === false ? LINE : BLUE, top = y;
+        const value = r.value ? width(r.value, 13) + 12 : 0, a = lines(r.title, r.note || r.hot ? 13 : 12, w - 42 - value, 3), b = r.note ? lines(r.note, 12, w - 42, 3) : [], hue = r.hot ? HOT : r.on === false ? LINE : BLUE, top = y;
         rows.push(s => {
           add(s, 'rect', { x: 14, y: top + 2, width: 3, height: (a.length + b.length) * 15 + (r.bar ? 8 : 0), rx: 1.5, fill: hue });
           text(s, a, 26, top + 2 + a.length * 7.5, { fill: r.hot ? HOT : r.on === false ? SOFT : INK, weight: r.hot || r.note ? 600 : 400, edge: false });
@@ -264,7 +263,7 @@ function frame(draw) {
     }
     const s = svg(w, y); rows.forEach(paint => paint(s)); return s;
   };
-  const ui = { add, width, lines, text, head, svg, settle, listing, INK, SOFT, LINE, BLUE, HOT, num: v => v.toLocaleString('en-US', { maximumFractionDigits: 2 }), note: t => { hint = ' ' + t; } };
+  const ui = { add, width, lines, text, head, svg, settle, listing, INK, SOFT, LINE, BLUE, HOT, note: t => { hint = ' ' + t; } };
   const timed = model({ focus: 0 });
   function redraw() {
     if (!plot || !plot.clientWidth || !plot.clientHeight) return;
@@ -294,7 +293,7 @@ function frame(draw) {
 }
 
 function drawFlow(ui, m, w, h) {
-  const { add, text, lines, num, BLUE, HOT, LINE, INK, SOFT } = ui, side = Math.min(170, w * 0.24), bar = 14, pitch = (w - 24 - side - bar) / (m.columns - 1);
+  const { add, text, lines, BLUE, HOT, LINE, INK, SOFT } = ui, bar = 14, side = Math.max(Math.min(170, w * 0.24), ...m.stages.filter(s => s.column === m.columns - 1).map(s => ui.width(num(s.amount), 12) + 8)), pitch = (w - 24 - side - bar) / (m.columns - 1);
   if (pitch < 120) {
     const most = Math.max(...m.flows.map(l => l.amount));
     ui.listing(m.stages.filter(s => s.sent).sort((a, b) => a.column - b.column).map(s => { const rows = m.flows.filter(l => l.from === s.name); return { title: s.name + ' · ' + num(s.amount), on: rows.some(r => r.on), rows: rows.map(l => ({ title: '→ ' + l.to, value: num(l.amount), bar: l.amount / most, on: l.on })) }; }), w); return;
@@ -453,7 +452,7 @@ export function dataLesson(input) {
     params: [{ id: 'focus', label: what, min: 0, max: choices.length - 1, step: 1, value: 0, unit: '', labels: choices }],
     assumptions: b.assumptions, units: b.units(data), learnerPrompts: { predict: b.prompts[0], explain: b.prompts[1] },
     ...(input.kind === 'sequence' ? { ui: { stepChips: data.messages.length <= 12 } } : {}),
-    modelCode: 'const specData = ' + JSON.stringify(data) + ';\n' + b.model.toString().replace(/^function \w+/, 'function model'),
+    modelCode: 'const specData = ' + JSON.stringify(data) + ';\n' + SHARED + '\n' + b.model.toString().replace(/^function \w+/, 'function model'),
     checkCode: b.check.toString().replace(/^function \w+/, 'function check'), expectAtDefaults: b.expect(data) };
   const versions = [{ id: 'A', lib: 'svg', composition: { primary: 'svg', id: 'svg' }, form: b.form || KINDS[input.kind], explanation: b.explanation, caveats: ['One version: these forms are drawn in plain SVG only.'],
     code: '(' + frame.toString() + ')(' + b.draw.toString() + ');' }];

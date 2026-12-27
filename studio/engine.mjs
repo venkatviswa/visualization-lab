@@ -19,7 +19,7 @@ import { root, places, checkout, command } from '../src/home.mjs';
 import { libraryFiles } from '../scripts/libfiles.mjs';
 import { parseTable, inputFrom, titleFrom, SAME } from './table.mjs';
 import { viewsFrom } from './views.mjs';
-import { unitWord } from './numbers.mjs';
+import { gapOf, shown as written, sumOf, unitWord } from './numbers.mjs';
 import { FILL_NOTE, fillPrompt, fill } from './fill.mjs';
 import { fromProject, makePack, folder as reviews } from './review.mjs';
 import { slide, linkTo, pictureSize } from './slides.mjs';
@@ -173,11 +173,18 @@ export function createEngine({ dir = places().projects, gallery = places().galle
     const t0 = Date.now(), call = { step, version }; job.calls = [...(job.calls || []), call];
     try { return await ask(prompt, images, signal, u => Object.assign(call, u)); } finally { call.seconds = Math.round((Date.now() - t0) / 100) / 10; }
   };
+  // The table's own total, for each column that adds up, and by how much the rows miss it: a gap is told and never smoothed over.
+  const totalsOf = t => {
+    const { name, values } = t.totals || (t.whole ? { name: t.whole.name, values: [t.whole.value] } : {}); if (!values) return '';
+    const given = values.flatMap((v, k) => (v === null ? [] : [{ y: k ? t.more[k - 1].y : t.y, v, rows: t.rows.map(r => (k ? r.more[k - 1] : r.value)) }]));
+    return ' The table also gives ' + JSON.stringify(name) + ': ' + given.map(g => (values.length > 1 ? g.y + ' ' : '') + g.v).join(', ') + ', the total of these rows. Compare with it, and do not draw it as one of them.'
+      + given.filter(g => gapOf([g.v], g.rows)).map(g => ' Under ' + g.y + ' the rows add up to ' + written(sumOf(g.rows)) + ', not ' + g.v + ': say so, and show the difference.').join('');
+  };
   async function draftSpec(job, signal, own) {
     const { request: q } = job, draft = asking(job, 'draft', null, signal), want = q.style === 'Explore 3D' ? '3D' : q.style === 'Automatic' ? 'Auto' : '2D';
     const context = { goal: q.goal, view: want, library: 'recommend', audience: q.audience, purpose: PURPOSES[q.purpose], usedIn: q.place, visualStyle: q.style, accessible: q.accessible };
     const t = q.table, units = t?.unit ? '. The values under ' + (q.table.y || q.table.columns[2]) + ' are in ' + unitWord(q.table.unit) + ', so name that unit with every value.' : '';
-    const about = !t || t.kind ? '' : (t.more || []).filter(c => c.unit).map(c => ' The values under ' + c.y + ' are in ' + unitWord(c.unit) + '.').join('') + (t.whole ? ' The table also gives ' + JSON.stringify(t.whole.name) + ': ' + t.whole.value + ', the total of these rows. Compare with it, and do not draw it as one of them.' : '')
+    const about = !t || t.kind ? '' : (t.more || []).filter(c => c.unit).map(c => ' The values under ' + c.y + ' are in ' + unitWord(c.unit) + '.').join('') + totalsOf(t)
       + (t.adds === false ? ' The values under ' + t.y + ' are not parts of a total, so do not add them up.' : '') + (t.parts ? ' The columns of numbers are parts of one total.' : '');
     let prompt = SPEC_PROMPT + '\n\nAlso add one more key, "forms": an array of exactly ' + q.alternatives + ' objects {"library": id, "form": "two to four words", "why": "one sentence on what this form shows best"}. Each uses a different library and a different visual form of the same model.'
       + (own || want === '3D' ? '' : FILL_NOTE)

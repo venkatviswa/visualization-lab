@@ -64,7 +64,7 @@ test('columns: what is not drawn is named, with the reason when a column could n
   const notes = text => inputFrom(parseTable(text), 'T').notes.join(' ');
   assert.equal(notes(REVIEW.more), 'Not drawn: Revenue. One chart shows one column of numbers, here Orders.');
   assert.equal(notes('Outcome,Orders,Revenue\nA,n/a,300\nB,12,500'), 'Not drawn: Orders. One chart shows one column of numbers, here Revenue. Orders has “n/a” in row 1.');
-  assert.equal(notes('From,To,Amount,Cost\nA,B,5,1\nB,C,4,2'), 'Not drawn: Cost. A flow shows one amount, here Amount.');
+  assert.equal(notes('From,To,Amount,Cost\nA,B,5,1\nB,C,4,2'), '“B” receives 5 and passes on 4, which is 1 less. Not drawn: Cost. A flow shows one amount, here Amount.');
   assert.match(notes('Task,Start,End,Owner\nPlan,2026-01-05,2026-01-09,Sam\nBuild,2026-01-10,2026-02-01,Ana'), /Not drawn: Owner\. A timeline shows the task and its dates\./);
   assert.equal(notes('Outcome,Orders\nA,1\nB,2'), ''); assert.equal(notes('#,Outcome,Orders\n1,A,5\n2,B,6'), '');
   assert.deepEqual(parseTable('#,Outcome,Orders\n1,A,5\n2,B,6').rows[0], { name: 'A', value: 5 }, 'a row number is neither the name nor the value');

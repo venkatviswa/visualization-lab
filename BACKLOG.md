@@ -50,12 +50,34 @@ Check a box when the implementation and its tests are in the branch. Use the [re
   - [ ] Someone who teaches MCP looks at the lesson and says what a newcomer would misread.
   - [x] **0.36.1, numbers read as written**: a decimal comma is asked about, mixed units are refused, and a column that is not drawn is named ([guide](docs/v0.36.1.md)).
 - [x] 0.37 · Direct mode from your own table: several real pictures of the same numbers, and a choice of the columns ([guide](docs/v0.37.md))
-- [ ] 0.38 · Independent check of every version against the original table
+  - [x] **0.37.1, totals that are always checked**: each column against its own total, exactly and before scaling, no gap rounded away, and averages named simple averages ([guide](docs/v0.37.1.md)).
+- [ ] 0.38 · Independent check from the pasted table to the finished picture, for every version
+  - [ ] Keep the table as pasted, apart from the choices made about it.
+  - [ ] Check reading, grouping, arithmetic, the values shown, and that all versions agree.
+  - [ ] A small report for each measure: source rows, sums, unexplained difference, and Verified, Warning or Failed.
 - [ ] 0.39 · Easier installation, Windows included
+  - [ ] One `npx` command that opens the Studio (needs the owner's decision on npm, see 0.30).
+  - [ ] A guided setup for the MCP server.
+  - [ ] Direct mode complete without Claude Code installed.
+- [ ] 0.40 · Larger tables, prepared on your computer
+  - [ ] More input rows, then filter, group and calculated columns. The picture still takes 2 to 32 rows.
+  - [ ] Weighted average, and a ratio worked out from two sums.
+- [ ] 0.41 · Why each picture is recommended, and why the others are not
 
 Where the open tasks below land: *Automated generation check* (9) and *Verify lab-built lessons* (10) in 0.28; *Bring your own data* (14) in 0.31; *User test of the generation flow* (8) in 0.32; *Save to gallery from the page* and the Google Slides export in 0.33; *Generation on your own host* after 1.0 (0.34 plans on another computer and generates on yours); *Major-version upgrades* and *Accessibility, next* in 0.35; *Deep links* (4) and *Image and video export* (5) in 0.36. Gallery lessons are a standing track of two or three a release (see *Gallery balance*).
 
-After 0.39, not scheduled: tables with more than 32 rows, which could be read whole when rows with the same name are added up. From the outside review of 0.36: course templates, quizzes built from a lesson, lesson ideas for a subject, and the MCP lesson's assumptions shown beside the animation (this host asks before every call; the token counts are illustrative). They are only in the assumptions today.
+Waiting for people: the 0.32 user test, the 0.35 walkthrough with a screen-reader user, and opening by hand the files that 0.36 saves (image, clip and link). None of them has been done.
+
+Not scheduled, from the outside reviews of 0.36 and 0.37:
+
+- Course authoring from several lessons, quizzes built from a lesson, and an instructor view.
+- Distribution inside a company.
+- Desktop installers for Mac and Windows, if people ask for them after 0.39.
+- An optional color theme by meaning (loaded, removed, in review, failed). Color never carries the meaning alone.
+- A tighter layout for key numbers.
+- A small, versioned file format, so that a result from another tool can be opened here.
+
+Also not scheduled: lesson ideas for a subject, and the MCP lesson's assumptions shown beside the animation (this host asks before every call; the token counts are illustrative). They are only in the assumptions today.
 
 ## Visualization Studio
 

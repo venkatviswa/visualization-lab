@@ -32,6 +32,8 @@ function sure({ text, point, comma }) {
 }
 const quote = s => '“' + String(s).slice(0, 40) + '”', FORMATS = { point: 'a decimal point', comma: 'a decimal comma' };
 export const shown = v => String(+Number(v).toPrecision(15));
+// A sum or a difference in a sentence, with every digit it has.
+export const said = v => (+v.toPrecision(15)).toLocaleString('en-US', { maximumFractionDigits: 20 });
 // The format of one column. `others` are cells of the table's other number columns, asked only when this column leaves it open.
 function formatOf(cells, read, name, choice, others) {
   const fits = f => read.every(r => Number.isFinite(r[f])), at = kind => read.findIndex(r => sure(r) === kind), where = i => quote(cells[i]) + ' (row ' + (i + 1) + ')';
@@ -77,13 +79,30 @@ export function readColumn(cells, name, choice, others = []) {
   const read = cells.map(readCell), bad = read.findIndex(r => !r);
   if (bad >= 0) throw Error('Row ' + (bad + 1) + ': ' + (cells[bad] ? quote(cells[bad]) + ' under ' + name + ' is not a number.' : 'there is no number under ' + name + '.'));
   const numbers = formatOf(cells, read, name, choice, others), unit = unitOf(cells, read, name), values = read.map(r => r[numbers] || 0);
+  // a computer keeps about 15 digits of a number; the last ones of a longer one would be changed without a word
+  const long = read.findIndex(r => { const [whole, part = ''] = r.text.split(numbers === 'comma' ? ',' : '.'), all = (whole + part).replace(/\D/g, ''); return all.replace(/^0+/, '').replace(part ? '' : /0+$/, '').length > 15 && part.length <= 6; });
+  if (long >= 0) throw Error('Row ' + (long + 1) + ': ' + quote(cells[long]) + ' under ' + name + ' has more than 15 digits, more than can be added up exactly. Round it, or write the column in a larger unit.');
   const changed = read.findIndex(r => r.point !== r.comma);
   return { values, unit, numbers, notes: numbers === 'comma' && changed >= 0 ? ['The numbers under ' + name + ' are read with a decimal comma: ' + quote(cells[changed]) + ' is ' + shown(values[changed]) + '.'] : [] };
 }
+// A share in words: never 0% for a row that has something, and never 100% for one that has not everything.
+export const percent = v => (v > 0 && v < 0.05 ? 'under 0.1%' : v < 100 && v >= 99.95 ? 'over 99.9%' : v.toFixed(1) + '%');
 export const unitWord = unit => NAMES[unit] || '';
 // The unit as the end of a field name, unless the heading already says it.
 export function unitSuffix(unit, heading) {
   const word = unitWord(unit); if (!word) return '';
   const last = word.split(' ').pop(), has = w => new RegExp('(^|[^A-Za-z])' + w.replace(/\W/g, '\\$&') + '([^A-Za-z]|$)', 'i').test(heading);
   return has(last) || /^[A-Z]{3}$/.test(unit) && has(unit) || unit === '%' && /percent|pct/i.test(heading) ? '' : '_' + (/^[A-Z]{3}$/.test(unit) && !['EUR', 'GBP', 'JPY', 'INR'].includes(unit) ? unit : word.replace(/ /g, '_'));
+}
+// The kit has the same two functions (kit/declarative.mjs), because the page cannot load the kit.
+// Exact arithmetic on the numbers as they are written: 0.1 + 0.2 is 0.3, and one missing record in two billion is still missing.
+// gapOf(a, b) is the sum of a less the sum of b, and 0 only when nothing is left. A number with more than 15 digits is already rounded
+// by the time a computer has read it, so only then the last digits do not count.
+export function sumOf(list) {
+  const parts = list.map(v => { const [m, e = 0] = String(v).split('e'), [w, f = ''] = m.split('.'); return [BigInt(w + f), f.length - e]; }), most = Math.max(0, ...parts.map(p => p[1]));
+  return Number(parts.reduce((n, [v, d]) => n + v * 10n ** BigInt(most - d), 0n) + 'e-' + most);
+}
+export function gapOf(a, b) {
+  const all = [...a, ...b.map(v => -v)], gap = sumOf(all), long = all.some(v => String(v).replace(/e.*|\D/g, '').replace(/^0+|0+$/g, '').length > 15);
+  return long && Math.abs(gap) <= all.length * 2.3e-16 * Math.max(...all.map(Math.abs)) ? 0 : gap;
 }

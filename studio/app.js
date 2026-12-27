@@ -1,7 +1,7 @@
 // The Studio's page: four steps drawn from one job the server holds. It never sees code or prompts; it asks, and shows.
 import { parseTable, columnsOf } from './table.mjs';
 import { viewsFrom } from './views.mjs';
-import { unitWord, unitSuffix } from './numbers.mjs';
+import { percent, said, unitWord, unitSuffix } from './numbers.mjs';
 const boot = JSON.parse(document.body.dataset.boot), $ = id => document.getElementById(id), main = $('main');
 const h = (tag, props = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -38,7 +38,7 @@ $('dialog').addEventListener('close', () => $('dialogBody').replaceChildren());
 $('guide').onclick = () => show('Quick guide', h('ol', {}, ...['Describe what you want to explain. Paste numbers if you have them.', 'Compare the versions. Each was built and opened in a browser that checks it.', 'Inspect one: use its controls, read the checks and, in Claude mode, the review.', 'Refine it, then save it as an interactive page or an image.'].map(t => h('li', {}, t))),
   h('p', {}, h('b', {}, 'Claude mode '), 'sends your brief, settings and numbers to Claude, using ' + (boot.claude.ready ? boot.claude.label : 'your own sign-in or key') + '.'), h('p', {}, h('b', {}, 'Direct mode '), 'uses no model. It draws your table in the forms its columns support: bars, a waterfall, shares, a Pareto chart, key numbers, a flow and more. Every number comes from your table. Without a table it shows verified examples, with their own numbers.'));
 
-const fmt = n => n.toLocaleString('en-US', { maximumFractionDigits: 10 }), sum = n => fmt(+n.toPrecision(12));
+const fmt = said;
 const NUMBERS = [['auto', 'Detect automatically'], ['point', 'Decimal point: 1,234.5'], ['comma', 'Decimal comma: 1.234,5']];
 const DRAWS = { flow: ['Flow', 'amounts'], sequence: ['Sequence', 'messages'], architecture: ['Architecture diagram', 'rows'], timeline: ['Timeline', 'tasks'] };
 // The table as the server will read it, with what was chosen under Columns, or why it cannot be read and what would settle it.
@@ -49,14 +49,14 @@ const picturesOf = t => { const { views, left } = viewsFrom(t, 'Your data', form
 function dataPanel({ t, problem = '', choices = [] }, choose) {
   const box = h('section', { cls: 'dark', 'aria-label': 'Shared data' }, h('div', { cls: 'eyebrow' }, 'Shared data')), direct = form.mode === 'direct';
   if (!t) { box.append(h('h2', {}, problem ? 'Table not readable yet' : 'No table'), h('p', { cls: 'soft' }, problem || (direct ? 'Every version will be a verified example with its own numbers.' : 'Claude drafts sample numbers and marks them as illustrative.')), ...(choices.length ? [h('div', { cls: 'row', role: 'group', 'aria-label': choices[0].same ? 'Rows with the same name' : 'Number format' }, ...choices.map(c => btn(c.label, () => choose(c))))] : [])); return box; }
-  const said = t.notes.map(n => h('p', { cls: 'soft' }, n)), unit = (y, u = t.unit) => (unitSuffix(u, y) ? ', ' + unitWord(u) : ''), head = list => h('thead', {}, h('tr', {}, ...list.map(x => h('th', { scope: 'col' }, x))));
-  if (t.kind) box.append(h('h2', {}, DRAWS[t.kind][0] + ': ' + t.rows.length + ' ' + DRAWS[t.kind][1]), h('table', { cls: 'words' }, head(t.columns.map((x, i) => x + (t.kind === 'flow' && i === 2 ? unit(x) : ''))), h('tbody', {}, ...t.cells.map(row => h('tr', {}, ...row.map(cell => h('td', {}, typeof cell === 'number' ? fmt(cell) : cell)))))), ...said);
+  const notes = t.notes.map(n => h('p', { cls: 'soft' }, n)), unit = (y, u = t.unit) => (unitSuffix(u, y) ? ', ' + unitWord(u) : ''), head = list => h('thead', {}, h('tr', {}, ...list.map(x => h('th', { scope: 'col' }, x))));
+  if (t.kind) box.append(h('h2', {}, DRAWS[t.kind][0] + ': ' + t.rows.length + ' ' + DRAWS[t.kind][1]), h('table', { cls: 'words' }, head(t.columns.map((x, i) => x + (t.kind === 'flow' && i === 2 ? unit(x) : ''))), h('tbody', {}, ...t.cells.map(row => h('tr', {}, ...row.map(cell => h('td', {}, typeof cell === 'number' ? fmt(cell) : cell)))))), ...notes);
   else {
     // A share is only shown where the rows are parts of one total: percentages, averages and values below zero often are not.
     const more = t.more || [], share = t.adds && t.unit !== '%' && t.total > 0 && !t.whole && !more.length && t.rows.every(r => r.value >= 0), row = (cls, name, cells) => h('tr', { cls }, h('th', { scope: 'row' }, name), ...cells);
-    box.append(h('h2', {}, t.adds && t.unit !== '%' ? sum(t.total) + ' ' + t.y.toLowerCase() + unit(t.y) : t.y + unit(t.y)), h('table', {}, head([t.x, ...(share ? ['Share'] : []), t.y, ...more.map(c => c.y + unit(c.y, c.unit))]),
-      h('tbody', {}, ...t.rows.map(({ name, value, more: others = [] }) => row(undefined, name, [share && h('td', { cls: 'soft' }, (value / t.total * 100).toFixed(1) + '%'), h('td', {}, fmt(value)), ...others.map(v => h('td', {}, fmt(v)))].filter(Boolean))),
-        t.whole && row('soft', t.whole.name + ' (in your table)', [h('td', {}, fmt(t.whole.value)), ...(t.whole.more || []).map(v => h('td', {}, fmt(v)))]))), ...said);
+    box.append(h('h2', {}, t.adds && t.unit !== '%' ? said(t.total) + ' ' + t.y.toLowerCase() + unit(t.y) : t.y + unit(t.y)), h('table', {}, head([t.x, ...(share ? ['Share'] : []), t.y, ...more.map(c => c.y + unit(c.y, c.unit))]),
+      h('tbody', {}, ...t.rows.map(({ name, value, more: others = [] }) => row(undefined, name, [share && h('td', { cls: 'soft' }, percent(value / t.total * 100)), h('td', {}, fmt(value)), ...others.map(v => h('td', {}, fmt(v)))].filter(Boolean))),
+        (t.totals || t.whole) && row('soft', (t.totals || t.whole).name + ' (in your table)', (t.totals?.values || [t.whole.value]).map(v => h('td', {}, v === null ? '' : fmt(v)))))), ...notes);
   }
   if (direct) {
     const { build, more, left } = picturesOf(t), short = form.alternatives - build.length;
@@ -76,7 +76,7 @@ function picker(box, t, pick) {
   box.replaceChildren(h('div', { cls: 'row' }, h('span', { cls: 'label', id: 'columnsLabel' }, 'Columns'), help('Which columns the pictures use. Names is what each row is called, Numbers is what is drawn. More columns are drawn side by side, or stacked when they are parts of one total. A choice stays until you paste or open another table.')),
     h('div', { cls: 'grid', role: 'group', 'aria-labelledby': 'columnsLabel' }, chart && list('names', 'Names', cols.names.map(same), cols.name, v => set({ name: v, same: undefined })),
       list('measure', 'Numbers', cols.numbers.map(same), cols.measure, v => set({ measure: v, more: used.filter(k => k !== v), same: undefined, adds: undefined, parts: undefined })),
-      chart && cols.repeats && list('same', 'Rows with the same name', [['', 'Choose'], ['sum', 'Add them up'], ['average', 'Average them']], c.same || '', v => set({ same: v || undefined, adds: undefined })),
+      chart && cols.repeats && list('same', 'Rows with the same name', [['', 'Choose'], ['sum', 'Add them up'], ['average', 'Take the simple average']], c.same || '', v => set({ same: v || undefined, adds: undefined })),
       chart && others.length > 0 && h('div', { cls: 'field' }, h('span', { cls: 'label', id: 'moreLabel' }, 'Also draw'), h('div', { cls: 'row', role: 'group', 'aria-labelledby': 'moreLabel' }, ...others.map((k, i) => tick('more-' + i, k, used.includes(k), on => set({ more: others.filter(x => (x === k ? on : used.includes(x))), parts: undefined }), !used.includes(k) && used.length >= 3))))),
     chart && t && !t.kind && h('div', { cls: 'row' }, tick('adds', 'The rows add up to one total', t.adds, on => set({ adds: on }), t.averaged), t.canStack && tick('parts', 'The columns are parts of one total', !!t.parts, on => set({ parts: on }))) || '');
   if (had) $(had)?.focus();

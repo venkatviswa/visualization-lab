@@ -1,5 +1,5 @@
 // The page reads tables with this file too, so it uses nothing from Node.
-import { headUnit, isNumber, readColumn, unitSuffix } from './numbers.mjs';
+import { gapOf, headUnit, isNumber, readColumn, said, sumOf, unitSuffix } from './numbers.mjs';
 // A pasted table or CSV with a heading row and 2 to 32 rows. The headings say what it is:
 //   a name and a number: a chart            From, To and an amount: a flow          From, To and a message: a sequence
 //   From and To, or From, To and a label: an architecture diagram                   a task with a start date: a timeline
@@ -30,30 +30,38 @@ export function parseTable(text, purpose, numbers, picks) {
   const groups = new Map(); body.forEach((r, i) => { groups.has(r[x]) ? groups.get(r[x]).push(i) : groups.set(r[x], [i]); });
   const rate = i => read[i].unit === '%' || RATE.test(head[all[i]]), twice = [...groups].find(([, g]) => g.length > 1), same = SAME.includes(pick.same) ? pick.same : null;
   if (twice && !same) throw Object.assign(Error('“' + twice[0].slice(0, 40) + '” is in ' + twice[1].length + ' rows. Choose what to do with rows that have the same name, or give each row its own name.'),
-    { choose: [...(rate(0) ? [] : [{ same: 'sum', label: 'Add them up' }]), { same: 'average', label: 'Average them' }] });
+    { choose: [...(rate(0) ? [] : [{ same: 'sum', label: 'Add them up' }]), { same: 'average', label: 'Take the simple average' }] });
   if (groups.size < 2) throw Error('Every row has the same name under ' + head[x] + '. Choose another column for the names.');
   // Percentages are never added up, and neither is a rate in a column that is drawn beside the first: those are averaged and named so.
-  const mean = k => !!twice && (same === 'average' || read[k].unit === '%' || k > 0 && rate(k)), averaged = mean(0), named = all.map((i, k) => (mean(k) ? 'Average ' + head[i] : head[i]));
-  const put = g => read.map((c, k) => { const v = g.reduce((n, i) => n + c.values[i], 0) / (mean(k) ? g.length : 1); return g.length > 1 ? +v.toPrecision(15) : v; });
-  if (twice) { const some = all.filter((_, k) => mean(k)); notes.push('Rows with the same name are ' + (some.length === all.length ? 'averaged' : 'added up') + ': ' + body.length + ' rows became ' + groups.size + '.' + (some.length && some.length < all.length ? ' ' + some.map(i => head[i]).join(', ') + (some.length > 1 ? ' are' : ' is') + ' averaged instead.' : '')); }
+  const mean = k => !!twice && (same === 'average' || read[k].unit === '%' || k > 0 && rate(k)), averaged = mean(0), named = all.map((i, k) => (mean(k) ? 'Simple average of ' + head[i] : head[i]));
+  const put = g => read.map((c, k) => { const v = sumOf(g.map(i => c.values[i])); return mean(k) ? +(v / g.length).toPrecision(15) : v; });
+  if (twice) { const some = all.filter((_, k) => mean(k)); notes.push('Rows with the same name are ' + (some.length === all.length ? 'combined with a simple average' : 'added up') + ': ' + body.length + ' rows became ' + groups.size + '.' + (some.length === all.length ? ' Every row counts the same, whatever its size.' : some.length ? ' ' + listed(some.map(i => head[i])) + (some.length > 1 ? ' get' : ' gets') + ' a simple average instead: every row counts the same, whatever its size.' : '')); }
   const rows = [...groups].map(([name, g]) => { const values = put(g); return { name, value: values[0], ...(more.length ? { more: values.slice(1) } : {}) }; });
-  // a row that is the total of the others is not one of them
-  let whole = null;
-  const sum = list => list.reduce((n, r) => n + r.value, 0), isWhole = (r, i) => TOTAL.test(r.name) && close(r.value, sum(rows.filter((_, k) => k !== i))), found = rows.findIndex(isWhole), last = found >= 0 ? found : rows.findIndex(r => ONLY_TOTAL.test(r.name)), rest = rows.filter((_, i) => i !== last);
-  if (last >= 0 && rest.length > 1 && !averaged && pick.adds !== false) {
-    const own = rows[last], equal = close(own.value, sum(rest));
-    if (equal || !rate(0)) {
-      whole = { name: own.name, value: own.value, ...(own.more ? { more: own.more } : {}) }; rows.splice(last, 1);
-      notes.push('“' + own.name.slice(0, 40) + '” is read as the total of the other rows, so it is not drawn as one of them.' + (equal ? '' : ' The other rows add up to ' + shownSum(sum(rest)) + ', not ' + shownSum(own.value) + '.'));
-    }
+  // A row that is the total of the others is not one of them. Each column is held against its own total, in the numbers as the table
+  // has them: a gap in the second column is no smaller for the first one adding up. A rate or an average has no total to compare.
+  const summed = k => !mean(k) && (!rate(k) || k === 0 && pick.adds === true), own = i => [...groups.values()][i], sums = k => rows.map((_, i) => sumOf(own(i).map(n => read[k].values[n])));
+  const raw = all.map((_, k) => sums(k)), gap = (i, k) => gapOf([raw[k][i]], raw[k].filter((_, n) => n !== i)), equal = i => all.findIndex((_, k) => gap(i, k) === 0 && raw[k][i] !== 0), one = test => rows.findIndex((r, i) => TOTAL.test(r.name) && test(i, r));
+  const almost = i => all.some((_, k) => summed(k) && Math.abs(gap(i, k)) <= 0.01 * Math.abs(raw[k][i])), exact = one(i => equal(i) >= 0), last = exact >= 0 ? exact : averaged ? -1 : [one((_, r) => ONLY_TOTAL.test(r.name)), one(almost)].find(i => i >= 0) ?? -1;
+  const held = last < 0 ? [] : all.map((_, k) => summed(k) || gap(last, k) === 0);   // the columns this row is the total of
+  let whole = null, totals = null;
+  if (last >= 0 && rows.length > 2 && pick.adds !== false && held.some(Boolean)) {
+    const name = rows[last].name, short = '“' + name.slice(0, 40) + '”', apart = all.filter((_, k) => !held[k] && !mean(k));
+    if (held[0] && !averaged) whole = { name, value: raw[0][last] };
+    if (more.length && !averaged) totals = { name, values: all.map((_, k) => (held[k] && !mean(k) ? raw[k][last] : null)) };
+    const adds = k => ' ' + (all.length > 1 ? 'Under ' + head[all[k]] + ' the' : 'The') + ' other rows add up to ' + said(sumOf(raw[k].filter((_, n) => n !== last))) + ', not ' + said(raw[k][last]) + '.';
+    notes.push(short + ' is read as the total of the other rows, so it is not drawn as one of them.' + all.map((_, k) => (held[k] && gap(last, k) !== 0 ? adds(k) : '')).join('')
+      + (apart.length ? ' Its ' + listed(apart.map(i => head[i])) + (apart.length > 1 ? ' are' : ' is') + ' left out too, because ' + (apart.length > 1 ? 'those are' : 'that is') + ' not added up.' : ''));
+    rows.splice(last, 1);
   }
-  const total = +sum(rows).toPrecision(15), full = read[0].unit === '%' && rows.every(r => r.value >= 0) && Math.abs(total - 100) <= 0.5;
+  const drawn = rows.find((r, i) => TOTAL.test(r.name) && rows.length > 2);
+  if (drawn) notes.push('“' + drawn.name.slice(0, 40) + '” is drawn as a row like the others' + (averaged || pick.adds === false || !summed(0) ? ', because the values under ' + head[y] + ' are not added up.' : ': it is not read as their total.'));
+  const total = sumOf(rows.map(r => r.value)), full = read[0].unit === '%' && rows.every(r => r.value >= 0) && Math.abs(total - 100) <= 0.5;
   const adds = averaged ? false : typeof pick.adds === 'boolean' ? pick.adds : full || !!whole || !rate(0), columns = more.map((i, k) => ({ y: named[k + 1], unit: read[k + 1].unit, adds: !mean(k + 1) && !rate(k + 1) }));
   // columns that are parts of one total share a unit and add up; only the user can say that they are
   const canStack = more.length > 0 && read.every((r, i) => r.unit === read[0].unit && !rate(i) && !mean(i)) && rows.every(r => r.value >= 0 && r.more.every(v => v >= 0));
   const list = more.length ? named : null;
-  return { x: head[x], y: named[0], used: { name: keys[x], measure: keys[y], more: more.map(i => keys[i]) }, rows, total, adds, averaged, ...(whole ? { whole } : {}), ...(more.length ? { more: columns, canStack, parts: canStack && pick.parts === true } : {}), unit: read[0].unit, numbers: read[0].numbers,
-    notes: [...new Set(notes), ...leftOut(head, body, used, list ? 'The pictures show ' + list.slice(0, -1).join(', ') + ' and ' + list.at(-1) + '.' : 'One chart shows one column of numbers, here ' + head[y] + '.')] };
+  return { x: head[x], y: named[0], used: { name: keys[x], measure: keys[y], more: more.map(i => keys[i]) }, rows, total, adds, averaged, ...(whole ? { whole } : {}), ...(totals ? { totals } : {}), ...(more.length ? { more: columns, canStack, parts: canStack && pick.parts === true } : {}), unit: read[0].unit, numbers: read[0].numbers,
+    notes: [...new Set(notes), ...leftOut(head, body, used, list ? 'The pictures show ' + listed(list) + '.' : 'One chart shows one column of numbers, here ' + head[y] + '.')] };
 }
 // Which column holds the names and which the numbers: the ones chosen, or the first of each. y is -1 without numbers.
 function placesIn(head, numeric, name, measure) {
@@ -97,7 +105,7 @@ const numericIn = (head, body) => head.map((_, i) => i).filter(i => body.every(r
 // What a column is called in a choice: its heading, with its place where that is empty or used twice.
 const keysOf = head => head.map((n, i) => (n && head.indexOf(n) === head.lastIndexOf(n) ? n : (n || 'No heading') + ' (column ' + (i + 1) + ')'));
 export const SAME = ['sum', 'average'];
-const close = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)), shownSum = v => (+v.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 10 });
+const listed = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 // Headings whose values say something about each row and make no total: a rate, a price, a score, an age.
 const RATE = /(^|[^a-z])(avg|average|mean|median|rates?|ratio|prices?|scores?|ratings?|rank(ing)?|index|ages?|per|percent(age|ile)?|pct|share|temp(erature)?|speed|margin|version|years?|min(imum)?|max(imum)?|latency|p\d\d)([^a-z]|$)/i;
 const TOTAL = /^((grand|overall|sub)[ -]?)?totals?\b|^(all|sum|overall)$/i, ONLY_TOTAL = /^((grand|overall)[ -]?)?total$|^(all|sum|overall)$/i;
@@ -134,7 +142,14 @@ function linksIn(head, body, numeric, column, purpose, measure) {
   });
   const why = kind === 'flow' ? 'A flow shows one amount, here ' + head[amount] + '.' : kind === 'sequence' ? 'A sequence shows who sends what, and the message.' : 'An architecture diagram shows what connects to what, one label and the layers.';
   return { kind, columns: used.map(i => head[i]), cells: body.map((r, n) => used.map(i => (i === amount && read ? read.values[n] : r[i]))), rows, ...(read ? { unit: read.unit, numbers: read.numbers } : {}),
-    notes: [...(read?.notes || []), ...leftOut(head, body, used, why)] };
+    notes: [...(read?.notes || []), ...(read ? uneven(rows) : []), ...leftOut(head, body, used, why)] };
+}
+// A stage that passes on more or less than it receives, with the difference as the table's own numbers have it.
+function uneven(rows) {
+  const key = n => n.replace(/\s+/g, ' ').toLowerCase(), side = (end, k) => rows.filter(r => key(r[end]) === k).map(r => r.amount);
+  const off = [...new Map(rows.map(r => [key(r.to), r.to]))].map(([k, name]) => ({ name, came: side('to', k), went: side('from', k) })).filter(s => s.went.length && gapOf(s.came, s.went));
+  return off.slice(0, 3).map(s => '“' + s.name.slice(0, 40) + '” receives ' + said(sumOf(s.came)) + ' and passes on ' + said(sumOf(s.went)) + ', which is ' + said(Math.abs(gapOf(s.came, s.went))) + (gapOf(s.came, s.went) > 0 ? ' less.' : ' more.'))
+    .concat(off.length > 3 ? [(off.length - 3) + ' more of them pass on more or less than they receive.'] : []);
 }
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 // A date in one of the usual spellings, as [year, month, day]. A date with slashes keeps its two first numbers for the caller to order.

@@ -9,6 +9,29 @@ export function label(value, max, path) {
     throw Error(path + ' must be short, plain text without URLs');
   return value.trim();
 }
+// Exact arithmetic on the numbers as they are written: 0.1 + 0.2 is 0.3, and one missing record in two billion is still missing.
+// gapOf(a, b) is the sum of a less the sum of b, and 0 only when nothing is left. A number with more than 15 digits is already rounded
+// by the time a computer has read it, so only then the last digits do not count.
+export function sumOf(list) {
+  const parts = list.map(v => { const [m, e = 0] = String(v).split('e'), [w, f = ''] = m.split('.'); return [BigInt(w + f), f.length - e]; }), most = Math.max(0, ...parts.map(p => p[1]));
+  return Number(parts.reduce((n, [v, d]) => n + v * 10n ** BigInt(most - d), 0n) + 'e-' + most);
+}
+export function gapOf(a, b) {
+  const all = [...a, ...b.map(v => -v)], gap = sumOf(all), long = all.some(v => String(v).replace(/e.*|\D/g, '').replace(/^0+|0+$/g, '').length > 15);
+  return long && Math.abs(gap) <= all.length * 2.3e-16 * Math.max(...all.map(Math.abs)) ? 0 : gap;
+}
+// Numbers as a picture says them: as written, or with fewer decimals when the value was worked out and runs on (16.666667). Never 0 for
+// a value that is not, and never 0% or 100% for a share that is only close to it.
+export function num(v) {
+  const s = String(Math.abs(v)), places = (s.split('.')[1] || '').length;
+  if (!s.includes('e-') && (places <= 6 || places <= 12 && s.replace(/\D/g, '').replace(/^0+/, '').length < 15)) return v.toLocaleString('en-US', { maximumFractionDigits: 12 });
+  return v.toLocaleString('en-US', Math.abs(v) < 1e-4 ? { maximumSignificantDigits: 4 } : { maximumFractionDigits: Math.max(2, Math.min(6, 9 - String(Math.trunc(Math.abs(v))).length)) });
+}
+export function pct(share) {
+  return share > 0 && share < 0.05 ? 'under 0.1%' : share < 100 && share >= 99.95 ? 'over 99.9%' : share.toFixed(1).replace(/\.0$/, '') + '%';
+}
+// What every lesson's model, check and drawing code can call. Written into each of them, so a lesson stays one self-contained file.
+export const SHARED = [sumOf, gapOf, num, pct].map(f => f.toString()).join('\n');
 export function validateChart(chart) {
   record(chart, ['title','mark','data','encoding'], 'chart');
   const title = label(chart.title, 100, 'title');
@@ -134,7 +157,7 @@ function model(p) {
   const { values, mark, x, y } = chartData;
   const rows = values.slice(0,p.count);
   return { rows, mark, category: x, measure: y,
-    summary: y + ' by ' + x + ' · ' + rows.map(r => r.category + ' ' + r.value.toLocaleString('en-US')).join(' · ') };
+    summary: y + ' by ' + x + ' · ' + rows.map(r => r.category + ' ' + num(r.value)).join(' · ') };
 }
 function check(p) {
   const { rows } = model(p);
@@ -153,7 +176,7 @@ export function chartLesson(chart) {
     params: [{ id: 'count', label: 'Categories shown', min: 1, max: n, step: 1, value: n, unit: '' }],
     assumptions: ['Rows are shown in input order.'], units: [data.y],
     learnerPrompts: { predict: 'What happens when you reveal the next category?', explain: 'Which visible category has the largest value?' },
-    modelCode: 'const chartData = ' + JSON.stringify(data) + ';\n' + model.toString(),
+    modelCode: 'const chartData = ' + JSON.stringify(data) + ';\n' + num.toString() + '\n' + model.toString(),
     checkCode: check.toString(), expectAtDefaults: 'm.rows.length === ' + n };
   const versions = ['chartjs','vegalite','d3'].map((lib,i) => ({
     id: 'ABC'[i], lib, composition: { primary: lib, id: lib }, form: data.mark + ' chart',

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.37.1 — a total that does not add up is always told (in progress)
+
+- **Every column is held against its own total.** Orders could add up while Revenue was 150 short, and nothing said so. **Shared data** and the picture now name each column that misses its total, and both sums, whichever column comes first.
+- **A gap is never rounded away.** One record missing from two billion was reported as a table that adds up. Tables are now compared as written, before they are scaled to millions, and added up exactly. Notes, waterfall, Sankey, key numbers and the text version show the difference, and shares and the Pareto chart are left out. A pasted flow says where a step passes on less than it receives.
+- **No false alarm on decimals.** 0.1 and 0.2 add up to 0.3.
+- **Small shares** read *under 0.1%*, not 0%, and one that is almost everything *over 99.9%*, not 100%.
+- **Simple average.** An average is called that wherever you read it, because every row counts the same.
+- A number with more than 15 digits is refused with its row named, because it cannot be kept exactly.
+- The stacked example uses fulfilled, cancelled and pending orders, which cannot overlap. See the [0.37.1 guide](docs/v0.37.1.md).
+
 ## 0.37.0 — several pictures of your own table (in progress)
 
 - **Direct mode draws your table several ways.** One table of names and numbers gives a waterfall, shares of the total, a Pareto chart, key numbers, a flow from the total to the rows, and bars or a line. Two or more columns give bars side by side and stacked bars. A flow, sequence, architecture diagram or timeline also gets charts counted from its rows. Every version is **Built from your table**.

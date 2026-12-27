@@ -2,6 +2,7 @@
 // one of the table's, or is added up or counted from its rows here. A picture the data does not support is not offered, and `left`
 // says why. The page uses this file too, to say what will be built before it is, so it uses nothing from Node or the kit.
 import { inputFrom, shortNames, plain, unitSaid, UNITS, DATED } from './table.mjs';
+import { gapOf, sumOf } from './numbers.mjs';
 
 export const FORMS = { bar: 'bar chart', line: 'line chart', pareto: 'Pareto chart', waterfall: 'waterfall chart', parts: 'share of total', summary: 'key numbers', stacked: 'stacked bar chart', panels: 'bars side by side',
   flow: 'Sankey', sequence: 'sequence diagram', architecture: 'architecture diagram', timeline: 'Gantt timeline' };
@@ -12,7 +13,6 @@ const WHY = { bar: 'Compare the values in your table directly.', line: 'See how 
 const ORDER = { volume: ['waterfall', 'flow', 'parts', 'bar', 'summary', 'pareto'], trend: ['bar', 'pareto', 'parts', 'summary', 'waterfall', 'flow'], process: ['flow', 'bar', 'parts', 'waterfall', 'summary', 'pareto'], any: ['bar', 'parts', 'pareto', 'waterfall', 'summary', 'flow'] };
 const NAMED = [['pareto', /\bpareto\b|\b80[ /-]?20\b|vital few/i], ['waterfall', /\bwaterfall\b|\bbridge chart\b|\breconcil/i], ['stacked', /\bstacked\b/i], ['parts', /\bshares? of\b|\bproportions?\b|\bpie\b|\bdonut\b|\bparts? of (a|the) whole\b/i],
   ['summary', /\bkpis?\b|\bkey (numbers|figures|metrics)\b|\bscorecard\b/i], ['flow', /\bsankey\b/i], ['bar', /\bbar chart\b/i], ['line', /\bline chart\b/i], ['panels', /\bside by side\b/i]];
-const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 const listed = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 // A heading as the picture shows it, with the unit and the scale the values are in.
 const measured = (heading, unit, scale, most) => {
@@ -22,13 +22,13 @@ const measured = (heading, unit, scale, most) => {
 const scaleOf = values => UNITS.find(u => Math.max(...values.map(Math.abs)) / u[0] <= 1e9);
 
 function fromRows(table, title, note) {
-  const views = [], left = [], { rows, whole, adds } = table, add = (kind, input, why = WHY[kind]) => views.push({ kind, form: FORMS[kind], why, input });
+  const views = [], left = [], { rows, whole, totals, adds } = table, add = (kind, input, why = WHY[kind]) => views.push({ kind, form: FORMS[kind], why, input });
   const base = inputFrom(table, title); add(base.input.mark, base.input); base.notes.forEach(note);
   const names = shortNames(rows.map(r => r.name)), name = plain(table.x).slice(0, 40).trim() || 'Name', dated = rows.every(r => DATED.test(r.name)), below = rows.some(r => r.value < 0), some = rows.some(r => r.value > 0);
   const [by, word] = scaleOf([...rows.map(r => r.value), table.total, whole?.value ?? 0]) || [], sum = table.total;
   if (by) {
     const one = { name, measure: measured(table.y, table.unit, word.slice(1), 60), rows: names.map((n, i) => ({ name: n, value: rows[i].value / by })) }, input = kind => ({ kind, title, ...one, ...(whole ? { total: { name: shortNames([whole.name])[0], value: whole.value / by } } : {}) });
-    const gap = whole ? whole.value - sum : 0, open = whole && !near(whole.value, sum), parts = adds && !below && some && !open;
+    const gap = whole ? gapOf([whole.value], rows.map(r => r.value)) : 0, open = gap !== 0, parts = adds && !below && some && !open;
     if (adds) add('waterfall', input('waterfall'));
     if (parts && !dated && rows.length <= 8) add('parts', { kind: 'parts', title, ...one });
     if (parts && !dated && rows.length > 2 && table.unit !== '%') add('pareto', { kind: 'pareto', title, ...one });
@@ -48,8 +48,9 @@ function fromRows(table, title, note) {
     if (minus >= 0) left.unshift(all[minus].y + ' has values below zero, so the columns are not drawn side by side.');
     else if (empty >= 0) left.unshift(all[empty].y + ' has no value above zero, so the columns are not drawn side by side.');
     else {
-      const build = scales => ({ title, name, measures: distinct(all.map((c, k) => measured(c.y, c.unit, scales[k][1].slice(1), 60))), rows: names.map((n, i) => ({ name: n, values: values.map((v, k) => v[i] / scales[k][0]) })) });
-      const own = values.map(scaleOf), shared = scaleOf(rows.map((_, i) => values.reduce((n, v) => n + v[i], 0)));
+      const build = scales => ({ title, name, measures: distinct(all.map((c, k) => measured(c.y, c.unit, scales[k][1].slice(1), 60))), rows: names.map((n, i) => ({ name: n, values: values.map((v, k) => v[i] / scales[k][0]) })),
+        ...(totals ? { total: { name: shortNames([totals.name])[0], values: totals.values.map((v, k) => (v === null ? null : v / scales[k][0])) } } : {}) });
+      const own = values.map((v, k) => scaleOf([...v, totals?.values[k] ?? 0])), shared = scaleOf([...rows.map((_, i) => values.reduce((n, v) => n + v[i], 0)), ...(totals?.values || [])].map(Number));
       if (own.every(Boolean)) add('panels', { kind: 'panels', ...build(own) }, 'Compare the rows on ' + listed(all.map(c => c.y)) + ', each on its own scale.');
       if (table.parts && shared) add('stacked', { kind: 'stacked', ...build(all.map(() => shared)) });
       if (!own.every(Boolean)) left.unshift('A value is too large to draw the columns side by side.');
@@ -61,14 +62,14 @@ const distinct = list => list.map((n, i) => (list.indexOf(n) === i ? n : n.slice
 
 // A diagram's rows hold numbers of their own: what arrives at each end, how long each task takes, how much each one sends.
 function derived(table, title) {
-  const { kind, rows } = table, count = (key, list) => { const m = new Map(), first = new Map(); for (const [n, v] of list) { const k = key(n); if (!first.has(k)) first.set(k, n); m.set(k, (m.get(k) || 0) + v); } return [...m].map(([k, value]) => ({ name: first.get(k), value: +value.toPrecision(15) })); }, key = n => n.replace(/\s+/g, ' ').toLowerCase();
+  const { kind, rows } = table, count = (key, list) => { const m = new Map(), first = new Map(); for (const [n, v] of list) { const k = key(n); if (!first.has(k)) first.set(k, n); m.set(k, [...(m.get(k) || []), v]); } return [...m].map(([k, all]) => ({ name: first.get(k), value: sumOf(all) })); }, key = n => n.replace(/\s+/g, ' ').toLowerCase();
   let out = null;
   if (kind === 'flow') { const leaves = new Set(rows.filter(r => r.amount).map(r => key(r.from))); out = { x: 'Where it ends', y: table.columns[2], unit: table.unit, adds: true, rows: count(key, rows.filter(r => r.amount && !leaves.has(key(r.to))).map(r => [r.to, r.amount])), why: 'What arrives at each end of the flow, added up from your rows.', none: 'The flow has one end, so there is nothing more to compare.' }; }
   if (kind === 'sequence') out = { x: 'Sender', y: 'Messages sent', adds: true, rows: count(key, rows.map(r => [r.from, 1])), why: 'How many messages each participant sends, counted from your rows.', none: 'One participant sends every message, so there is nothing more to compare.' };
   if (kind === 'architecture') out = { x: 'System', y: 'Connections', adds: false, rows: count(key, rows.filter(r => r.to).flatMap(r => [[r.from, 1], [r.to, 1]])), why: 'How many connections each system has, counted from your rows.', none: 'There is nothing more to compare.' };
   if (kind === 'timeline') out = { x: 'Task', y: 'Days', adds: false, rows: rows.every(r => r.end) ? shortNames(rows.map(r => r.name)).map((name, i) => ({ name, value: Math.round((Date.parse(rows[i].end) - Date.parse(rows[i].start)) / 864e5) + 1 })) : [], why: 'How many days each task takes, first and last day included.', none: 'Not every task has an end date, so their lengths are not compared.' };
   const { why, none, ...t } = out; if (t.rows.length < 2 || t.rows.length > 32) return { views: [], left: [none] };
-  const made = fromRows({ ...t, total: +t.rows.reduce((n, r) => n + r.value, 0).toPrecision(15), numbers: null, notes: [] }, title, () => {});
+  const made = fromRows({ ...t, total: sumOf(t.rows.map(r => r.value)), numbers: null, notes: [] }, title, () => {});
   return { views: made.views.filter(v => ['bar', 'line', 'parts', 'pareto', 'summary'].includes(v.kind)).map(v => ({ ...v, why, ...(v.kind === 'line' ? { kind: 'bar', form: FORMS.bar, input: { ...v.input, mark: 'bar' } } : {}) })), left: [] };
 }
 

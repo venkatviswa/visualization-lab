@@ -18,13 +18,13 @@ const close = (a, b, why) => assert.ok(Math.abs(a - b) <= 1e-6 * Math.max(1, Mat
 const numbersIn = x => (typeof x === 'number' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(numbersIn) : []);
 const LOAD = 'Step,Records\nLoaded,1846000\nDuplicates removed,116000\nSent for review,38000\nTotal,2000000';
 const GAP = LOAD.replace('38000', '30000');
-const REGIONS = 'Region,Month,Orders,Refunds,Rate\nWest,Jan,10,3,5%\nEast,Jan,12,2,6%\nWest,Feb,20,1,7%\nEast,Feb,22,4,8%';
+const REGIONS = 'Region,Month,Fulfilled,Cancelled,Rate\nWest,Jan,10,3,5%\nEast,Jan,12,2,6%\nWest,Feb,20,1,7%\nEast,Feb,22,4,8%';
 
 test('every picture of a table passes its check at every setting of its control, and is named as the kit names it', () => {
   for (const [kind, form] of Object.entries(FORMS)) if (!['bar', 'line'].includes(kind)) assert.equal(form, PICTURES[kind]?.form || KINDS[kind], kind);
   assert.deepEqual(Object.keys(FORMS).sort(), ['bar', 'line', ...Object.keys(KINDS), ...Object.keys(PICTURES)].sort());
   const seen = new Set();
-  for (const [text, picks] of [[LOAD], [GAP], [REGIONS, { same: 'sum', more: ['Refunds'], parts: true }], ['Month,Sales\n2026-01-01,5\n2026-02-01,9\n2026-03-01,2'], ['Item,Change\nA,-5\nB,9\nC,0'], ['Share,Part\n40%,A\n60%,B'], ['A,B\nx,1000000000000\ny,2'],
+  for (const [text, picks] of [[LOAD], [GAP], [REGIONS, { same: 'sum', more: ['Cancelled'], parts: true }], ['Month,Sales\n2026-01-01,5\n2026-02-01,9\n2026-03-01,2'], ['Item,Change\nA,-5\nB,9\nC,0'], ['Share,Part\n40%,A\n60%,B'], ['A,B\nx,1000000000000\ny,2'],
     ...[...read('docs/v0.31.md').matchAll(/```csv\n([\s\S]*?)```/g)].map(m => [m[1]])]) {
     const all = views(text, 'any', '', picks).views; assert.ok(all.length > 0, text);
     for (const v of all) {
@@ -36,10 +36,10 @@ test('every picture of a table passes its check at every setting of its control,
   assert.deepEqual([...seen].sort(), Object.keys(FORMS).sort(), 'every form was drawn');
 });
 test('a check fails when a picture no longer agrees with the table', () => {
-  const broken = (kind, from, to) => { const input = views(kind === 'stacked' || kind === 'panels' ? REGIONS : LOAD, 'any', '', { same: 'sum', more: ['Refunds'], parts: true }).views.find(v => v.kind === kind).input, { spec } = dataLesson(input).lesson;
+  const broken = (kind, from, to) => { const input = views(kind === 'stacked' || kind === 'panels' ? REGIONS : LOAD, 'any', '', { same: 'sum', more: ['Cancelled'], parts: true }).views.find(v => v.kind === kind).input, { spec } = dataLesson(input).lesson;
     assert.ok(spec.modelCode.includes(from), kind + ': ' + from); return new Function(spec.modelCode.replace(from, to) + '\n' + spec.checkCode + '\nreturn check(' + JSON.stringify(Object.fromEntries(spec.params.map(p => [p.id, p.value]))) + ');')().pass; };
-  assert.equal(broken('pareto', 'running += r.value', 'running += r.value + 1'), false);
-  assert.equal(broken('waterfall', 'at += r.value', 'at += r.value * 1.01'), false);
+  assert.equal(broken('pareto', 'sumOf([running, r.value])', 'sumOf([running, r.value, 1])'), false);
+  assert.equal(broken('waterfall', 'sumOf([at, r.value])', 'sumOf([at, r.value * 1.01])'), false);
   assert.equal(broken('parts', 'r.value / whole * 100', 'r.value / whole * 99'), false);
   assert.equal(broken('summary', 'value: most.value,', 'value: least.value,'), false);
   for (const kind of ['stacked', 'panels']) assert.equal(broken(kind, 'values: r.values,', 'values: r.values.map(v => v + 1),'), false);
@@ -71,7 +71,7 @@ test('no number in a picture is anything but the table’s, or added up from its
   for (let round = 0; round < 150; round++) {
     const n = 2 + Math.floor(next() * 12), rows = Array.from({ length: n }, (_, i) => ['Row ' + (i + 1), Math.round(next() * 9000) / (next() > 0.5 ? 10 : 1), 1 + Math.floor(next() * 500)]), sum = rows.reduce((t, r) => t + r[1], 0); if (!(sum > 0)) continue;
     const total = next() > 0.6 ? +(sum + (next() > 0.5 ? 25 : 0)).toFixed(4) : null, text = 'Name,Orders,Cost\n' + rows.map(r => r.join(',')).join('\n') + (total ? `\nTotal,${total},${rows.reduce((t, r) => t + r[2], 0)}` : '');
-    const known = [...rows.flatMap(r => [r[1], r[2]]), ...(total ? [total, total - sum] : [])], picks = { more: ['Cost'] };
+    const known = [...rows.flatMap(r => [r[1], r[2]]), ...(total ? [total, total - sum, rows.reduce((t, r) => t + r[2], 0)] : [])], picks = { more: ['Cost'] };
     for (const v of views(text, 'any', '', picks).views) {
       for (const x of numbersIn(v.input)) assert.ok(known.some(k => Math.abs(k - x) < 1e-6 * Math.max(1, Math.abs(k))), `${v.kind}: ${x} is not in\n${text}`);
       const { check } = load(v.input); assert.equal(check({ focus: 0, count: n }).pass, true, v.kind + '\n' + text);
@@ -90,12 +90,12 @@ test('columns: names and numbers can be chosen, extra ones drawn beside them, an
   for (const none of ['', 'A,B', 'Task,Start,End\nPlan,2026-01-01,2026-01-05\nBuild,2026-01-06,2026-01-09', 'A,B\nx,y\nz,w']) assert.equal(columnsOf(none, 'any', {}), null, none);
 });
 test('rows with the same name: asked about, then added up or averaged, and a rate is never added up', () => {
-  assert.throws(() => parseTable(REGIONS), e => { assert.equal(e.message, '“West” is in 2 rows. Choose what to do with rows that have the same name, or give each row its own name.'); assert.deepEqual(e.choose, [{ same: 'sum', label: 'Add them up' }, { same: 'average', label: 'Average them' }]); return true; });
-  assert.throws(() => parseTable(REGIONS, 'any', 'auto', { measure: 'Rate' }), e => { assert.deepEqual(e.choose, [{ same: 'average', label: 'Average them' }]); return true; });
-  const sum = parseTable(REGIONS, 'any', 'auto', { same: 'sum', more: ['Refunds', 'Rate'] }); assert.deepEqual(sum.rows, [{ name: 'West', value: 30, more: [4, 6] }, { name: 'East', value: 34, more: [6, 7] }]); assert.deepEqual([sum.adds, sum.more.map(c => c.y)], [true, ['Refunds', 'Average Rate']]);
-  assert.equal(sum.notes[0], 'Rows with the same name are added up: 4 rows became 2. Rate is averaged instead.');
+  assert.throws(() => parseTable(REGIONS), e => { assert.equal(e.message, '“West” is in 2 rows. Choose what to do with rows that have the same name, or give each row its own name.'); assert.deepEqual(e.choose, [{ same: 'sum', label: 'Add them up' }, { same: 'average', label: 'Take the simple average' }]); return true; });
+  assert.throws(() => parseTable(REGIONS, 'any', 'auto', { measure: 'Rate' }), e => { assert.deepEqual(e.choose, [{ same: 'average', label: 'Take the simple average' }]); return true; });
+  const sum = parseTable(REGIONS, 'any', 'auto', { same: 'sum', more: ['Cancelled', 'Rate'] }); assert.deepEqual(sum.rows, [{ name: 'West', value: 30, more: [4, 6] }, { name: 'East', value: 34, more: [6, 7] }]); assert.deepEqual([sum.adds, sum.more.map(c => c.y)], [true, ['Cancelled', 'Simple average of Rate']]);
+  assert.equal(sum.notes[0], 'Rows with the same name are added up: 4 rows became 2. Rate gets a simple average instead: every row counts the same, whatever its size.');
   assert.deepEqual(parseTable(REGIONS, 'any', 'auto', { same: 'sum', measure: 'Rate' }).rows.map(r => r.value), [6, 7], 'percentages are averaged even then');
-  const mean = parseTable(REGIONS, 'any', 'auto', { same: 'average' }); assert.deepEqual([mean.y, mean.rows[0].value, mean.adds], ['Average Orders', 15, false]); assert.match(mean.notes[0], /are averaged: 4 rows became 2\./);
+  const mean = parseTable(REGIONS, 'any', 'auto', { same: 'average' }); assert.deepEqual([mean.y, mean.rows[0].value, mean.adds], ['Simple average of Fulfilled', 15, false]); assert.match(mean.notes[0], /^Rows with the same name are combined with a simple average: 4 rows became 2\. Every row counts the same, whatever its size\.$/);
   assert.throws(() => parseTable('A,B\nx,1\nx,2', 'any', 'auto', { same: 'sum' }), /Every row has the same name under A/);
 });
 test('a total row is taken as the total, never as one more row', () => {
@@ -105,7 +105,7 @@ test('a total row is taken as the total, never as one more row', () => {
   assert.equal(parseTable(GAP, 'any', 'auto', { adds: false }).rows.length, 4, 'the user can say the rows are not parts of a total');
 });
 test('request: the choices are saved with the project, bounded, and only the user’s own table is drawn unless examples are asked for', async () => {
-  const q = cleanRequest({ mode: 'direct', goal: 'g', table: REGIONS, columns: { name: 'Region', more: ['Refunds', 7, 'x'.repeat(400)], same: 'sum', parts: 'yes', evil: 1, measure: { a: 1 } }, examples: 'yes' }); assert.deepEqual([q.columns, q.examples], [{ name: 'Region', more: ['Refunds'], same: 'sum' }, false]);
+  const q = cleanRequest({ mode: 'direct', goal: 'g', table: REGIONS, columns: { name: 'Region', more: ['Cancelled', 7, 'x'.repeat(400)], same: 'sum', parts: 'yes', evil: 1, measure: { a: 1 } }, examples: 'yes' }); assert.deepEqual([q.columns, q.examples], [{ name: 'Region', more: ['Cancelled'], same: 'sum' }, false]);
   assert.deepEqual(cleanRequest({ goal: 'g', columns: null, table: '' }).columns, {}); assert.throws(() => cleanRequest({ mode: 'direct', goal: 'g', table: REGIONS }), /is in 2 rows/);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-views-')), engine = createEngine({ dir }), wait = async raw => { const job = engine.create({ mode: 'direct', goal: 'Show how each input of the load is accounted for', purpose: 'volume', ...raw }); await job.finished; return job; };
   try {
@@ -120,7 +120,7 @@ test('the guide: its tables give the pictures and the sentences it quotes', () =
   assert.deepEqual(views(adds).views.map(v => v.form), ['waterfall chart', 'Sankey', 'share of total', 'bar chart', 'key numbers', 'Pareto chart']);
   let ask; try { parseTable(regions); } catch (e) { ask = e.message; }
   const less = views(gap); assert.deepEqual(quoted, [parseTable(adds).notes[0], parseTable(gap).notes[0], `This table gives ${less.views.length} of the 5 you asked for. ${less.left.join(' ')}`, ask, parseTable(regions, 'any', 'auto', { same: 'sum' }).notes[0]]);
-  assert.ok(doc.includes(parseTable(regions, 'any', 'auto', { same: 'sum', more: ['Refunds', 'Rate'] }).notes[1])); assert.equal(views(regions, 'volume', '', { same: 'sum', more: ['Refunds'] }).views[0].kind, 'panels');
+  assert.ok(doc.includes(parseTable(regions, 'any', 'auto', { same: 'sum', more: ['Cancelled', 'Pending', 'On time'] }).notes[1])); assert.equal(views(regions, 'volume', '', { same: 'sum', more: ['Cancelled', 'Pending'] }).views[0].kind, 'panels');
 });
 test('rows with the same value: no one of them is called the highest, the lowest or the largest', () => {
   const said = (text, picks) => Object.fromEntries(views(text, 'any', '', picks).views.filter(v => !['bar', 'flow'].includes(v.kind)).map(v => { const m = load(v.input).model({ focus: 0 }); return [v.kind, m.summary]; }));

@@ -17,7 +17,9 @@
   const SKIP = ['summary', 'duration', 'markers', 'textNames'];
   const scalar = v => v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean';
   const plain = k => String(k).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, c => c.toUpperCase());
-  const show = v => v == null ? '' : typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toPrecision(4))) : String(v);
+  // A number with a few decimals as it is, so 1,999.999999 is not read out as 2000; one that runs on, such as 16.666666666666668, with 4 digits.
+  const number = v => { const s = String(v); return Number.isInteger(v) || !s.includes('e') && (s.split('.')[1].length <= 6 || s.length < 16 && s.replace(/\D/g, '').replace(/^0+/, '').length < 15) ? s : String(+v.toPrecision(4)); };
+  const show = v => v == null ? '' : typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'number' ? number(v) : String(v);
   const pick = (o, keys) => { for (const k of keys) if (o[k] != null && scalar(o[k]) && String(o[k]).trim() !== '') return o[k]; return null; };
 
   function view(m) {
